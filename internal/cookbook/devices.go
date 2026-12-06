@@ -138,20 +138,32 @@ func qcParamNames(d qc.Device, id int) []string {
 func fromWaza() []Ingredient {
 	d := waza.Default()
 	var out []Ingredient
+	ampParams := []string{"Gain", "Volume", "Bass", "Middle", "Treble", "Presence"}
+	boosterParams := []string{"Drive", "Bottom", "Tone", "Solo Level", "Level", "Direct Mix"}
+	delayParams := []string{"Time", "Feedback", "Level", "Direct Mix"}
+	reverbParams := []string{"Time", "Pre Delay", "Level", "Direct Mix"}
 	for _, a := range d.Amps {
-		out = append(out, newIngredient(d.Name, KindAmp, a.Name, a.InspiredBy, KindAmp, "", a.Name))
+		in := newIngredient(d.Name, KindAmp, a.Name, a.InspiredBy, KindAmp, "", a.Name)
+		in.Params = ampParams
+		out = append(out, in)
 	}
 	for _, b := range d.Boosters {
-		out = append(out, newIngredient(d.Name, KindFX, b.Name, b.InspiredBy, "drive", "", b.Name))
+		in := newIngredient(d.Name, KindFX, b.Name, b.InspiredBy, "drive", "", b.Name)
+		in.Params = boosterParams
+		out = append(out, in)
 	}
 	for _, f := range d.ModFX {
 		out = append(out, newIngredient(d.Name, KindFX, f.Name, f.InspiredBy, "mod", "", f.Name))
 	}
 	for _, f := range d.Delays {
-		out = append(out, newIngredient(d.Name, KindFX, f.Name, f.InspiredBy, "delay", "", f.Name))
+		in := newIngredient(d.Name, KindFX, f.Name, f.InspiredBy, "delay", "", f.Name)
+		in.Params = delayParams
+		out = append(out, in)
 	}
 	for _, f := range d.Reverbs {
-		out = append(out, newIngredient(d.Name, KindFX, f.Name, f.InspiredBy, "reverb", "", f.Name))
+		in := newIngredient(d.Name, KindFX, f.Name, f.InspiredBy, "reverb", "", f.Name)
+		in.Params = reverbParams
+		out = append(out, in)
 	}
 	return out
 }

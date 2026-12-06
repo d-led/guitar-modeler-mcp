@@ -442,11 +442,11 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst, and with target_device=thr a Yamaha THR-II .thrl6p. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst or .thrl6p maps back to a Gigboard .rig. Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
+		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst, target_device=thr a Yamaha THR-II .thrl6p, and target_device=wazaair a BOSS Waza Air .tsl. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst, .thrl6p or .tsl maps back to a Gigboard .rig. Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
 		InputSchema: objectSchema(map[string]any{
-			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst or .thrl6p)."),
+			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst, .thrl6p or .tsl)."),
 			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),
-			"target_device": stringSchema("Device to write a .rig into: mooer (default), gp200 or thr. Ignored for .mo, .prst and .thrl6p sources, which always map back to a Gigboard .rig."),
+			"target_device": stringSchema("Device to write a .rig into: mooer (default), gp200, thr or wazaair. Ignored for .mo, .prst, .thrl6p and .tsl sources, which always map back to a Gigboard .rig."),
 			"target_model":  stringSchema("Mooer model to write when the target is mooer: ge150pro (default), ge200, ge150 or ge100pro."),
 		}),
 		Handler: func(_ context.Context, args map[string]any) (string, error) {
@@ -2685,35 +2685,38 @@ func (r *Registrar) mapPresetTo(input, outDir, target, targetModel string) (stri
 		return conversionReport(convert.GigboardToGP200, input, outDir)
 	case "thr":
 		return conversionReport(convert.GigboardToTHR, input, outDir)
+	case "wazaair":
+		return conversionReport(convert.GigboardToWaza, input, outDir)
 	default:
-		return "", fmt.Errorf("unknown target_device %q (want mooer, gp200 or thr)", target)
+		return "", fmt.Errorf("unknown target_device %q (want mooer, gp200, thr or wazaair)", target)
 	}
 }
 
 // mapPresetFile handles the formats that always read back into a Gigboard rig.
 // handled is false for a .rig source, which the caller sends to a target.
 func (r *Registrar) mapPresetFile(input, outDir, target string) (handled bool, out string, err error) {
-	switch strings.ToLower(filepath.Ext(input)) {
-	case ".mo":
+	converters := map[string]func(string, string) (convert.Result, error){
+		".prst":   convert.GP200ToGigboard,
+		".thrl6p": convert.THRToGigboard,
+		".tsl":    convert.WazaToGigboard,
+	}
+	ext := strings.ToLower(filepath.Ext(input))
+	if ext == ".mo" {
 		if target != "" {
 			return true, "", fmt.Errorf("a .mo is always mapped back to a Gigboard .rig; target_device applies to a .rig source")
 		}
 		out, err := r.mooerToGigboardRig(input, outDir)
 		return true, out, err
-	case ".prst":
-		if target != "" && target != "gigboard" {
-			return true, "", fmt.Errorf("a .prst maps back to a Gigboard .rig; target_device applies to a .rig source")
-		}
-		out, err := conversionReport(convert.GP200ToGigboard, input, outDir)
-		return true, out, err
-	case ".thrl6p":
-		if target != "" && target != "gigboard" {
-			return true, "", fmt.Errorf("a .thrl6p maps back to a Gigboard .rig; target_device applies to a .rig source")
-		}
-		out, err := conversionReport(convert.THRToGigboard, input, outDir)
-		return true, out, err
 	}
-	return false, "", nil
+	convertFn, ok := converters[ext]
+	if !ok {
+		return false, "", nil
+	}
+	if target != "" && target != "gigboard" {
+		return true, "", fmt.Errorf("a %s maps back to a Gigboard .rig; target_device applies to a .rig source", ext)
+	}
+	out, err = conversionReport(convertFn, input, outDir)
+	return true, out, err
 }
 
 // conversionReport runs a whole-preset conversion and returns its report.
@@ -2914,55 +2917,7 @@ func (r *Registrar) wazaPatches(tmpl waza.Patch, args map[string]any) ([]waza.Pa
 // wazaPatch builds one preset patch from the neutral template plus a resolved
 // spec: the specified blocks and knobs are applied, everything else stays off.
 func wazaPatch(tmpl waza.Patch, spec waza.Spec) waza.Patch {
-	name := strings.TrimSpace(spec.Name)
-	if name == "" {
-		name = "New Patch"
-	}
-	return tmpl.WriteParams(waza.Params{
-		AmpType:          spec.Amp,
-		AmpGain:          spec.Gain,
-		AmpVolume:        spec.Volume,
-		AmpBass:          spec.Bass,
-		AmpMiddle:        spec.Middle,
-		AmpTreble:        spec.Treble,
-		AmpPresence:      spec.Presence,
-		BoosterType:      spec.Booster,
-		BoosterOn:        spec.BoosterOn,
-		BoosterDrive:     spec.BoosterDrive,
-		BoosterBottom:    spec.BoosterBottom,
-		BoosterTone:      spec.BoosterTone,
-		BoosterSolo:      spec.BoosterSolo,
-		BoosterSoloLevel: spec.BoosterSoloLevel,
-		BoosterLevel:     spec.BoosterLevel,
-		BoosterDirectMix: spec.BoosterDirectMix,
-		ModType:          spec.Mod,
-		ModOn:            spec.ModOn,
-		ModParams:        spec.ModParams,
-		FXType:           spec.FX,
-		FXOn:             spec.FXOn,
-		FXParams:         spec.FXParams,
-		DelayType:        spec.Delay,
-		DelayOn:          spec.DelayOn,
-		DelayTime:        spec.DelayTime,
-		DelayFeedback:    spec.DelayFeedback,
-		DelayHighCut:     spec.DelayHighCut,
-		DelayLevel:       spec.DelayLevel,
-		DelayDirectMix:   spec.DelayDirectMix,
-		ReverbType:       spec.Reverb,
-		ReverbOn:         spec.ReverbOn,
-		ReverbTime:       spec.ReverbTime,
-		ReverbPreDelay:   spec.ReverbPreDelay,
-		ReverbLevel:      spec.ReverbLevel,
-		ReverbDirectMix:  spec.ReverbDirectMix,
-		Position:         spec.Position,
-		GuitarPosition:   spec.GuitarPosition,
-		Ambience:         spec.Ambience,
-		AmbienceLevel:    spec.AmbienceLevel,
-		Mode:             spec.Mode,
-		NSOn:             spec.NSOn,
-		NSThreshold:      spec.NSThreshold,
-		NSRelease:        spec.NSRelease,
-	}).WithName(name)
+	return waza.ApplySpec(tmpl, spec)
 }
 
 func (r *Registrar) wazaReadTSL(args map[string]any) (string, error) {
