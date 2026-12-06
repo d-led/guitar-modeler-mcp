@@ -2,8 +2,8 @@
 //
 // The Cortex's eight rows are lanes: a one-row preset is a serial chain, and a
 // multi-row preset becomes a split with one branch per row. Per-scene bypass is
-// not represented — the IR has a single enabled state — so a block the preset
-// bypasses on the current scene still decodes as a block.
+// not represented — the IR has a single enabled state — so a block some scenes
+// bypass stays enabled; only a block every scene bypasses decodes as disabled.
 package qc
 
 import (
@@ -26,7 +26,7 @@ func Decode(preset *qdevice.BinaryPreset) (xchange.Preset, error) {
 		Name:     preset.Name,
 		Source:   Device,
 		TempoBPM: float64(preset.Tempo),
-		Graph:    graphOf(d.Catalog, preset),
+		Graph:    graphOf(d.Catalog, preset, bypassIndex(preset.Bypass)),
 	}
 	if err := neutral.Validate(); err != nil {
 		return xchange.Preset{}, fmt.Errorf("decode %q: %w", preset.Name, err)
@@ -34,7 +34,33 @@ func Decode(preset *qdevice.BinaryPreset) (xchange.Preset, error) {
 	return neutral, nil
 }
 
-func graphOf(cat *qdevice.Catalog, preset *qdevice.BinaryPreset) xchange.Graph {
+// bypassIndex marks the blocks every scene bypasses. The IR carries one
+// enabled state, so a block some scenes use stays enabled; only a block no
+// scene plays is reported off.
+func bypassIndex(bypasses []*qdevice.Bypass) map[[2]uint32]bool {
+	out := make(map[[2]uint32]bool, len(bypasses))
+	for _, row := range bypasses {
+		for _, col := range row.GetColBypass() {
+			scenes := col.GetSceneBypass()
+			if len(scenes) == 0 || !allBypassed(scenes) {
+				continue
+			}
+			out[[2]uint32{row.GetRow(), col.GetColumn()}] = true
+		}
+	}
+	return out
+}
+
+func allBypassed(scenes []*qdevice.SceneBypass) bool {
+	for _, scene := range scenes {
+		if !scene.GetBypass() {
+			return false
+		}
+	}
+	return true
+}
+
+func graphOf(cat *qdevice.Catalog, preset *qdevice.BinaryPreset, bypassed map[[2]uint32]bool) xchange.Graph {
 	b := &builder{}
 	in := b.add(xchange.KindInput)
 	out := b.add(xchange.KindOutput)
@@ -43,7 +69,7 @@ func graphOf(cat *qdevice.Catalog, preset *qdevice.BinaryPreset) xchange.Graph {
 	case 0:
 		b.link(in, out)
 	default:
-		b.place(in, out, chains, cat)
+		b.place(in, out, chains, cat, bypassed)
 	}
 	return xchange.Graph{Input: in, Output: out, Nodes: b.nodes, Edges: b.edges}
 }
@@ -56,27 +82,27 @@ func sortedChains(chains []*qdevice.Chain) []*qdevice.Chain {
 
 // place writes a single-row preset as one chain, and a multi-row preset as a
 // split and a mix with a branch per row.
-func (b *builder) place(in, out string, chains []*qdevice.Chain, cat *qdevice.Catalog) {
+func (b *builder) place(in, out string, chains []*qdevice.Chain, cat *qdevice.Catalog, bypassed map[[2]uint32]bool) {
 	if len(chains) == 1 {
-		b.link(b.chain(in, blocksOf(cat, chains[0]), ""), out)
+		b.link(b.chain(in, blocksOf(cat, chains[0], bypassed), ""), out)
 		return
 	}
 	split := b.add(xchange.KindSplit)
 	merge := b.add(xchange.KindMix)
 	b.link(in, split)
 	for i, chain := range chains {
-		b.link(b.chain(split, blocksOf(cat, chain), fmt.Sprintf("row %d", i)), merge)
+		b.link(b.chain(split, blocksOf(cat, chain, bypassed), fmt.Sprintf("row %d", i)), merge)
 	}
 	b.link(merge, out)
 }
 
-func blocksOf(cat *qdevice.Catalog, chain *qdevice.Chain) []xchange.Block {
+func blocksOf(cat *qdevice.Catalog, chain *qdevice.Chain, bypassed map[[2]uint32]bool) []xchange.Block {
 	models := append([]*qdevice.Model(nil), chain.Models...)
 	sort.SliceStable(models, func(i, j int) bool { return models[i].GetColumn() < models[j].GetColumn() })
 
 	out := make([]xchange.Block, 0, len(models))
 	for _, model := range models {
-		if block, ok := blockOf(cat, model); ok {
+		if block, ok := blockOf(cat, model, bypassed[[2]uint32{chain.GetRow(), model.GetColumn()}]); ok {
 			out = append(out, block)
 		}
 	}
@@ -85,7 +111,7 @@ func blocksOf(cat *qdevice.Catalog, chain *qdevice.Chain) []xchange.Block {
 
 // blockOf resolves one wire model to a block; a model the catalog cannot name
 // (an IO port, an unknown capture) is not a block and is skipped.
-func blockOf(cat *qdevice.Catalog, model *qdevice.Model) (xchange.Block, bool) {
+func blockOf(cat *qdevice.Catalog, model *qdevice.Model, bypassed bool) (xchange.Block, bool) {
 	spec, ok := cat.Model(int(model.GetHash()))
 	if !ok || spec.Name == "" {
 		return xchange.Block{}, false
@@ -94,7 +120,7 @@ func blockOf(cat *qdevice.Catalog, model *qdevice.Model) (xchange.Block, bool) {
 		Model:   spec.Name,
 		BasedOn: spec.BasedOn,
 		Role:    roleOf(spec.Category),
-		Enabled: true,
+		Enabled: !bypassed,
 		Params:  paramsOf(spec, model.Params),
 	}, true
 }
@@ -137,12 +163,12 @@ func paramOf(spec qdevice.ParamSpec, wire float32) (xchange.Param, bool) {
 		Name: spec.Name, Canonical: cookbook.Canonical(spec.Name),
 		Raw: xchange.RawValue{Value: float64(wire), Min: 0, Max: 1, Curve: xchange.CurveLinear},
 	}
-	real, err := spec.Denormalize(float64(wire))
+	physical, err := spec.Denormalize(float64(wire))
 	if err != nil {
 		knob.Unit, knob.Value = xchange.UnitRaw, float64(wire)
 		return knob, true
 	}
-	knob.Value = real
+	knob.Value = physical
 	knob.Unit = unitOf(spec)
 	return knob, true
 }

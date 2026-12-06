@@ -94,6 +94,56 @@ func TestDecodeRejectsAnEmptyGrid(t *testing.T) {
 	}
 }
 
+func TestDecodeMarksABlockOffOnlyWhenEverySceneBypassesIt(t *testing.T) {
+	// given a two-block preset whose amp is bypassed
+	d := qdevice.Default()
+	preset, err := qdevice.BuildPreset(d.Catalog, qdevice.DesignSpec{
+		Name: "Bypass",
+		Blocks: []qdevice.BlockSpec{
+			{Model: d.Amps[0].Name},
+			{Model: d.Cabs[0].Name},
+		},
+	})
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+	chain := preset.Chains[0]
+	buildBypass := func(scenes ...bool) []*qdevice.Bypass {
+		sceneBypasses := make([]*qdevice.SceneBypass, 0, len(scenes))
+		for _, bypassed := range scenes {
+			sceneBypasses = append(sceneBypasses, &qdevice.SceneBypass{Bypass: bypassed})
+		}
+		return []*qdevice.Bypass{{
+			XRow: &qdevice.Bypass_Row{Row: chain.GetRow()},
+			ColBypass: []*qdevice.ColBypass{{
+				XColumn:     &qdevice.ColBypass_Column{Column: chain.Models[0].GetColumn()},
+				SceneBypass: sceneBypasses,
+			}},
+		}}
+	}
+
+	// when every scene bypasses the amp
+	preset.Bypass = buildBypass(true, true)
+	neutral, err := Decode(preset)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	// then the amp decodes as switched off
+	if neutral.Blocks()[0].Enabled {
+		t.Fatal("a block every scene bypasses must decode as disabled")
+	}
+
+	// and when one scene uses it, it stays enabled
+	preset.Bypass = buildBypass(true, false)
+	neutral, err = Decode(preset)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if !neutral.Blocks()[0].Enabled {
+		t.Fatal("a block some scenes use must stay enabled")
+	}
+}
+
 func blockRoles(p xchange.Preset) []xchange.Role {
 	out := make([]xchange.Role, 0, len(p.Graph.Nodes))
 	for _, n := range p.Graph.Nodes {
