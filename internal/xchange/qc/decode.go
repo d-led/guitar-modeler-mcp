@@ -178,11 +178,13 @@ func unitOf(spec qdevice.ParamSpec) xchange.Unit {
 	switch {
 	case strings.Contains(units, "db"):
 		return xchange.UnitDecibel
-	case strings.Contains(units, "ms"):
+	// A millisecond spelling has to be read before the second one: every
+	// millisecond label also contains "sec".
+	case strings.Contains(units, "millisecond"), units == "ms":
 		return xchange.UnitMillisecond
 	case strings.Contains(units, "hz"):
 		return xchange.UnitHertz
-	case strings.Contains(units, "sec"):
+	case strings.Contains(units, "second"), strings.Contains(units, "sec"), units == "s":
 		return xchange.UnitSecond
 	case units == "%", strings.Contains(units, "percent"):
 		return xchange.UnitPercent

@@ -146,3 +146,14 @@ func TestSetParamRejectsOutOfRange(t *testing.T) {
 		t.Fatalf("SetParam rejected an in-range rate: %v", err)
 	}
 }
+
+func TestSetParamRejectsAnOptionIndexPastTheList(t *testing.T) {
+	// A-Chorus Sync is a switch with two options, so index 2 names nothing.
+	b := Block{EffectID: 67108864}
+	if err := SetParam(&b, "sync", 2); err == nil {
+		t.Fatal("SetParam accepted a Sync index past its two options")
+	}
+	if err := SetParam(&b, "sync", 1); err != nil {
+		t.Fatalf("SetParam rejected a listed Sync index: %v", err)
+	}
+}
