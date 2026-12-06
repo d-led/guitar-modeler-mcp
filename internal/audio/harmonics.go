@@ -12,6 +12,13 @@ const maxHarmonic = 32
 // minHarmonicFit is the fewest harmonics a comb fit needs to be meaningful.
 const minHarmonicFit = 6
 
+// identifiabilityRatio is how many harmonics must fit before the first null
+// for the comb to be distinguishable from a plain power-law tilt.
+const identifiabilityRatio = 1.5
+
+// minPickupConfidence is the fit quality required to name a switch position.
+const minPickupConfidence = 0.5
+
 // harmonicEnvelope is the median amplitude of every harmonic across a sample's
 // clearly voiced frames, with index 0 holding the fundamental.
 type harmonicEnvelope struct {
@@ -95,6 +102,10 @@ func goertzelAmplitude(x, window []float64, sampleRate int, freq, coherentGain f
 	return 2 * math.Sqrt(math.Max(power, 0)) / coherentGain
 }
 
+// minPickupRatio is the smallest ratio the grid considers: a pickup closer to
+// the bridge has its first null above the useful harmonics.
+const minPickupRatio = 0.02
+
 // pickupFit is one fitted pickup distance ratio.
 type pickupFit struct {
 	Rho        float64
@@ -113,16 +124,21 @@ func fitPickupRatio(amplitudes []float64) (pickupFit, bool) {
 
 	baseline := combFitR2(harmonics, amplitudes, scale, 0)
 	bestRho, bestR2 := 0.0, math.Inf(-1)
-	// Start the grid where a null falls inside the measured harmonics; below
-	// that the comb is a straight line and aliases the power law.
-	start := 1 / float64(harmonics[len(harmonics)-1])
-	for rho := math.Max(0.02, start); rho <= 0.44; rho += 0.001 {
+	// Start the grid where a null falls well inside the measured harmonics; a
+	// null at the last harmonic is weak evidence and aliases the power law.
+	start := identifiabilityRatio / float64(harmonics[len(harmonics)-1])
+	for rho := math.Max(minPickupRatio, start); rho <= 0.44; rho += 0.001 {
 		if r2 := combFitR2(harmonics, amplitudes, scale, rho); r2 > bestR2 {
 			bestR2, bestRho = r2, rho
 		}
 	}
 	if math.IsInf(bestR2, -1) {
 		return pickupFit{}, false
+	}
+	if bestRho <= math.Max(minPickupRatio, start)+0.001 {
+		// The best fit sits on the grid edge: no null was observed, so the
+		// ratio is not identifiable and must not be named.
+		return pickupFit{Rho: bestRho, Confidence: 0}, true
 	}
 
 	improvement := (bestR2 - baseline) / math.Max(1-baseline, 1e-9)

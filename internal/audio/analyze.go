@@ -207,16 +207,19 @@ func tuningCents(hz float64) float64 {
 	return 100 * (midi - math.Round(midi))
 }
 
-// pickupFromEnvelope fits the pickup comb to a measured harmonic envelope.
+// pickupFromEnvelope fits the pickup comb to a measured harmonic envelope. A
+// position is only named when the fit is confident; otherwise the ratio stays
+// as an uncertain measurement and the position is unknown.
 func pickupFromEnvelope(envelope harmonicEnvelope) Pickup {
 	fit, ok := fitPickupRatio(envelope.Amplitudes)
 	if !ok {
 		return Pickup{Position: PositionUnknown}
 	}
-	return Pickup{
-		Ratio:    Measured(fit.Rho, fit.Confidence),
-		Position: PositionFromRatio(fit.Rho),
+	pickup := Pickup{Ratio: Measured(fit.Rho, fit.Confidence), Position: PositionUnknown}
+	if fit.Confidence >= minPickupConfidence {
+		pickup.Position = PositionFromRatio(fit.Rho)
 	}
+	return pickup
 }
 
 // toneFrom fills the frequency balance from the averaged spectrum.
