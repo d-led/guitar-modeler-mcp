@@ -53,8 +53,11 @@ are supported:
   noise gate `threshold`/`attack`/`release`; EQ `band1`..`band12`. Keys are
   case- and separator-insensitive (`"Time (ms)"` = `time_ms`). Convert a
   0–10 knob to raw with `value/10 × 100`; an EQ dB lift of +N is `50 + N/20×100`.
-  Cross-device `map_preset` still writes neutral 50s (the two devices scale
-  knobs differently). Setup cards and reports are named
+  Cross-device `map_preset` carries a knob when both devices measure it the same
+  way (percent, ms, Hz, option index) or when the source value is unitless and
+  the target knob is a percentage, where it travels as its dial position; any
+  other knob is reported in the conversion's "knob not carried" lines rather
+  than guessed. Setup cards and reports are named
   `<preset>.<device>.html` (e.g. `Brown Sound.ge200.html`), while preset files
   keep the terse `<preset>.mo` / `.rig` / `.tsl` scheme.
 
@@ -924,9 +927,10 @@ each preset goes. Say so rather than claiming the file lands in `01A`.
    in position order. Each scene is written as its own `.mo` named for its
    position, and the card carries the bank plan.
 5. `render_setup_card` — turn an existing `.mo` file into the printable card.
-6. `map_preset` — convert a preset between devices. A `.rig` maps to a Mooer
-   preset (GE150 Pro Li) plus a setup card; a `.mo` maps back to a Gigboard
-   `.rig`.
+6. `map_preset` — convert a preset between devices: any pair of the Gigboard,
+   Mooer (in `target_model`'s layout), GP-200, THR and Waza Air works, and the
+   report names every block and knob that did not travel. A Quad Cortex `.pb`
+   reads out (`serial` unlocks a unit file) but is never a target.
 
 ## Cross-modeler ingredient matching
 

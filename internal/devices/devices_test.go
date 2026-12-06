@@ -1,0 +1,83 @@
+package devices
+
+import "testing"
+
+func TestEveryDeviceIsListedOnce(t *testing.T) {
+	// given the registry both the CLI and device_list publish
+	all := All()
+
+	// then no device id appears twice
+	seen := map[string]bool{}
+	for _, info := range all {
+		if seen[info.Name] {
+			t.Fatalf("%s is listed twice", info.Name)
+		}
+		seen[info.Name] = true
+	}
+}
+
+func TestTheRegistryStartsWithTheGigboardAndCoversEveryBackend(t *testing.T) {
+	// given the registry
+	all := All()
+
+	// then the Gigboard opens it and each backend answers for its own models
+	creators := []string{"gigboard", "wazaair", "thr", "gp200", "quad-cortex"}
+	for _, name := range creators {
+		if !listed(all, name) {
+			t.Fatalf("%s is missing from %v", name, all)
+		}
+	}
+	if all[0].Name != "gigboard" {
+		t.Fatalf("first device is %q, want the Gigboard", all[0].Name)
+	}
+}
+
+func TestAFileExchangingDeviceReportsItsExtensionAndFormat(t *testing.T) {
+	// given the GE200, which writes a .mo preset
+	info := find(t, "ge200")
+
+	// then it says so, so a caller knows a preset can be written
+	if !info.FileExchange || info.FileExt != ".mo" || info.Description == "" {
+		t.Fatalf("ge200 = %+v, want file exchange as .mo", info)
+	}
+}
+
+func TestABankAddressedDeviceReportsItsPresetCount(t *testing.T) {
+	// given the GE100 Pro, which files 50 banks of 3
+	info := find(t, "ge100pro")
+
+	// then the bank shape and the number of presets are both readable
+	if info.Banks != 50 || info.PositionsPerBank != 3 || info.PresetCount != 150 {
+		t.Fatalf("ge100pro = %+v, want 50 banks of 3 = 150 presets", info)
+	}
+}
+
+func TestAFilelessDeviceSaysItExchangesNothing(t *testing.T) {
+	// given the Quad Cortex, which takes presets through Cortex Cloud
+	info := find(t, "quad-cortex")
+
+	// then no file extension is claimed for it
+	if info.FileExchange || info.FileExt != "" {
+		t.Fatalf("quad-cortex = %+v, want no file exchange", info)
+	}
+}
+
+func find(t *testing.T, name string) Info {
+	t.Helper()
+	for _, info := range All() {
+		if info.Name == name {
+			return info
+		}
+	}
+	t.Fatalf("%s is not in the registry", name)
+	return Info{}
+}
+
+func listed(all []Info, name string) bool {
+	for _, info := range all {
+		if info.Name == name {
+			return true
+		}
+	}
+	return false
+}
