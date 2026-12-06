@@ -113,3 +113,40 @@ func bandPowers(ctx context.Context, s Signal, frameLen int, edges [4]float64) (
 	}
 	return powers, nil
 }
+
+// minPartSplitCents is the pitch distance at which the two channels carry
+// different lines rather than the same one. A quarter tone is wider than any
+// stereo effect's detune and narrower than the smallest musical interval two
+// players use.
+const minPartSplitCents = 100
+
+// EstimatePartSplit compares the pitch each channel carries. Two guitarists
+// panned apart play different lines on one rig; a single performance through a
+// stereo effect plays the same line on both. A mono signal, or a channel with
+// no voiced pitch, reports unmeasured.
+func EstimatePartSplit(ctx context.Context, s Signal, cfg PitchConfig) (Measurement, error) {
+	if len(s.Left) == 0 || len(s.Left) != len(s.Right) {
+		return Measurement{}, nil
+	}
+	left, err := TrackF0(ctx, channelSignal(s, s.Left), cfg)
+	if err != nil {
+		return Measurement{}, err
+	}
+	right, err := TrackF0(ctx, channelSignal(s, s.Right), cfg)
+	if err != nil {
+		return Measurement{}, err
+	}
+	if left.Voiced == 0 || right.Voiced == 0 || left.MedianHz <= 0 || right.MedianHz <= 0 {
+		return Measurement{}, nil
+	}
+	cents := math.Abs(1200 * math.Log2(left.MedianHz/right.MedianHz))
+	confidence := math.Min(float64(left.Voiced)/float64(maxInt(left.Frames, 1)),
+		float64(right.Voiced)/float64(maxInt(right.Frames, 1)))
+	return Measured(cents, clamp01(confidence)), nil
+}
+
+// channelSignal is one channel as a signal of its own, so a per-channel
+// measurement cannot see the other one.
+func channelSignal(s Signal, samples []float64) Signal {
+	return Signal{SampleRate: s.SampleRate, Samples: samples}
+}

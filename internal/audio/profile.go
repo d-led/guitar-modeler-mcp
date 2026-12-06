@@ -128,6 +128,10 @@ type Stereo struct {
 	LowWidthDB  Measurement `json:"low_width_db"`  // below 250 Hz
 	MidWidthDB  Measurement `json:"mid_width_db"`  // 250 Hz to 2 kHz
 	HighWidthDB Measurement `json:"high_width_db"` // above 2 kHz
+	// PartSplitCents is how far the two channels' median pitches are apart: a
+	// wide value means the sides carry different lines, not one part through a
+	// stereo effect.
+	PartSplitCents Measurement `json:"part_split_cents"`
 }
 
 // FX is the time-based and modulation content of the sample.
@@ -217,6 +221,7 @@ var features = []feature{
 	{"stereo.low_width_db", func(p Profile) Measurement { return p.Stereo.LowWidthDB }},
 	{"stereo.mid_width_db", func(p Profile) Measurement { return p.Stereo.MidWidthDB }},
 	{"stereo.high_width_db", func(p Profile) Measurement { return p.Stereo.HighWidthDB }},
+	{"stereo.part_split_cents", func(p Profile) Measurement { return p.Stereo.PartSplitCents }},
 
 	{"fx.delay_ms", func(p Profile) Measurement { return p.FX.DelayMS }},
 	{"fx.feedback_db", func(p Profile) Measurement { return p.FX.FeedbackDB }},

@@ -17,6 +17,7 @@ func newAnalyzeCmd() *cobra.Command {
 		estimateOnly bool
 		recipeOut    bool
 		suggestOut   bool
+		describeOut  bool
 	)
 	cmd := &cobra.Command{
 		Use:   "analyze <file.wav>",
@@ -30,10 +31,13 @@ func newAnalyzeCmd() *cobra.Command {
 			}
 			provenance := audio.Provenance{Input: kind, PickupPosition: pickup, Note: note}
 
-			if estimateOnly {
+			if estimateOnly || describeOut {
 				signal, err := audio.OpenAudio(args[0])
 				if err != nil {
 					return err
+				}
+				if describeOut {
+					return printJSON(audio.Describe(signal))
 				}
 				return printJSON(audio.EstimateWork(signal, provenance, audio.DefaultConfig))
 			}
@@ -57,5 +61,6 @@ func newAnalyzeCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&estimateOnly, "estimate-only", false, "print the runtime estimate without analysing")
 	cmd.Flags().BoolVar(&recipeOut, "recipe", false, "print the device-independent recipe instead of the raw profile")
 	cmd.Flags().BoolVar(&suggestOut, "suggest", false, "print the front-panel knobs the profile implies, with reasons, caveats and a per-device view")
+	cmd.Flags().BoolVar(&describeOut, "describe", false, "print the recording's shape (timeline, stops, envelope repeat lags) without measuring a tone")
 	return cmd
 }

@@ -107,6 +107,21 @@ func (r *Registrar) Register(s *mcp.Server) {
 	})
 
 	s.Register(mcp.Tool{
+		Name:        "describe_audio",
+		Description: "Report a recording's shape without measuring a tone on it: a 100 ms level timeline, where the performance stops (near-silence runs of 50 ms or more), and the lags its envelope repeats at. Use it to choose the window to analyse and to tell a legato take from one with space; a stop's neighbours are where a reverb tail lives. The repeat lags are a hint, not a delay: two players and one echo look identical here, which is why only analyze_audio reports a delay, and only from three events.",
+		InputSchema: objectSchema(map[string]any{
+			"file": stringSchema("Path to a WAV, RF64 or FLAC file."),
+		}),
+		Handler: func(_ context.Context, args map[string]any) (string, error) {
+			signal, err := audio.OpenAudio(argString(args, "file"))
+			if err != nil {
+				return "", err
+			}
+			return marshal(audio.Describe(signal))
+		},
+	})
+
+	s.Register(mcp.Tool{
 		Name:        "get_fx_placement",
 		Description: "Return the effect-placement guidance: which effect categories go before vs after the amp, and how each routing topology's sections map onto the available slots (so you know how many effects fit where).",
 		InputSchema: objectSchema(map[string]any{}),

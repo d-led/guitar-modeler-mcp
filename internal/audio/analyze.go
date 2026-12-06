@@ -41,7 +41,7 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 		return Profile{}, err
 	}
 
-	stereo, err := EstimateStereo(ctx, s, cfg.SpectrumFrame)
+	stereo, err := stereoFrom(ctx, s, provenance, cfg)
 	if err != nil {
 		return Profile{}, err
 	}
@@ -79,6 +79,25 @@ func applySpectrum(p *Profile, spectrum Spectrum) {
 		p.Gain.SpectralFlatness = Measured(spectrum.Flatness(), 1)
 	}
 	p.Tone.CabLowCutHz, p.Tone.CabHighRolloffHz = EstimateCabCutoffs(spectrum)
+}
+
+// stereoFrom measures the stereo image and, for a single-instrument capture,
+// whether the two channels carry one part or two. A caller who already said
+// "mix" has declared several instruments, so the split is only for the case
+// where they said one and the recording has more.
+func stereoFrom(ctx context.Context, s Signal, provenance Provenance, cfg Config) (Stereo, error) {
+	stereo, err := EstimateStereo(ctx, s, cfg.SpectrumFrame)
+	if err != nil {
+		return Stereo{}, err
+	}
+	if !provenance.Input.Monophonic() {
+		return stereo, nil
+	}
+	stereo.PartSplitCents, err = EstimatePartSplit(ctx, s, cfg.Pitch)
+	if err != nil {
+		return Stereo{}, err
+	}
+	return stereo, nil
 }
 
 // validateSignal rejects a signal nothing can be measured on.
@@ -407,6 +426,9 @@ func uncertainOf(p Profile) []string {
 	}
 	if p.Provenance.Input == "" {
 		uncertain = append(uncertain, "provenance.input")
+	}
+	if p.Stereo.PartSplitCents.Valid() && p.Stereo.PartSplitCents.Value >= minPartSplitCents {
+		uncertain = append(uncertain, "instrument.multi")
 	}
 	return uncertain
 }

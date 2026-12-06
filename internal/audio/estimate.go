@@ -41,9 +41,7 @@ func EstimateWork(s Signal, provenance Provenance, cfg Config) Work {
 		work.SpectrumFrames = (len(s.Samples)-cfg.SpectrumFrame)/(cfg.SpectrumFrame/2) + 1
 	}
 
-	window := frameLen / 2
-	maxTau := minInt(window-1, int(float64(s.SampleRate)/cfg.Pitch.MinHz))
-	operations := float64(work.PitchFrames) * float64(maxInt(window, 0)) * float64(maxInt(maxTau, 0))
+	operations := pitchOperations(work, s, cfg)
 	operations += float64(work.PitchFrames) * float64(frameLen) * 12             // per-frame validation FFT
 	operations += float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12 // FFT and accumulate
 	operations += stereoOperations(work, s, cfg)
@@ -53,13 +51,24 @@ func EstimateWork(s Signal, provenance Provenance, cfg Config) Work {
 	return work
 }
 
-// stereoOperations is the cost of the mid and side spectra, paid only when the
-// signal carries two channels.
+// stereoOperations is the cost of the mid and side spectra plus the per-channel
+// pitch comparison, paid only when the signal carries two channels.
 func stereoOperations(work Work, s Signal, cfg Config) float64 {
 	if len(s.Left) == 0 || len(s.Left) != len(s.Right) {
 		return 0
 	}
-	return 2 * float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12
+	operations := 2 * float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12
+	if work.PitchFrames > 0 {
+		operations += 2 * pitchOperations(work, s, cfg)
+	}
+	return operations
+}
+
+// pitchOperations is one YIN pass: every frame against every lag.
+func pitchOperations(work Work, s Signal, cfg Config) float64 {
+	window := int(cfg.Pitch.FrameSeconds*float64(s.SampleRate)) / 2
+	maxTau := minInt(window-1, int(float64(s.SampleRate)/cfg.Pitch.MinHz))
+	return float64(work.PitchFrames) * float64(maxInt(window, 0)) * float64(maxInt(maxTau, 0))
 }
 
 // EstimateError reports a sample whose estimated runtime exceeds the caller's

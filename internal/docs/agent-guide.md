@@ -1084,6 +1084,19 @@ design tool.
   the capture context travels with the profile: the same amp sounds different
   through a DI, a close mic and a room mic, and a profile is only comparable
   with another recorded the same way.
+- `describe_audio` (CLI `analyze --describe`) reports the recording's shape
+  without measuring a tone: a 100 ms level timeline, the runs of near-silence
+  (50 ms or more below a tenth of the peak), and the lags its envelope repeats
+  at. Use it to choose the window to analyse — the neighbours of a stop are
+  where a reverb tail lives — and to tell a legato take from one with space.
+  Its repeat lags are a hint, never a delay: two players and one echo look the
+  same there, which is why only `analyze_audio` reports `delay_ms`, and only
+  from three events.
+- Two players can hide behind one stereo file. `stereo.part_split_cents` is how
+  far the two channels' median pitches are apart: past a semitone the sides
+  carry different lines, so the profile adds `instrument.multi` to `uncertain`
+  and the monophonic measurements should be read as a blend. Pass `input: mix`
+  (or analyse one channel) instead of trusting the pitch and pickup entries.
 - The profile is monophonic. Chords, doubled guitars and full mixes produce
   meaningless pitch and comb measurements; ask for an isolated single-note
   sample instead of analysing a mix.
