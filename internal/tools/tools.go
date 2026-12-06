@@ -29,6 +29,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/qcctl"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/thr"
+	"github.com/d-led/guitar-modeler-mcp/internal/voicing"
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
 )
 
@@ -58,7 +59,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 	})
 	s.Register(mcp.Tool{
 		Name:        "analyze_audio",
-		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player.",
+		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player. Set suggest to get the front-panel knobs the profile implies (gain, bass, mid, treble, presence, mid_hz), each with the measurement behind it, the caveats that apply and, per device, which knobs that device has no control for — use those values instead of guessing knob positions.",
 		InputSchema: objectSchema(map[string]any{
 			"file":          stringSchema("Path to a WAV, RF64 or FLAC file."),
 			"input":         stringSchema("Capture kind: di, amp, mic, or mix. Expected audio is one instrument, single notes or a monophonic phrase; mix skips pitch and pickup."),
@@ -67,6 +68,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 			"max_seconds":   numberSchema("Refuse the sample when its estimated analysis time exceeds this many seconds (default 90)."),
 			"estimate_only": boolSchema("Return only the runtime estimate, without analysing."),
 			"recipe":        boolSchema("Return the device-independent recipe (gain class and ingredients) instead of the raw profile."),
+			"suggest":       boolSchema("Return the front-panel knobs the profile implies, with reasons, caveats and a per-device view."),
 		}),
 		Handler: func(ctx context.Context, args map[string]any) (string, error) {
 			path := argString(args, "file")
@@ -96,6 +98,9 @@ func (r *Registrar) Register(s *mcp.Server) {
 			}
 			if argBool(args, "recipe", false) {
 				return marshal(recipe.FromProfile(profile))
+			}
+			if argBool(args, "suggest", false) {
+				return marshal(voicing.Suggest(profile))
 			}
 			return marshal(profile)
 		},
@@ -357,7 +362,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "mooer_design",
-		Description: "Dial in a tone for a Mooer device: resolve the amp/cab/effects to model indices, then write a .mo file (file-capable models) and a printable HTML setup card. A device that files presets as bank + position can hold a song's variations in one bank (see mooer_design_bank).",
+		Description: "Dial in a tone for a Mooer device: resolve the amp/cab/effects to model indices, then write a .mo file (file-capable models) and a printable HTML setup card. A device that files presets as bank + position can hold a song's variations in one bank (see mooer_design_bank). Take the amp knob values from analyze_audio with suggest, which names the measurement behind each one and which controls this device lacks.",
 		InputSchema: objectSchema(map[string]any{
 			"model":      stringSchema("Mooer model: ge150pro, ge200, ge150 or ge100pro. 'ge150' (classic, card-only) and 'ge150pro' (Pro Li, writes .mo) are different devices — use the exact one the user asked for; default ge150pro only when they name none."),
 			"name":       stringSchema("Preset name."),
@@ -533,7 +538,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "thr_setup_card",
-		Description: "Write a printable HTML setup card for a Yamaha THR tone, and for the THR-II also a .thrl6p preset file (the JSON format THR Remote imports). The legacy THR10/THR10C/THR10X have no preset file format, so the card is their only output. The .thrl6p carries no output level: a THR tone's loudness is the amp's Drive and Master plus the compressor's Level, so derive those for the THR instead of copying another device's gain values, or the ported tone stays quiet (the app compressor is Dyna-Comp style — Sustain down, Level up). The result lists every caveat that applies to the tone (FLAT/FRFR, a modelling amp with no cabinet, the absent output level, a level-eating compressor, a starved Drive).",
+		Description: "Write a printable HTML setup card for a Yamaha THR tone, and for the THR-II also a .thrl6p preset file (the JSON format THR Remote imports). The legacy THR10/THR10C/THR10X have no preset file format, so the card is their only output. Take the amp knob values from analyze_audio with suggest: the THR has no presence and no mid-frequency control, so those suggestions are dropped rather than invented. The .thrl6p carries no output level: a THR tone's loudness is the amp's Drive and Master plus the compressor's Level, so derive those for the THR instead of copying another device's gain values, or the ported tone stays quiet (the app compressor is Dyna-Comp style — Sustain down, Level up). The result lists every caveat that applies to the tone (FLAT/FRFR, a modelling amp with no cabinet, the absent output level, a level-eating compressor, a starved Drive).",
 		InputSchema: objectSchema(mergeMaps(map[string]any{
 			"name":       stringSchema("Patch name."),
 			"note":       noteSchema(),

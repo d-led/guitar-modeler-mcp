@@ -3,6 +3,7 @@ package tools
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
 	"math"
 	"os"
 	"path/filepath"
@@ -32,6 +33,39 @@ func TestIntegrationAnalyzeAudioReturnsProfileAndRecipe(t *testing.T) {
 		"arguments": map[string]any{"file": file, "estimate_only": true},
 	}))
 	mustContain(t, estimate, `"estimated_seconds"`, `"pitch_frames"`)
+}
+
+func TestIntegrationAnalyzeAudioSuggestsKnobsPerDevice(t *testing.T) {
+	server := newIntegrationServer(t)
+	file := writeAnalysisFixture(t)
+
+	suggestion := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name":      "analyze_audio",
+		"arguments": map[string]any{"file": file, "input": "di", "suggest": true},
+	}))
+	mustContain(t, suggestion, `"knobs"`, `"devices"`, `"caveats"`, `"gigboard"`, `"thr"`, `"ge150"`)
+
+	// A device without a sweepable mid must be told so, not handed a mid_hz it
+	// has nowhere to put.
+	var parsed struct {
+		Devices []struct {
+			Device  string         `json:"device"`
+			Knobs   map[string]int `json:"knobs"`
+			Dropped []string       `json:"dropped"`
+		} `json:"devices"`
+	}
+	if err := json.Unmarshal([]byte(suggestion), &parsed); err != nil {
+		t.Fatalf("parse suggestion: %v", err)
+	}
+	for _, device := range parsed.Devices {
+		_, hasMidHz := device.Knobs["mid_hz"]
+		if device.Device == "gigboard" && !hasMidHz {
+			t.Errorf("gigboard lost mid_hz: %v", device.Knobs)
+		}
+		if device.Device != "gigboard" && hasMidHz {
+			t.Errorf("%s was handed mid_hz, which it has no control for", device.Device)
+		}
+	}
 }
 
 func TestIntegrationAnalyzeAudioRefusesOverBudget(t *testing.T) {

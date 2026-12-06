@@ -1105,6 +1105,46 @@ design tool.
   cleaner sample. A recipe with no amp ingredient has an unmeasured gain;
   ask for a better sample instead of guessing.
 
+### From a profile to front-panel knobs
+
+Ask for `suggest: true` (CLI `analyze --suggest`) to get the knobs a profile
+implies, each with the measurement behind it. The table below
+is what that call applies: piecewise-linear anchors fitted on measured tones
+(a high-gain reference at 19.3 dB richness, a clean country lick at 8.3, a
+single clean note at -11.9, a compressed lesson solo at 4.9), not preferences.
+A device knob is not linear in dB, so treat a value as the right neighbourhood
+and not as a precise setting.
+
+| Knob | Measurement | Anchors (measurement → 0-100) |
+|---|---|---|
+| gain | harmonic richness | -12 dB → 25, 0 → 42, 5 → 55, 10 → 68, 19 → 85 |
+| gain (floor) | odd-over-even | at +6 dB or more the signal is clipped symmetrically, so gain is raised to at least 55 |
+| bass | 63 Hz band below the strongest band | 0 dB → 60, 10 → 45, 20 → 35, 30 → 25 |
+| mid | 500 Hz band below the strongest band | 0 dB → 60, 6 → 52, 12 → 45 |
+| mid_hz | strongest band between 250 Hz and 2 kHz | 250/500/1000/2000 → the same value in Hz |
+| treble | 8 kHz band below the strongest band | 0 dB → 60, 10 → 52, 20 → 44 |
+| presence | mean of the 2 kHz and 4 kHz shortfalls | 0 dB → 60, 5 → 50, 10 → 42 |
+
+Three things this table cannot do, and says so in its own caveats:
+
+- **Gain is a floor on a recording.** Harmonic richness under-reads on a
+  compressed amp, mic or mix capture. A lesson or a song file measured 4.9 dB
+  (which the richness thresholds would call "edge") while the odd/even balance
+  said +12.7 dB of symmetric clipping; the player's ear then moved the same
+  tone's Drive from 55 to 99. When `suggest` returns that caveat, raise gain
+  by ear rather than lowering it.
+- **Master is not inferred.** No measurement describes a device's output
+  level; a channel or master knob stays at the device's own default.
+- **A device may not have the control.** The response lists, per device, the
+  knobs it cannot take: the THR-II has no presence and no mid-frequency
+  control, the Mooer GE150 has no mid frequency, and only the Gigboard's amp
+  block carries both `MidFreq` (Hz) and `GainA`/`GainB`. Drop the knob, do not
+  approximate it with a different one.
+
+Driving a device from a suggestion is a two-step: `analyze_audio` with
+`suggest: true`, then the device's design tool with those values. A value the
+device lacks is a reason to say what was lost, not to substitute another knob.
+
 ## Disclaimer
 
 All trademarks, logos and brand names are the property of their respective
