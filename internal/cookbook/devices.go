@@ -196,6 +196,11 @@ func fromTHR(t thr.Device) []Ingredient {
 	for _, f := range t.Reverb {
 		out = append(out, newIngredient(t.Name, KindFX, f.Name, f.InspiredBy, "reverb", "", f.Name))
 	}
+	// The compressor and the noise gate are always in the chain, so they are
+	// ingredients like any effect even though the catalog has no list for
+	// them.
+	out = append(out, newIngredient(t.Name, KindFX, "Compressor", "", "comp", "", "compressor"))
+	out = append(out, newIngredient(t.Name, KindFX, "Noise Gate", "", "gate", "", "noise gate"))
 	return out
 }
 
