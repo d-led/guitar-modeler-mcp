@@ -6,10 +6,13 @@ in the [README](../README.md) or the [Quad Cortex page](quad-cortex.md) is done.
 Nothing is planned right now. Cross-device mapping, the last open item, is
 finished: every whole-preset pair of the Gigboard, Mooer, GP-200, THR and Waza
 Air runs through the neutral preset, writing the target's own file plus a report
-of what did not travel, and block-level porting (`map_ingredients`) covers every
-device. `TestEveryDevicePairConverts` walks the whole matrix — every source
-against every writable target, the Quad Cortex included as a source — and reads
-each written file back with the target's own decoder, so the claim cannot rot.
+of what did not travel, and block-level porting (`map_ingredients`) takes every
+device the tool lists, on both sides. Two tests hold that claim in place:
+`TestEveryDevicePairConverts` walks the whole matrix — every source against every
+writable target, the Quad Cortex included as a source — and reads each written
+file back with the target's own decoder, and
+`TestMapIngredientsTakesEveryDeviceOnBothSides` ports each device's amp out and a
+Gigboard amp in.
 
 Two things are deliberately not done, and are not roadmap items:
 
