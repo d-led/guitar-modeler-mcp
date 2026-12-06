@@ -1050,7 +1050,10 @@ design tool.
   harmonic envelope, plus spectral flatness. Odd/even is a symmetry measure,
   not a gain measure: symmetric clipping is odd-only, asymmetry adds evens.
 - **Tone.** Eight octave bands, the strongest peak with its Q, cabinet -6 dB
-  cut-offs, and the direct-to-reverb ratio.
+  cut-offs, the direct-to-reverb ratio, and the microphone distance when the
+  recording has a fixed reflection comb. A DI or amp-sim sample has no such
+  comb, so the distance stays unmeasured rather than guessed; when it is
+  reported, read its confidence first — a weak comb is a hint, not a fact.
 - **Dynamics and time.** 10-90% attack, the 50 ms-to-500 ms sustain ratio,
   loudness range, repeating-echo spacing with its feedback, reverb T30,
   tremolo rate/depth, and mains hum.

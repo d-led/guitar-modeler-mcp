@@ -352,6 +352,7 @@ func toneFrom(spectrum Spectrum) Tone {
 			tone.PeakQ = Measured(q, 1)
 		}
 	}
+	tone.MicDistanceM = EstimateMicDistance(spectrum)
 	return tone
 }
 
