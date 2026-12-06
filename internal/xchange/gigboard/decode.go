@@ -27,6 +27,7 @@ const (
 	slotsTotal = 11
 	spsPrefix  = 3
 	spsPath    = 3
+	spsSuffix  = 2
 	psPathA    = 3
 	psPathB    = 5
 

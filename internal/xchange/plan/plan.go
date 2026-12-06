@@ -45,7 +45,7 @@ func Build(p xchange.Preset, target string) (Report, error) {
 		return Report{}, fmt.Errorf("target %s: %w", target, err)
 	}
 
-	blocks := orderedBlocks(p)
+	blocks := p.Blocks()
 	matched, err := cookbook.Map(source, ingredients, target, models(blocks))
 	if err != nil {
 		return Report{}, err
@@ -113,36 +113,5 @@ func models(blocks []xchange.Block) []string {
 	for _, b := range blocks {
 		out = append(out, b.Model)
 	}
-	return out
-}
-
-// orderedBlocks walks the graph from its input, depth first in edge order, so
-// a split's branches are planned in the order the device plays them.
-func orderedBlocks(p xchange.Preset) []xchange.Block {
-	nodes := make(map[string]xchange.Node, len(p.Graph.Nodes))
-	for _, n := range p.Graph.Nodes {
-		nodes[n.ID] = n
-	}
-	outgoing := make(map[string][]xchange.Edge, len(p.Graph.Edges))
-	for _, e := range p.Graph.Edges {
-		outgoing[e.From] = append(outgoing[e.From], e)
-	}
-
-	var out []xchange.Block
-	seen := make(map[string]bool, len(p.Graph.Nodes))
-	var walk func(string)
-	walk = func(id string) {
-		if seen[id] {
-			return
-		}
-		seen[id] = true
-		if n, ok := nodes[id]; ok && n.Kind == xchange.KindBlock && n.Block != nil {
-			out = append(out, *n.Block)
-		}
-		for _, e := range outgoing[id] {
-			walk(e.To)
-		}
-	}
-	walk(p.Graph.Input)
 	return out
 }

@@ -199,3 +199,35 @@ type RawValue struct {
 	Max   float64 `json:"max"`
 	Curve Curve   `json:"curve"`
 }
+
+// Blocks returns the block nodes in the order the graph plays them: depth
+// first from the input, following each node's outgoing edges in order, so a
+// split's branches come out one after the other.
+func (p Preset) Blocks() []Block {
+	nodes := make(map[string]Node, len(p.Graph.Nodes))
+	for _, n := range p.Graph.Nodes {
+		nodes[n.ID] = n
+	}
+	outgoing := make(map[string][]Edge, len(p.Graph.Edges))
+	for _, e := range p.Graph.Edges {
+		outgoing[e.From] = append(outgoing[e.From], e)
+	}
+
+	var out []Block
+	seen := make(map[string]bool, len(p.Graph.Nodes))
+	var walk func(string)
+	walk = func(id string) {
+		if seen[id] {
+			return
+		}
+		seen[id] = true
+		if n, ok := nodes[id]; ok && n.Kind == KindBlock && n.Block != nil {
+			out = append(out, *n.Block)
+		}
+		for _, e := range outgoing[id] {
+			walk(e.To)
+		}
+	}
+	walk(p.Graph.Input)
+	return out
+}
