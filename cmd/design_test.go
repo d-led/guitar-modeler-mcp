@@ -18,7 +18,9 @@ func runCLI(args ...string) error {
 }
 
 // `design` is the command-line face of the same designer the MCP server uses,
-// so a flag the parser accepts has to end up in a rig and its report.
+// so a flag the parser accepts has to end up in a rig and its report. The
+// files carry the device's own upper-case patch name, whatever case the caller
+// typed.
 func TestDesignCommandWritesRigAndReport(t *testing.T) {
 	dir := t.TempDir()
 
@@ -28,7 +30,7 @@ func TestDesignCommandWritesRigAndReport(t *testing.T) {
 		t.Fatalf("design: %v", err)
 	}
 
-	for _, want := range []string{"CLI Check.rig", "CLI Check.gigboard.html"} {
+	for _, want := range []string{"CLI CHECK.rig", "CLI CHECK.gigboard.html"} {
 		if _, err := os.Stat(filepath.Join(dir, want)); err != nil {
 			t.Errorf("design did not write %s: %v", want, err)
 		}
