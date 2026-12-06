@@ -44,6 +44,10 @@ func NewServer(name, version string) *Server {
 // Register adds a tool to the server.
 func (s *Server) Register(t Tool) { s.tools = append(s.tools, t) }
 
+// Tools returns the registered tools in registration order, so a documentation
+// generator can describe the same surface tools/list exposes.
+func (s *Server) Tools() []Tool { return append([]Tool(nil), s.tools...) }
+
 type request struct {
 	JSONRPC string          `json:"jsonrpc"`
 	ID      json.RawMessage `json:"id,omitempty"`

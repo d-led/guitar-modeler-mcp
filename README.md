@@ -65,7 +65,7 @@ finer details (CLI, tool list, internals) for anyone who wants them.
 | Mooer GE150 | GE150 | `.mo` (read & write, JSON) | printable setup card |
 | BOSS Waza Air | — | `.tsl` (read & write) | printable setup card |
 | Yamaha THR | THR-II, THR10, THR10C, THR10X | `.thrl6p` (read & write; THR-II only) | printable setup card |
-| Neural DSP Quad Cortex | — | — (see [Quad Cortex](quad-cortex.md)) | setup card + `.pb` reference archive |
+| Neural DSP Quad Cortex | — | — (see [Quad Cortex](docs/quad-cortex.md)) | setup card + `.pb` reference archive |
 
 ### Accessories
 
@@ -90,9 +90,9 @@ classic GE150 writes a JSON `.mo`),
 BOSS Waza Air (`.tsl` read/write, setup card, XSONIC AIRSTEP BW footswitch
 modes), Yamaha THR (`.thrl6p` read/write for the THR-II, setup cards) and Neural DSP Quad Cortex (catalog,
 translation, per-model parameters, a setup card plus a `.pb` reference archive,
-and `qcctl` live USB). See [Quad Cortex](quad-cortex.md) for exactly what the
-Quad Cortex workflow can and cannot do; planned work lives in
-[roadmap.md](roadmap.md).
+and `qcctl` live USB). See [Quad Cortex](docs/quad-cortex.md) for exactly what
+the Quad Cortex workflow can and cannot do; planned work lives in
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Workflow
 
@@ -194,8 +194,56 @@ guitar-modeler-mcp level "001 HOW DOES IT FEEL.rig"
 guitar-modeler-mcp mcp install
 ```
 
-The complete `--help` output for every command is in [cli.md](cli.md),
+The complete `--help` output for every command is in [docs/cli.md](docs/cli.md),
 regenerated with `bash scripts/gen-cli-help.sh`.
+
+<!-- command-map:start -->
+### Command map
+
+```mermaid
+mindmap
+  root((guitar-modeler-mcp))
+    analyze
+    catalog
+      amps
+      cabs
+      fx
+      fx-categories
+      mics
+      params
+      presets
+      variants
+    completion
+      bash
+      fish
+      powershell
+      zsh
+    decode
+    design
+    device
+      list
+    diff
+    fx-placement
+    help
+    level
+    map
+    mcp
+      install
+      uninstall
+    report
+    search
+    serve
+    setlist
+    translate
+      amp
+      cab
+      mic
+```
+
+Every command with its description, and every MCP tool with its arguments,
+is in [docs/commands_reference.md](docs/commands_reference.md) — regenerate both
+with `bash scripts/gen-commands-reference.sh`.
+<!-- command-map:end -->
 
 ## MCP server
 
@@ -222,54 +270,13 @@ guitar-modeler-mcp serve
 
 ### Tools
 
-| Tool | Purpose |
-| --- | --- |
-| `get_guide` | Return the embedded agent guide (chain topology, routing constraints, categories, workflow) |
-| `analyze_audio` | Analyze a 5-30 s monophonic guitar/bass WAV, RF64 or FLAC into a device-independent tone profile; `recipe: true` returns named ingredients, `input: "mix"` skips pitch and pickup |
-| `get_fx_placement` | Where each effect category goes (pre/post amp) and the slot budget per chain layout |
-| `search_catalog` | Fuzzy-search amps/cabs/mics/effects by name or the real hardware they emulate (both directions) |
-| `catalog_list_amps` | List amps with the real hardware each emulates (`modeled_after`), a `gain` character (clean/edge of breakup/crunch/high gain/bass) and capabilities |
-| `catalog_list_cabs` | List cabinet models |
-| `catalog_list_mics` | List microphone models |
-| `catalog_list_fx` | List all effect modules with capabilities |
-| `catalog_list_fx_categories` | List effect categories (distortion, dynamics, eq, expression, modulation, delay, reverb, utility) |
-| `catalog_list_fx_by_category` | List effect modules in one category (e.g. `delay`, `reverb`) |
-| `catalog_list_block_presets` | List factory presets for one effect |
-| `catalog_list_module_params` | Describe a module's parameters (kind, range, unit, options) |
-| `translate_amp` / `translate_cab` / `translate_mic` | Hardware → device model |
-| `design_rig` | Translate, order, write `.rig` + HTML report (serial or parallel chain); assign the 4 stomp switches with `footswitches` (toggle or scene) |
-| `create_setlist` | Bind several `.rig` files into a device `.setlist` for songs that need multiple chains |
-| `render_report` | HTML report for an existing `.rig` |
-| `rig_decode` | Decode a `.rig` into chain + mixer (levels/pans/delay) + parameter values |
-| `estimate_rig_level` | Estimate a rig's output level and recommend a RigVolume for a target level |
-| `device_list` | List every supported device and whether it exchanges preset files |
-| `mooer_catalog_list_amps` / `_cabs` / `_fx` | List a Mooer model's amps, cabs and effects (with the real hardware each emulates) |
-| `mooer_design` | Build a Mooer preset: writes `.mo` (file-capable models) + a printable setup card |
-| `mooer_design_bank` | Design a song's variations into one bank (2–4 presets, one per position) on devices that address presets as `01A`/`01B`/… |
-| `render_setup_card` | Render a setup card from an existing `.mo` |
-| `mooer_detect` | Detect which Mooer model a `.mo` file was encoded for (`ge150pro`, `ge200` or `ge100pro`) by its bytes |
-| `map_preset` | Convert a preset across devices: Gigboard `.rig` ↔ Mooer `.mo` |
-| `map_ingredients` | Port a preset's blocks to another modeler by matching feature tags; returns a mapping table with per-block knob links and coverage % |
-| `waza_catalog_list_amps` / `_fx` | List the Waza Air's amps and effects (with the real hardware each emulates) |
-| `waza_write_tsl` | Write a BOSS TONE STUDIO `.tsl` liveset for the Waza Air from a tone description |
-| `waza_read_tsl` | Read a Waza Air `.tsl` and report the first patch's tone |
-| `waza_setup_card` | Write a printable HTML setup card for a Waza Air tone |
-| `waza_catalog_list_modes` | List the four AIRSTEP BW footswitch modes (channel memories + effect toggles) |
-| `thr_catalog_list_amps` / `_fx` | List a Yamaha THR model's amp-selector positions (type × mode) and its effects/cabinets |
-| `thr_setup_card` | Write a printable HTML setup card for a Yamaha THR tone, plus a `.thrl6p` preset file for the THR-II |
-| `thr_read_preset` | Decode a Yamaha THR-II `.thrl6p` preset into its amp, cab, effects and knob values |
-| `gp200_catalog_list_amps` / `_cabs` / `_fx` | List the Valeton GP-200 amps, cabs and effects (with the real hardware each is based on) |
-| `gp200_list_model_params` | Describe one GP-200 model's parameters (name, kind, range/step or options, default) |
-| `gp200_design` | Build a GP-200 patch across its 11 fixed-function blocks and write a `.prst` preset file |
-| `gp200_read_prst` | Decode a GP-200 `.prst` and report each block's effect model and parameter values |
-| `gp200_setup_card` | Render a printable setup card from an existing GP-200 `.prst` |
-| `qc_catalog_list_amps` / `_cabs` / `_fx` | List the Quad Cortex amps, cabs and effects (with wire ids and the real hardware each is based on) |
-| `qc_translate_amp` / `qc_translate_cab` | Real hardware → the exact Quad Cortex model |
-| `qc_list_model_params` | Describe one Quad Cortex model's parameters (min/max/default/steps, so values are set on the screen's own line) |
-| `qc_design` | Build a serial Quad Cortex preset and write a self-contained HTML setup card + a `.pb` reference archive |
-| `qc_decode_preset` | Decrypt and decode a `.pb` reference archive into a readable summary |
-| `qc_render_setup_card` | Re-render the HTML setup card from a `.pb` reference archive |
-| `qc_usb` | Live USB control by shelling out to `qcctl` (pyquadcortex): read the firmware version, recall a slot already on the unit, switch scenes, dump a slot's preset — after the user confirms |
+The full, generated list — every tool, its arguments and its purpose — is in
+[docs/commands_reference.md](docs/commands_reference.md), produced from the
+running server by `bash scripts/gen-commands-reference.sh`. In short, the tools
+cover the embedded agent guide, audio analysis, the Gigboard catalog and rig
+design/report/decode/level/setlist, per-device catalogs and preset writers for
+Mooer, BOSS Waza Air, Yamaha THR, Valeton GP-200 and Neural DSP Quad Cortex,
+the Quad Cortex USB bridge to `qcctl`, and cross-device ingredient mapping.
 
 Example agent workflow: list amps → translate the song's amp → `design_rig` with
 effects → read the report → tweak by re-running `design_rig` with parameter
@@ -406,7 +413,7 @@ supplies its own catalog, file format and card. Roughly, in order:
     trip through the MCP server.
 11. **Docs** — update this README's hardware table,
     `internal/docs/agent-guide.md` (the single source of agent-facing
-    knowledge) and [roadmap.md](roadmap.md).
+    knowledge) and [docs/roadmap.md](docs/roadmap.md).
 
 ## Testing
 

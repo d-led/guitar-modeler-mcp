@@ -70,6 +70,10 @@ func PrintHelp(w io.Writer) {
 	_ = root.Help()
 }
 
+// Root returns the root command so a documentation generator can walk the
+// command tree instead of parsing --help text.
+func Root() *cobra.Command { return newRootCmd() }
+
 func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:                        "guitar-modeler-mcp",

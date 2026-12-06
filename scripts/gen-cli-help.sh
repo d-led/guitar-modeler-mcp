@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate cli.md from the Cobra command help output.
+# Regenerate docs/cli.md from the Cobra command help output.
 #
 # Usage: bash scripts/gen-cli-help.sh
 set -euo pipefail
@@ -46,7 +46,7 @@ commands=(
   "map"
 )
 
-out="cli.md"
+out="docs/cli.md"
 
 {
   echo "# CLI reference"

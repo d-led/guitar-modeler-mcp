@@ -17,14 +17,23 @@ func newServeCmd() *cobra.Command {
 		Long:  "Serve the Model Context Protocol over stdin/stdout so an agent can design and write guitar presets.",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			logStartup()
-
-			a, err := newApp()
+			server, err := NewServer()
 			if err != nil {
 				return err
 			}
-			server := mcp.NewServer("guitar-modeler-mcp", effectiveVersion())
-			tools.NewRegistrar(a.cat, a.builder, a.design, a.table).Register(server)
 			return server.Run(context.Background(), os.Stdin, os.Stdout)
 		},
 	}
+}
+
+// NewServer builds the MCP server with every tool registered, without running
+// it, so a documentation generator can list the same tools the server exposes.
+func NewServer() (*mcp.Server, error) {
+	a, err := newApp()
+	if err != nil {
+		return nil, err
+	}
+	server := mcp.NewServer(serverName, effectiveVersion())
+	tools.NewRegistrar(a.cat, a.builder, a.design, a.table).Register(server)
+	return server, nil
 }
