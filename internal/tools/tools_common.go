@@ -28,20 +28,27 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 	})
 	s.Register(mcp.Tool{
 		Name:        "analyze_audio",
-		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance including how far the recording itself extends (usable_bandwidth_hz), dynamics, time-based effects and the delivery level (integrated LUFS, true peak in dBTP, loudness range per EBU R128), in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player. Set suggest to get the front-panel knobs the profile implies (gain, bass, mid, treble, presence, mid_hz), each with the measurement behind it, the caveats that apply and, per device, which knobs that device has no control for — use those values instead of guessing knob positions. The loudness numbers are delivery levels against full scale: use them for a bounce or a streaming target, never as amp gain.",
+		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance including how far the recording itself extends (usable_bandwidth_hz), dynamics, time-based effects and the delivery level (integrated LUFS, true peak in dBTP, loudness range per EBU R128), in canonical units. Read one channel with `channel`: `side` subtracts the two sides, cancelling centred bass and drums and keeping panned guitars, which is the cheapest way to measure the guitar in a mix. `start_seconds` and `duration_seconds` analyse one passage. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player. Set suggest to get the front-panel knobs the profile implies (gain, bass, mid, treble, presence, mid_hz), each with the measurement behind it, the caveats that apply and, per device, which knobs that device has no control for — use those values instead of guessing knob positions. The loudness numbers are delivery levels against full scale: use them for a bounce or a streaming target, never as amp gain.",
 		InputSchema: objectSchema(map[string]any{
-			"file":          stringSchema("Path to a WAV, RF64 or FLAC file."),
-			"input":         stringSchema("Capture kind: di, amp, mic, or mix. Expected audio is one instrument, single notes or a monophonic phrase; mix skips pitch and pickup."),
-			"pickup":        stringSchema("Optional pickup used: bridge, middle or neck."),
-			"note":          stringSchema("Optional free-form note about the sample."),
-			"max_seconds":   numberSchema("Refuse the sample when its estimated analysis time exceeds this many seconds (default 90)."),
-			"estimate_only": boolSchema("Return only the runtime estimate, without analysing."),
-			"recipe":        boolSchema("Return the device-independent recipe (gain class and ingredients) instead of the raw profile."),
-			"suggest":       boolSchema("Return the front-panel knobs the profile implies, with reasons, caveats and a per-device view."),
+			"file":             stringSchema("Path to a WAV, RF64 or FLAC file."),
+			"input":            stringSchema("Capture kind: di, amp, mic, or mix. Expected audio is one instrument, single notes or a monophonic phrase; mix skips pitch and pickup."),
+			"pickup":           stringSchema("Optional pickup used: bridge, middle or neck."),
+			"channel":          stringSchema("Optional channel to read: mix (default), left, right or side (L-R, which cancels centred bass and drums and keeps panned guitars)."),
+			"start_seconds":    numberSchema("Optional seconds to skip from the beginning of the file."),
+			"duration_seconds": numberSchema("Optional length in seconds to analyse after start_seconds (omit for the rest of the file)."),
+			"note":             stringSchema("Optional free-form note about the sample."),
+			"max_seconds":      numberSchema("Refuse the sample when its estimated analysis time exceeds this many seconds (default 90)."),
+			"estimate_only":    boolSchema("Return only the runtime estimate, without analysing."),
+			"recipe":           boolSchema("Return the device-independent recipe (gain class and ingredients) instead of the raw profile."),
+			"suggest":          boolSchema("Return the front-panel knobs the profile implies, with reasons, caveats and a per-device view."),
 		}),
 		Handler: func(ctx context.Context, args map[string]any) (string, error) {
 			path := argString(args, "file")
 			kind, err := audio.ParseInputKind(argString(args, "input"))
+			if err != nil {
+				return "", err
+			}
+			channel, err := audio.ParseChannelKind(argString(args, "channel"))
 			if err != nil {
 				return "", err
 			}
@@ -61,7 +68,12 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 			if requested := argFloat(args, "max_seconds"); requested > 0 {
 				maxSeconds = requested
 			}
-			profile, err := audio.AnalyzeFile(ctx, path, provenance, maxSeconds)
+			profile, err := audio.AnalyzeFile(ctx, path, provenance, audio.FileOptions{
+				Channel:             channel,
+				Start:               audio.Seconds(argFloat(args, "start_seconds")),
+				Length:              audio.Seconds(argFloat(args, "duration_seconds")),
+				MaxEstimatedSeconds: maxSeconds,
+			})
 			if err != nil {
 				return "", err
 			}
@@ -78,11 +90,14 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 		Name:        "compare_audio",
 		Description: "Null-test two recordings of the same take, such as a reamp or a bounce against its source: analyze both with the same capture kind, compare every gain-invariant measurement against its own repeatability, and report the level difference in LU and dB. `same` is true only when nothing moved and no field is measured on one side alone; `differing` names the entries that did, so a tone change is not read as a level change. Compare takes recorded the same way (same input kind and pickup), or the difference is the capture, not the take.",
 		InputSchema: objectSchema(map[string]any{
-			"file_a":      stringSchema("Path to the first WAV, RF64 or FLAC file."),
-			"file_b":      stringSchema("Path to the second WAV, RF64 or FLAC file."),
-			"input":       stringSchema("Capture kind of both files: di, amp, mic, or mix."),
-			"pickup":      stringSchema("Optional pickup used in both files: bridge, middle or neck."),
-			"max_seconds": numberSchema("Refuse a file when its estimated analysis time exceeds this many seconds (default 90)."),
+			"file_a":           stringSchema("Path to the first WAV, RF64 or FLAC file."),
+			"file_b":           stringSchema("Path to the second WAV, RF64 or FLAC file."),
+			"input":            stringSchema("Capture kind of both files: di, amp, mic, or mix."),
+			"pickup":           stringSchema("Optional pickup used in both files: bridge, middle or neck."),
+			"channel":          stringSchema("Optional channel to read in both files: mix (default), left, right or side."),
+			"start_seconds":    numberSchema("Optional seconds to skip in both files."),
+			"duration_seconds": numberSchema("Optional length in seconds of both files."),
+			"max_seconds":      numberSchema("Refuse a file when its estimated analysis time exceeds this many seconds (default 90)."),
 		}),
 		Handler: compareAudio,
 	})
@@ -110,15 +125,25 @@ func compareAudio(ctx context.Context, args map[string]any) (string, error) {
 		return "", err
 	}
 	provenance := audio.Provenance{Input: kind, PickupPosition: argString(args, "pickup")}
+	channel, err := audio.ParseChannelKind(argString(args, "channel"))
+	if err != nil {
+		return "", err
+	}
 	maxSeconds := float64(audio.DefaultMaxEstimatedSeconds)
 	if requested := argFloat(args, "max_seconds"); requested > 0 {
 		maxSeconds = requested
 	}
-	a, err := audio.AnalyzeFile(ctx, argString(args, "file_a"), provenance, maxSeconds)
+	opts := audio.FileOptions{
+		Channel:             channel,
+		Start:               audio.Seconds(argFloat(args, "start_seconds")),
+		Length:              audio.Seconds(argFloat(args, "duration_seconds")),
+		MaxEstimatedSeconds: maxSeconds,
+	}
+	a, err := audio.AnalyzeFile(ctx, argString(args, "file_a"), provenance, opts)
 	if err != nil {
 		return "", err
 	}
-	b, err := audio.AnalyzeFile(ctx, argString(args, "file_b"), provenance, maxSeconds)
+	b, err := audio.AnalyzeFile(ctx, argString(args, "file_b"), provenance, opts)
 	if err != nil {
 		return "", err
 	}

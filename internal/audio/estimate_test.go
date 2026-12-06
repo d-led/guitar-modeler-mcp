@@ -33,7 +33,7 @@ func TestEstimateWorkIsZeroWithoutASignal(t *testing.T) {
 
 func TestAnalyzeFileRefusesOverBudget(t *testing.T) {
 	path := writeTestWAV(t, sine(220, 2, testRate))
-	_, err := AnalyzeFile(context.Background(), path, Provenance{}, 0.001)
+	_, err := AnalyzeFile(context.Background(), path, Provenance{}, FileOptions{MaxEstimatedSeconds: 0.001})
 
 	var refused *EstimateError
 	if !errors.As(err, &refused) {
@@ -46,7 +46,7 @@ func TestAnalyzeFileRefusesOverBudget(t *testing.T) {
 
 func TestAnalyzeFileRunsWithinBudget(t *testing.T) {
 	path := writeTestWAV(t, sine(220, 1, testRate))
-	if _, err := AnalyzeFile(context.Background(), path, Provenance{}, DefaultMaxEstimatedSeconds); err != nil {
+	if _, err := AnalyzeFile(context.Background(), path, Provenance{}, FileOptions{MaxEstimatedSeconds: DefaultMaxEstimatedSeconds}); err != nil {
 		t.Fatalf("analyze file: %v", err)
 	}
 }

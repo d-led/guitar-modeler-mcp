@@ -259,29 +259,38 @@ func onHarmonic(freq, f0, tolerance float64) bool {
 	return harmonic >= 1 && math.Abs(freq-harmonic*f0) <= tolerance
 }
 
-// AnalyzeFile loads an audio file (WAV, RF64 or FLAC) and analyses it with the
-// default settings. The caller supplies the capture metadata, since it is a
-// fact about the recording rather than a measurement. A sample whose
-// estimated runtime exceeds maxEstimatedSeconds is refused with an
-// *EstimateError instead of being analysed; pass zero to disable the budget.
-func AnalyzeFile(ctx context.Context, path string, provenance Provenance, maxEstimatedSeconds float64) (Profile, error) {
+// AnalyzeFile loads an audio file (WAV, RF64 or FLAC) and analyses the selected
+// part of it with the default settings. The caller supplies the capture
+// metadata, since it is a fact about the recording rather than a measurement.
+// A sample whose estimated runtime exceeds the budget is refused with an
+// *EstimateError instead of being analysed.
+func AnalyzeFile(ctx context.Context, path string, provenance Provenance, opts FileOptions) (Profile, error) {
 	signal, err := OpenAudio(path)
 	if err != nil {
+		return Profile{}, err
+	}
+	if signal, err = signal.Window(opts.Start, opts.Length); err != nil {
+		return Profile{}, err
+	}
+	if signal, err = signal.Channel(opts.Channel); err != nil {
 		return Profile{}, err
 	}
 	if err := ctx.Err(); err != nil {
 		return Profile{}, err
 	}
 
-	if maxEstimatedSeconds > 0 {
-		if work := EstimateWork(signal, provenance, DefaultConfig); work.EstimatedSeconds > maxEstimatedSeconds {
-			return Profile{}, &EstimateError{Work: work, Budget: maxEstimatedSeconds}
+	if opts.MaxEstimatedSeconds > 0 {
+		if work := EstimateWork(signal, provenance, DefaultConfig); work.EstimatedSeconds > opts.MaxEstimatedSeconds {
+			return Profile{}, &EstimateError{Work: work, Budget: opts.MaxEstimatedSeconds}
 		}
 	}
 
 	profile, err := Analyze(ctx, signal, provenance, DefaultConfig)
 	if err != nil {
 		return Profile{}, err
+	}
+	if opts.Channel != ChannelMix {
+		provenance.Channel = opts.Channel
 	}
 	profile.Provenance = provenance
 	profile.RefreshUncertain()

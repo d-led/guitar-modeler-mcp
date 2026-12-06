@@ -1036,6 +1036,16 @@ design tool.
 - A band mix is accepted with `input: "mix"`. Pitch, pickup position and
   instrument class are then skipped, and the profile carries only tone,
   dynamics and effects. Do not infer a pickup or a register from a mix.
+- A mix whose guitar is panned: read the **side channel** (`channel: "side"`,
+  CLI `--channel side`), which subtracts the two sides, so centred bass, kick
+  and vocal cancel and the panned guitars remain. On a drop-tuned
+  double-tracked track it took the 63 Hz band from −9.5 dB to −28 dB and read
+  as one guitar at 0.95 confidence. It is arithmetic, not separation: a guitar
+  in the middle cancels with everything else in the middle, and the profile
+  records the channel it read in `provenance.channel`.
+- `start_seconds` / `duration_seconds` (CLI `--start` / `--duration`) analyse
+  one passage of the file, so a window chosen with `describe_audio` can be
+  measured without cutting it first.
 - Chords and doubled guitars in a non-mix sample make the pitch and pickup
   unreliable; ask for a single-note take instead of trusting those fields.
 - The analysis never runs long by surprise: it estimates the runtime first,
@@ -1162,10 +1172,13 @@ the delivery level (LUFS, true peak) for a bounce or a streaming target. Four
 things it does not do, each with the next step:
 
 - **Separate an instrument from a mix.** A full mix has no single f0 or pickup
-  comb, so `input: mix` reports tone, dynamics and effects only. Isolate the
-  guitar first with a stem-separation server (a Demucs-backed one with
-  `htdemucs_6s` yields a guitar stem), then analyze that stem. Do not infer
-  pitch or pickup from the mix.
+  comb, so `input: mix` reports tone, dynamics and effects only. Before
+  reaching for a stem separator, try the side channel (`channel: "side"`): if
+  the guitar is panned and the bass and drums are centred, it already isolates
+  what you need, and it costs nothing. If the guitar is centred too, isolate it
+  with a stem-separation server (a Demucs-backed one with `htdemucs_6s` yields
+  a guitar stem), then analyze that stem. Do not infer pitch or pickup from the
+  mix.
 - **Choose a capture or gear on another platform.** A `.nam` capture or an
   AmpliTube model is a different kind of choice from a device preset; a
   TONE3000-oriented server (ToneMakerMCP, tonesearch — both need a TONE3000

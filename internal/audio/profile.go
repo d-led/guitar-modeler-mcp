@@ -35,7 +35,11 @@ func (m Measurement) Valid() bool { return m.Confidence > 0 }
 type Provenance struct {
 	Input          InputKind `json:"input"`           // di, amp, mic or mix
 	PickupPosition string    `json:"pickup_position"` // what the player used
-	Note           string    `json:"note,omitempty"`
+	// Channel records which channel of the file the analysis read. AnalyzeFile
+	// fills it; a profile measured on one side is not comparable to one
+	// measured on the downmix or the other side.
+	Channel ChannelKind `json:"channel,omitempty"`
+	Note    string      `json:"note,omitempty"`
 }
 
 // Instrument is the source identity estimated from the sample.

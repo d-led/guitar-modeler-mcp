@@ -84,6 +84,39 @@ func writeWAV(t *testing.T, path string, config pcm.Config, raw []byte) {
 	}
 }
 
+// writeCentredStereoAt writes one second of a floated stereo tone that both
+// sides play identically: it sits in the middle, so the side channel is silent.
+func writeCentredStereoAt(t *testing.T, hz, amplitude float64) string {
+	t.Helper()
+	samples := toneSamples(hz, amplitude)
+	raw := make([]byte, len(samples)*8)
+	for i, sample := range samples {
+		encoded := math.Float32bits(float32(sample))
+		binary.LittleEndian.PutUint32(raw[i*8:], encoded)
+		binary.LittleEndian.PutUint32(raw[i*8+4:], encoded)
+	}
+
+	path := filepath.Join(t.TempDir(), "centred.wav")
+	writeWAV(t, path, pcm.Config{SampleRate: 44100, Channels: 2, BitDepth: 32, Format: wav.SampleFormatFloat}, raw)
+	return path
+}
+
+// writeBurstTone writes one second of mono audio that plays for half of it and
+// is digital silence after, so a window can be shown to skip the playing part.
+func writeBurstTone(t *testing.T) string {
+	t.Helper()
+	samples := toneSamples(220, 0.5)
+	samples = append(samples, make([]float64, len(samples))...)
+	raw := make([]byte, len(samples)*2)
+	for i, sample := range samples {
+		binary.LittleEndian.PutUint16(raw[i*2:], uint16(int16(math.Round(sample*32767))))
+	}
+
+	path := filepath.Join(t.TempDir(), "burst.wav")
+	writeWAV(t, path, pcm.Config{SampleRate: 44100, Channels: 1, BitDepth: 16}, raw)
+	return path
+}
+
 // decodeOutput decodes a command's JSON answer into a generic map.
 func decodeOutput(t *testing.T, out string) map[string]any {
 	t.Helper()
