@@ -4,9 +4,10 @@ Planned work that is **not yet implemented**. Anything described as implemented
 in the [README](../README.md) or the [Quad Cortex page](quad-cortex.md) is done.
 
 - **Cross-device mapping** — block-level porting (`map_ingredients`) covers
-  every device now. Whole-preset conversion (`map_preset`) still spans only the
-  Gigboard and Mooer families; a Waza Air, THR, GP-200 or Quad Cortex preset
-  cannot be converted to another device's file yet.
+  every device. Whole-preset conversion spans Gigboard ↔ Mooer and
+  Gigboard → GP-200 (the latter writes a Valeton `.prst` plus a report of what
+  did not travel); GP-200 → Gigboard and whole-preset conversion for the Waza
+  Air, THR and Quad Cortex are still missing.
 
 There is deliberately no entry for uploading a designed preset to the Quad
 Cortex: the unit takes presets through Cortex Cloud sync, not USB file import —
