@@ -451,10 +451,10 @@ Usage:
   guitar-modeler-mcp map <file> [flags]
 
 Flags:
-      --from string    source device (gigboard, mooer, gp200 or thr; inferred from the file extension when omitted)
+      --from string    source device (gigboard, mooer, gp200, thr or wazaair; inferred from the file extension when omitted)
   -h, --help           help for map
       --model string   Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro) (default "ge150pro")
       --out string     output directory (default ".")
-      --to string      target device (gigboard, mooer, gp200 or thr; the opposite of the source when omitted)
+      --to string      target device (gigboard, mooer, gp200, thr or wazaair; the opposite of the source when omitted)
 ```
 

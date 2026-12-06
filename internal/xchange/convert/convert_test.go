@@ -11,6 +11,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
+	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
 )
 
 func TestGigboardRigBecomesAGP200Preset(t *testing.T) {
@@ -90,6 +91,73 @@ func TestGP200PresetBecomesAGigboardRig(t *testing.T) {
 		t.Fatalf("amp = %q, want the Gigboard JCM800", amp)
 	}
 	if !strings.Contains(result.ReportText(), "Mapped gp200 -> gigboard") {
+		t.Fatalf("report = %q, want the mapping named", result.ReportText())
+	}
+}
+
+func TestGigboardRigBecomesAWazaPatch(t *testing.T) {
+	// given a Gigboard rig
+	dir := t.TempDir()
+
+	// when it is converted to the Waza Air
+	result, err := GigboardToWaza(writeRig(t, dir), dir)
+	if err != nil {
+		t.Fatalf("GigboardToWaza: %v", err)
+	}
+
+	// then the file is a readable backup with an amp in its first patch
+	backup, err := wazadevice.ReadTSLFile(result.Path)
+	if err != nil {
+		t.Fatalf("ReadTSLFile: %v", err)
+	}
+	patches := backup.Patches()
+	if len(patches) != 1 || patches[0].ReadParams().AmpType == "" {
+		t.Fatal("the Waza backup has no amp")
+	}
+	if !strings.Contains(result.ReportText(), "Mapped gigboard -> wazaair") {
+		t.Fatalf("report = %q, want the mapping named", result.ReportText())
+	}
+}
+
+func TestWazaPatchBecomesAGigboardRig(t *testing.T) {
+	// given a Waza backup with one patch
+	dir := t.TempDir()
+	d := wazadevice.Default()
+	tmpl, err := wazadevice.TemplatePatch()
+	if err != nil {
+		t.Fatalf("TemplatePatch: %v", err)
+	}
+	patch := wazadevice.ApplySpec(tmpl, wazadevice.Spec{Name: "Waza Back", Amp: d.Amps[0].Name})
+	backup := wazadevice.NewBackup("Waza Back")
+	backup.SetPatches([]wazadevice.Patch{patch})
+	input := filepath.Join(dir, "Waza Back.tsl")
+	if err := wazadevice.WriteTSLFile(input, backup); err != nil {
+		t.Fatalf("WriteTSLFile: %v", err)
+	}
+
+	// when it is converted
+	result, err := WazaToGigboard(input, dir)
+	if err != nil {
+		t.Fatalf("WazaToGigboard: %v", err)
+	}
+
+	// then the written rig has a Gigboard amp and names the mapping
+	written, err := os.ReadFile(result.Path)
+	if err != nil {
+		t.Fatalf("read %s: %v", result.Path, err)
+	}
+	var file rig.RigFile
+	if err := json.Unmarshal(written, &file); err != nil {
+		t.Fatalf("parse the written rig: %v", err)
+	}
+	summary, err := rig.Describe(&file)
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	if summaryModuleString(summary, "Amp", "Type") == "" {
+		t.Fatal("the written rig has no amp")
+	}
+	if !strings.Contains(result.ReportText(), "Mapped wazaair -> gigboard") {
 		t.Fatalf("report = %q, want the mapping named", result.ReportText())
 	}
 }

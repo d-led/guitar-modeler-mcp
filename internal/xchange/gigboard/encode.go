@@ -73,6 +73,11 @@ func (e *Encoded) serial(blocks []xchange.Block, entries map[string]plan.Entry) 
 	e.Spec.Blocks = e.mapBlocks(blocks, entries)
 }
 
+// defaultCab is the neutral cabinet a rig gets when no cab block survived a
+// conversion: the device's format expects one, and inventing a 1x12 is the
+// least misleading way to honour that. The report says so.
+const defaultCab = "1x12 Black Panel Lux"
+
 func (e Encoded) finish() (Encoded, error) {
 	amps, cabs := 0, 0
 	for _, b := range specBlocks(e.Spec) {
@@ -86,9 +91,14 @@ func (e Encoded) finish() (Encoded, error) {
 	if amps == 0 {
 		return Encoded{}, fmt.Errorf("no amp block could be placed on the Gigboard")
 	}
-	if cabs == 0 {
+	if cabs > 0 {
+		return e, nil
+	}
+	if e.Spec.Routing != "" {
 		return Encoded{}, fmt.Errorf("no cab block could be placed on the Gigboard")
 	}
+	e.Spec.Blocks = append(e.Spec.Blocks, rig.Block{Type: "Cab", Params: map[string]any{"CabType": defaultCab}})
+	e.Lost = append(e.Lost, "no cab block was mapped: a neutral 1x12 cabinet was added")
 	return e, nil
 }
 

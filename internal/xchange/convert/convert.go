@@ -15,10 +15,12 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
+	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
 	xthr "github.com/d-led/guitar-modeler-mcp/internal/xchange/thr"
+	xwaza "github.com/d-led/guitar-modeler-mcp/internal/xchange/waza"
 )
 
 // Result is one finished conversion: where the file went, the plan, and what
@@ -167,6 +169,86 @@ func THRToGigboard(input, outDir string) (Result, error) {
 		return Result{}, fmt.Errorf("parse %s: %w", input, err)
 	}
 	neutral, err := xthr.Decode(spec)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, gigboard.Device)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := gigboard.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		return Result{}, err
+	}
+	file, err := builder.Build(encoded.Spec)
+	if err != nil {
+		return Result{}, err
+	}
+	path, err := file.Write(outDir)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: gigboard.Device,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// GigboardToWaza reads a .rig, plans it for the BOSS Waza Air and writes the
+// target .tsl, returning the plan and what did not travel.
+func GigboardToWaza(input, outDir string) (Result, error) {
+	file, err := readRigFile(input)
+	if err != nil {
+		return Result{}, err
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		return Result{}, fmt.Errorf("describe %s: %w", input, err)
+	}
+	neutral, err := gigboard.Decode(summary)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, xwaza.Device)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := xwaza.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	tmpl, err := wazadevice.TemplatePatch()
+	if err != nil {
+		return Result{}, err
+	}
+	backup := wazadevice.NewBackup(encoded.Spec.Name)
+	backup.SetPatches([]wazadevice.Patch{wazadevice.ApplySpec(tmpl, encoded.Spec)})
+	path := filepath.Join(outDir, baseName(encoded.Spec.Name)+".tsl")
+	if err := wazadevice.WriteTSLFile(path, backup); err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: xwaza.Device,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// WazaToGigboard reads a .tsl patch, plans it for the HeadRush Gigboard and
+// writes the target .rig, returning the plan and what did not travel.
+func WazaToGigboard(input, outDir string) (Result, error) {
+	backup, err := wazadevice.ReadTSLFile(input)
+	if err != nil {
+		return Result{}, fmt.Errorf("read %s: %w", input, err)
+	}
+	patches := backup.Patches()
+	if len(patches) == 0 {
+		return Result{}, fmt.Errorf("%s holds no patch", input)
+	}
+	neutral, err := xwaza.Decode(patches[0].Name, patches[0].ReadParams())
 	if err != nil {
 		return Result{}, err
 	}
