@@ -10,7 +10,7 @@ const testRate = 44100
 func TestEstimateDelayFindsTheRepeatSpacing(t *testing.T) {
 	signal := signalAt(testRate, echoSignal(testRate))
 
-	delay, feedback := EstimateDelay(signal)
+	delay, feedback, mix := EstimateDelay(signal)
 	if !delay.Valid() {
 		t.Fatal("a three-repeat signal must yield a delay")
 	}
@@ -23,17 +23,70 @@ func TestEstimateDelayFindsTheRepeatSpacing(t *testing.T) {
 	if feedback.Value < -12 || feedback.Value > -2 {
 		t.Fatalf("feedback = %.1f dB, want about -6 dB", feedback.Value)
 	}
+	if !mix.Valid() {
+		t.Fatal("the wet mix must be measurable from the first repeat")
+	}
+}
+
+func TestEstimateDelayMeasuresFeedbackBetweenRepeats(t *testing.T) {
+	// The first repeat arrives at half the dry level, then each repeat is a
+	// quarter of the one before: a -6 dB wet mix and -12 dB feedback.
+	delay, feedback, mix := EstimateDelay(signalAt(testRate, repeatingBursts(testRate, 0.3, 1, 0.5, 0.125, 0.03125)))
+
+	if !delay.Valid() {
+		t.Fatal("four decaying bursts must yield a delay")
+	}
+	if math.Abs(feedback.Value+12) > 1.5 {
+		t.Fatalf("feedback = %.1f dB, want -12 dB between repeats", feedback.Value)
+	}
+	if math.Abs(mix.Value+6) > 1.5 {
+		t.Fatalf("wet mix = %.1f dB, want -6 dB for the first repeat", mix.Value)
+	}
+}
+
+func TestEstimateDelayFeedbackDoesNotDependOnTheWetMix(t *testing.T) {
+	// The same -8 dB repeat-to-repeat drop, a -4 dB mix against a -8 dB mix.
+	_, loud, _ := EstimateDelay(signalAt(testRate, repeatingBursts(testRate, 0.3, 1, 0.6, 0.24)))
+	_, quiet, _ := EstimateDelay(signalAt(testRate, repeatingBursts(testRate, 0.3, 1, 0.4, 0.16)))
+
+	if !loud.Valid() || !quiet.Valid() {
+		t.Fatalf("loud = %+v quiet = %+v, want both measured", loud, quiet)
+	}
+	if math.Abs(loud.Value-quiet.Value) > 1 {
+		t.Fatalf("feedback = %.1f dB and %.1f dB, want the same for the same repeat-to-repeat drop",
+			loud.Value, quiet.Value)
+	}
+}
+
+func TestEstimateDelayIgnoresRepeatsPlayedAtTheSameLevel(t *testing.T) {
+	// Four plucks 300 ms apart. An onset autocorrelation calls this a 300 ms
+	// delay; a phrase has no echo, so nothing is measured.
+	delay, feedback, mix := EstimateDelay(signalAt(testRate, repeatingBursts(testRate, 0.3, 1, 1, 1, 1)))
+	if delay.Valid() || feedback.Valid() || mix.Valid() {
+		t.Fatalf("delay = %+v feedback = %+v mix = %+v, want unmeasured for played repeats", delay, feedback, mix)
+	}
+}
+
+// repeatingBursts is one 150 ms harmonic burst per gain, spaced evenly.
+func repeatingBursts(sampleRate int, spacingSeconds float64, gains ...float64) []float64 {
+	burst := harmonicTone(220, 0.15, sampleRate, func(h int) float64 { return 1 / float64(h) })
+	samples := make([]float64, int(spacingSeconds*float64(sampleRate)*(float64(len(gains))+1)))
+	step := int(spacingSeconds * float64(sampleRate))
+	for i, gain := range gains {
+		addScaled(samples, burst, i*step, gain)
+	}
+	return samples
 }
 
 func TestEstimateDelayIsSilentOnASustainedNote(t *testing.T) {
-	delay, feedback := EstimateDelay(signalAt(testRate, sine(220, 1, testRate)))
-	if delay.Valid() || feedback.Valid() {
-		t.Fatalf("delay = %+v feedback = %+v, want unmeasured for a steady note", delay, feedback)
+	delay, feedback, mix := EstimateDelay(signalAt(testRate, sine(220, 1, testRate)))
+	if delay.Valid() || feedback.Valid() || mix.Valid() {
+		t.Fatalf("delay = %+v feedback = %+v mix = %+v, want unmeasured for a steady note", delay, feedback, mix)
 	}
 }
 
 func TestEstimateDelayIsSilentOnASmoothDecay(t *testing.T) {
-	delay, _ := EstimateDelay(signalAt(testRate, decayingSignal(testRate, 0.15)))
+	delay, _, _ := EstimateDelay(signalAt(testRate, decayingSignal(testRate, 0.15)))
 	if delay.Valid() {
 		t.Fatalf("delay = %+v, want unmeasured for a smooth decay", delay)
 	}
@@ -67,6 +120,15 @@ func TestEstimateReverbTailIgnoresASmoothStringDecay(t *testing.T) {
 	t30, _ := EstimateReverbTail(signalAt(testRate, decayingSignal(testRate, 0.3)))
 	if t30.Valid() {
 		t.Fatalf("T30 = %+v, want unmeasured without a note-off", t30)
+	}
+}
+
+func TestEstimateReverbTailIgnoresEchoRepeats(t *testing.T) {
+	// Repeats are discrete events, not a diffuse tail: a delay must not be read
+	// as a reverb, and a reverb must not be read from a delay.
+	t30, drr := EstimateReverbTail(signalAt(testRate, echoSignal(testRate)))
+	if t30.Valid() || drr.Valid() {
+		t.Fatalf("T30 = %+v DRR = %+v, want unmeasured for repeats", t30, drr)
 	}
 }
 

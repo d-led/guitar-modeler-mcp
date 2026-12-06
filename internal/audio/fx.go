@@ -16,36 +16,75 @@ const minRepeatGapSeconds = 0.05
 // Playing repeats and notes vary; an echo decays.
 const minRepeatDropDB = 2
 
+// minRepeatLevel is the level a repeat must still reach, relative to the dry
+// note, to be counted. Lower levels cannot be told from the room, and a level
+// that sits on the threshold fragments into several events as the envelope
+// crosses it, so the echo structure is read from the louder repeats only.
+const minRepeatLevel = 0.1
+
 // EstimateDelay finds a repeating echo as separate amplitude events, each
-// quieter than the one before. A single note, a smooth decay or a tremolo has
-// no such sequence. The returned feedback is the level drop from the first
-// repeat to the second.
-func EstimateDelay(s Signal) (delayMS, feedbackDB Measurement) {
+// quieter than the one before. A single note, a smooth decay, a tremolo or a
+// phrase played at one level has no such sequence. The returned feedback is
+// the level drop from one repeat to the next and the wet mix is the first
+// repeat's level relative to the dry note; they are different numbers, and a
+// test fixes the difference.
+func EstimateDelay(s Signal) (delayMS, feedbackDB, wetMixDB Measurement) {
 	envelope := envelopeLevels(s, envelopeStepSeconds)
 	if len(envelope) < 100 {
-		return Measurement{}, Measurement{}
+		return Measurement{}, Measurement{}, Measurement{}
 	}
 	peak, _ := peakOf(envelope)
 	if peak <= 0 {
-		return Measurement{}, Measurement{}
+		return Measurement{}, Measurement{}, Measurement{}
 	}
 
-	events := envelopeEvents(envelope, int(minRepeatGapSeconds/envelopeStepSeconds), 0.1*peak)
+	events := envelopeEvents(envelope, int(minRepeatGapSeconds/envelopeStepSeconds), minRepeatLevel*peak)
 	if len(events) < 2 || !decayingEvents(events) {
-		return Measurement{}, Measurement{}
+		return Measurement{}, Measurement{}, Measurement{}
 	}
 
 	spacing := repeatSpacingMS(events)
 	if spacing <= 0 {
-		return Measurement{}, Measurement{}
+		return Measurement{}, Measurement{}, Measurement{}
 	}
 	delayMS = Measured(spacing, clamp01(0.5+0.25*float64(len(events)-1)))
+	wetMixDB = levelDropDB(events[1].level, events[0].level)
+	feedbackDB = feedbackBetweenRepeats(events)
+	return delayMS, feedbackDB, wetMixDB
+}
 
-	first, second := events[0].level, events[1].level
-	if first > 0 && second > 0 {
-		feedbackDB = Measured(20*math.Log10(second/first), 1)
+// levelDropDB is a level relative to a reference, in dB.
+func levelDropDB(level, reference float64) Measurement {
+	if level <= 0 || reference <= 0 {
+		return Measurement{}
 	}
-	return delayMS, feedbackDB
+	return Measured(20*math.Log10(level/reference), 1)
+}
+
+// feedbackBetweenRepeats averages the drop from each repeat to the next. The
+// dry note is not part of the echo, so its drop to the first repeat is the wet
+// mix, not the feedback.
+func feedbackBetweenRepeats(events []envelopeEvent) Measurement {
+	drops := make([]float64, 0, len(events)-2)
+	for i := 2; i < len(events); i++ {
+		drop := levelDropDB(events[i].level, events[i-1].level)
+		if drop.Valid() {
+			drops = append(drops, drop.Value)
+		}
+	}
+	if len(drops) == 0 {
+		return Measurement{}
+	}
+	return Measured(meanOf(drops), clamp01(float64(len(drops))/2))
+}
+
+// meanOf is the arithmetic mean of a non-empty slice.
+func meanOf(values []float64) float64 {
+	sum := 0.0
+	for _, value := range values {
+		sum += value
+	}
+	return sum / float64(len(values))
 }
 
 // envelopeEvent is one run of the envelope above the threshold: where it

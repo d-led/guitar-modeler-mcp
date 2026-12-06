@@ -133,7 +133,8 @@ type Stereo struct {
 // FX is the time-based and modulation content of the sample.
 type FX struct {
 	DelayMS       Measurement `json:"delay_ms"`
-	FeedbackDB    Measurement `json:"feedback_db"`
+	FeedbackDB    Measurement `json:"feedback_db"` // repeat-to-repeat level drop
+	WetMixDB      Measurement `json:"wet_mix_db"`  // first repeat relative to the dry note
 	ReverbT30S    Measurement `json:"reverb_t30_s"`
 	DRRDB         Measurement `json:"drr_db"`
 	TremoloRateHz Measurement `json:"tremolo_rate_hz"`
@@ -218,6 +219,7 @@ var features = []feature{
 
 	{"fx.delay_ms", func(p Profile) Measurement { return p.FX.DelayMS }},
 	{"fx.feedback_db", func(p Profile) Measurement { return p.FX.FeedbackDB }},
+	{"fx.wet_mix_db", func(p Profile) Measurement { return p.FX.WetMixDB }},
 	{"fx.reverb_t30_s", func(p Profile) Measurement { return p.FX.ReverbT30S }},
 	{"fx.drr_db", func(p Profile) Measurement { return p.FX.DRRDB }},
 	{"fx.tremolo_rate_hz", func(p Profile) Measurement { return p.FX.TremoloRateHz }},

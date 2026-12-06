@@ -113,6 +113,9 @@ func effectIngredients(p audio.Profile) []Ingredient {
 		if feedback := p.FX.FeedbackDB; feedback.Valid() {
 			reason += fmt.Sprintf(", %.0f dB per repeat", feedback.Value)
 		}
+		if mix := p.FX.WetMixDB; mix.Valid() {
+			reason += fmt.Sprintf(", %.0f dB wet", mix.Value)
+		}
 		ingredients = append(ingredients, fx("delay", reason, delay.Confidence))
 	}
 	if reverb := p.FX.ReverbT30S; reverb.Valid() {
