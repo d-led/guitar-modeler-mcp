@@ -401,3 +401,56 @@ func TestAMooerPresetKeepsTheGainOnTheWayBack(t *testing.T) {
 	}
 	t.Fatalf("no amp block in the mapped rig: %v", summary.Slots)
 }
+
+func TestAPresetMovesBetweenTwoDevicesThatSkipTheGigboard(t *testing.T) {
+	// given a GE200 preset made from a Gigboard tone at gain 60
+	dir := t.TempDir()
+	source := writeGainRig(t, dir, 60)
+	preset, err := GigboardToMooer(source, dir, "ge200")
+	if err != nil {
+		t.Fatalf("GigboardToMooer: %v", err)
+	}
+
+	// when it goes straight to the THR
+	result, err := Convert(DeviceMooer, DeviceTHR, preset.Path, dir, "", "")
+	if err != nil {
+		t.Fatalf("Convert: %v", err)
+	}
+
+	// then the THR file carries the amp and its gain
+	data, err := os.ReadFile(result.Path)
+	if err != nil {
+		t.Fatalf("read %s: %v", result.Path, err)
+	}
+	spec, err := thrdevice.UnmarshalThrl6p(data)
+	if err != nil {
+		t.Fatalf("UnmarshalThrl6p: %v", err)
+	}
+	if result.Target != DeviceTHR || spec.Amp == "" || spec.AmpParams.Gain != 60 {
+		t.Fatalf("target %q, amp %q gain %d; want the THR with gain 60", result.Target, spec.Amp, spec.AmpParams.Gain)
+	}
+}
+
+func TestTheQuadCortexIsASourceOnly(t *testing.T) {
+	// given a Gigboard tone
+	dir := t.TempDir()
+	source := writeGainRig(t, dir, 60)
+
+	// then writing a Cortex preset is refused for the reason there is no file
+	if _, err := Convert(DeviceGigboard, DeviceQC, source, dir, "", ""); err == nil {
+		t.Fatal("expected the Cortex to refuse being a target")
+	} else if !strings.Contains(err.Error(), "Cortex Cloud") {
+		t.Fatalf("error %q does not name the sync route", err)
+	}
+}
+
+func TestAnUnknownSourceIsRefused(t *testing.T) {
+	// given a file of a device this build has no decoder for
+	dir := t.TempDir()
+	source := writeGainRig(t, dir, 60)
+
+	// then the conversion says which devices it can read
+	if _, err := Convert("boss-katana", DeviceTHR, source, dir, "", ""); err == nil {
+		t.Fatal("expected an unknown source to be refused")
+	}
+}

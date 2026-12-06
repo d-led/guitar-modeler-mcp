@@ -40,14 +40,224 @@ type Result struct {
 	Verbatim []string
 }
 
-// GigboardToGP200 reads a .rig, plans it for the Valeton GP-200 and writes the
-// target .prst, returning the plan and what did not travel.
-func GigboardToGP200(input, outDir string) (Result, error) {
-	neutral, err := readGigboard(input)
+// The devices a conversion accepts. They are the ids device_list reports.
+const (
+	DeviceGigboard = gigboard.Device
+	// DeviceMooer names the Mooer target; the model itself is chosen by name.
+	DeviceMooer = "mooer"
+	DeviceGP200 = xgp200.Device
+	DeviceTHR   = xthr.Device
+	DeviceWaza  = xwaza.Device
+	// DeviceQC is a source only: the unit takes presets through Cortex Cloud,
+	// not a file.
+	DeviceQC = "quad-cortex"
+)
+
+// Convert maps the preset in input onto the target device: decode it into the
+// neutral form, plan it there, then write the target's own file. Every pair
+// uses this one path, so a conversion between two devices the Gigboard is not
+// part of is the same code as one that goes through it.
+func Convert(source, target, input, outDir, model, serial string) (Result, error) {
+	neutral, err := decodeSource(source, input, serial)
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
+	return encodeTarget(target, neutral, outDir, model)
+}
+
+// SourceDevice names the device a preset file belongs to, from its extension.
+func SourceDevice(path string) string {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".mo":
+		return DeviceMooer
+	case ".prst":
+		return DeviceGP200
+	case ".thrl6p":
+		return DeviceTHR
+	case ".tsl":
+		return DeviceWaza
+	case ".pb":
+		return DeviceQC
+	default:
+		return DeviceGigboard
+	}
+}
+
+// DefaultTarget is the device a preset goes to when the caller names none: the
+// Gigboard for anything else, and a Mooer preset for a Gigboard rig.
+func DefaultTarget(source string) string {
+	if source == DeviceGigboard {
+		return DeviceMooer
+	}
+	return DeviceGigboard
+}
+
+// decodeSource reads the source file into the neutral form.
+func decodeSource(source, input, serial string) (xchange.Preset, error) {
+	switch source {
+	case DeviceGigboard:
+		return readGigboard(input)
+	case DeviceMooer:
+		return readMooer(input)
+	case DeviceGP200:
+		return readGP200(input)
+	case DeviceTHR:
+		return readTHR(input)
+	case DeviceWaza:
+		return readWaza(input)
+	case DeviceQC:
+		return readQC(input, serial)
+	default:
+		return xchange.Preset{}, fmt.Errorf("cannot read a %q preset; the sources are %s, %s, %s, %s and %s",
+			source, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza)
+	}
+}
+
+// encodeTarget plans the neutral preset onto the target and writes its file.
+func encodeTarget(target string, neutral xchange.Preset, outDir, model string) (Result, error) {
+	switch target {
+	case DeviceGigboard:
+		return toGigboard(neutral, outDir)
+	case DeviceMooer:
+		return toMooer(neutral, outDir, model)
+	case DeviceGP200:
+		return toGP200(neutral, outDir)
+	case DeviceTHR:
+		return toTHR(neutral, outDir)
+	case DeviceWaza:
+		return toWaza(neutral, outDir)
+	case DeviceQC:
+		return Result{}, fmt.Errorf("the Quad Cortex takes presets through Cortex Cloud, not a file, so it is a source only")
+	default:
+		return Result{}, fmt.Errorf("cannot write a %q preset; the targets are %s, %s, %s, %s and %s",
+			target, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza)
+	}
+}
+
+// GigboardToGP200 reads a .rig, plans it for the Valeton GP-200 and writes the
+// target .prst, returning the plan and what did not travel.
+func GigboardToGP200(input, outDir string) (Result, error) {
+	return Convert(DeviceGigboard, DeviceGP200, input, outDir, "", "")
+}
+
+// GP200ToGigboard reads a .prst, plans it for the HeadRush Gigboard and writes
+// the target .rig, returning the plan and what did not travel.
+func GP200ToGigboard(input, outDir string) (Result, error) {
+	return Convert(DeviceGP200, DeviceGigboard, input, outDir, "", "")
+}
+
+// GigboardToTHR reads a .rig, plans it for the Yamaha THR-II and writes the
+// target .thrl6p, returning the plan and what did not travel.
+func GigboardToTHR(input, outDir string) (Result, error) {
+	return Convert(DeviceGigboard, DeviceTHR, input, outDir, "", "")
+}
+
+// THRToGigboard reads a .thrl6p, plans it for the HeadRush Gigboard and writes
+// the target .rig, returning the plan and what did not travel.
+func THRToGigboard(input, outDir string) (Result, error) {
+	return Convert(DeviceTHR, DeviceGigboard, input, outDir, "", "")
+}
+
+// GigboardToWaza reads a .rig, plans it for the BOSS Waza Air and writes the
+// target .tsl, returning the plan and what did not travel.
+func GigboardToWaza(input, outDir string) (Result, error) {
+	return Convert(DeviceGigboard, DeviceWaza, input, outDir, "", "")
+}
+
+// WazaToGigboard reads a .tsl patch, plans it for the HeadRush Gigboard and
+// writes the target .rig, returning the plan and what did not travel.
+func WazaToGigboard(input, outDir string) (Result, error) {
+	return Convert(DeviceWaza, DeviceGigboard, input, outDir, "", "")
+}
+
+// QCToGigboard reads a Quad Cortex .pb, plans it for the HeadRush Gigboard and
+// writes the target .rig. The serial is the unit's own 9-character id, empty
+// for a cloud file.
+func QCToGigboard(input, outDir, serial string) (Result, error) {
+	return Convert(DeviceQC, DeviceGigboard, input, outDir, "", serial)
+}
+
+// MooerToGigboard reads a .mo, plans it for the HeadRush Gigboard and writes the
+// target .rig. The file's bytes name the Mooer model, whose own catalog an
+// effect index refers to.
+func MooerToGigboard(input, outDir string) (Result, error) {
+	return Convert(DeviceMooer, DeviceGigboard, input, outDir, "", "")
+}
+
+// GigboardToMooer reads a .rig, plans it for the named Mooer model and writes
+// the target .mo, returning the plan and what did not travel.
+func GigboardToMooer(input, outDir, model string) (Result, error) {
+	return Convert(DeviceGigboard, DeviceMooer, input, outDir, model, "")
+}
+
+// readMooer reads a .mo through the model its bytes identify.
+func readMooer(input string) (xchange.Preset, error) {
+	detection, err := mo.DetectMOFile(input)
+	if err != nil {
+		return xchange.Preset{}, err
+	}
+	preset, err := mo.ReadMOFile(detection.Model, input)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
+	}
+	return xmooer.Decode(detection.Model, preset)
+}
+
+// readGP200 reads a .prst into the neutral form.
+func readGP200(input string) (xchange.Preset, error) {
+	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return xchange.Preset{}, err
+	}
+	preset, err := gp.Unmarshal(data)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("parse %s: %w", input, err)
+	}
+	return xgp200.Decode(preset)
+}
+
+// readTHR reads a .thrl6p into the neutral form.
+func readTHR(input string) (xchange.Preset, error) {
+	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return xchange.Preset{}, err
+	}
+	spec, err := thrdevice.UnmarshalThrl6p(data)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("parse %s: %w", input, err)
+	}
+	return xthr.Decode(spec)
+}
+
+// readWaza reads the first patch of a .tsl backup into the neutral form.
+func readWaza(input string) (xchange.Preset, error) {
+	backup, err := wazadevice.ReadTSLFile(input)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
+	}
+	patches := backup.Patches()
+	if len(patches) == 0 {
+		return xchange.Preset{}, fmt.Errorf("%s holds no patch", input)
+	}
+	return xwaza.Decode(patches[0].Name, patches[0].ReadParams())
+}
+
+// readQC reads a Quad Cortex .pb into the neutral form.
+func readQC(input, serial string) (xchange.Preset, error) {
+	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return xchange.Preset{}, err
+	}
+	preset, err := qcdevice.DecodePreset(serial, data)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("parse %s: %w", input, err)
+	}
+	return xqc.Decode(preset)
+}
+
+// toGP200 plans the neutral preset for the GP-200 and writes its .prst.
+func toGP200(neutral xchange.Preset, outDir string) (Result, error) {
+	report, err := plan.Build(neutral, DeviceGP200, ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}
@@ -68,41 +278,14 @@ func GigboardToGP200(input, outDir string) (Result, error) {
 		return Result{}, err
 	}
 	return Result{
-		Path:     path,
-		Source:   neutral.Source,
-		Target:   xgp200.Device,
-		Plan:     report,
-		Lost:     append(encoded.Lost, rejected...),
-		Verbatim: encoded.Verbatim,
+		Path: path, Source: neutral.Source, Target: DeviceGP200,
+		Plan: report, Lost: append(encoded.Lost, rejected...), Verbatim: encoded.Verbatim,
 	}, nil
 }
 
-// GP200ToGigboard reads a .prst, plans it for the HeadRush Gigboard and writes
-// the target .rig, returning the plan and what did not travel.
-func GP200ToGigboard(input, outDir string) (Result, error) {
-	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
-	if err != nil {
-		return Result{}, err
-	}
-	preset, err := gp.Unmarshal(data)
-	if err != nil {
-		return Result{}, fmt.Errorf("parse %s: %w", input, err)
-	}
-	neutral, err := xgp200.Decode(preset)
-	if err != nil {
-		return Result{}, err
-	}
-	return toGigboard(neutral, outDir)
-}
-
-// GigboardToTHR reads a .rig, plans it for the Yamaha THR-II and writes the
-// target .thrl6p, returning the plan and what did not travel.
-func GigboardToTHR(input, outDir string) (Result, error) {
-	neutral, err := readGigboard(input)
-	if err != nil {
-		return Result{}, err
-	}
-	report, err := plan.Build(neutral, xthr.Device, ingredients.Lookup)
+// toTHR plans the neutral preset for the THR and writes its .thrl6p.
+func toTHR(neutral xchange.Preset, outDir string) (Result, error) {
+	report, err := plan.Build(neutral, DeviceTHR, ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}
@@ -115,37 +298,14 @@ func GigboardToTHR(input, outDir string) (Result, error) {
 		return Result{}, err
 	}
 	return Result{
-		Path: path, Source: neutral.Source, Target: xthr.Device,
+		Path: path, Source: neutral.Source, Target: DeviceTHR,
 		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
 	}, nil
 }
 
-// THRToGigboard reads a .thrl6p, plans it for the HeadRush Gigboard and writes
-// the target .rig, returning the plan and what did not travel.
-func THRToGigboard(input, outDir string) (Result, error) {
-	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
-	if err != nil {
-		return Result{}, err
-	}
-	spec, err := thrdevice.UnmarshalThrl6p(data)
-	if err != nil {
-		return Result{}, fmt.Errorf("parse %s: %w", input, err)
-	}
-	neutral, err := xthr.Decode(spec)
-	if err != nil {
-		return Result{}, err
-	}
-	return toGigboard(neutral, outDir)
-}
-
-// GigboardToWaza reads a .rig, plans it for the BOSS Waza Air and writes the
-// target .tsl, returning the plan and what did not travel.
-func GigboardToWaza(input, outDir string) (Result, error) {
-	neutral, err := readGigboard(input)
-	if err != nil {
-		return Result{}, err
-	}
-	report, err := plan.Build(neutral, xwaza.Device, ingredients.Lookup)
+// toWaza plans the neutral preset for the Waza Air and writes its .tsl.
+func toWaza(neutral xchange.Preset, outDir string) (Result, error) {
+	report, err := plan.Build(neutral, DeviceWaza, ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}
@@ -159,80 +319,19 @@ func GigboardToWaza(input, outDir string) (Result, error) {
 	}
 	backup := wazadevice.NewBackup(encoded.Spec.Name)
 	backup.SetPatches([]wazadevice.Patch{wazadevice.ApplySpec(tmpl, encoded.Spec)})
-	path := filepath.Join(outDir, baseName(encoded.Spec.Name)+".tsl")
+	path := filepath.Join(outDir, baseName(encoded.Spec.Name)+wazadevice.Default().FileExt)
 	if err := wazadevice.WriteTSLFile(path, backup); err != nil {
 		return Result{}, err
 	}
 	return Result{
-		Path: path, Source: neutral.Source, Target: xwaza.Device,
+		Path: path, Source: neutral.Source, Target: DeviceWaza,
 		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
 	}, nil
 }
 
-// WazaToGigboard reads a .tsl patch, plans it for the HeadRush Gigboard and
-// writes the target .rig, returning the plan and what did not travel.
-func WazaToGigboard(input, outDir string) (Result, error) {
-	backup, err := wazadevice.ReadTSLFile(input)
-	if err != nil {
-		return Result{}, fmt.Errorf("read %s: %w", input, err)
-	}
-	patches := backup.Patches()
-	if len(patches) == 0 {
-		return Result{}, fmt.Errorf("%s holds no patch", input)
-	}
-	neutral, err := xwaza.Decode(patches[0].Name, patches[0].ReadParams())
-	if err != nil {
-		return Result{}, err
-	}
-	return toGigboard(neutral, outDir)
-}
-
-// QCToGigboard reads a Quad Cortex .pb, plans it for the HeadRush Gigboard and
-// writes the target .rig. The serial is the unit's own 9-character id, empty
-// for a cloud file.
-func QCToGigboard(input, outDir, serial string) (Result, error) {
-	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
-	if err != nil {
-		return Result{}, err
-	}
-	preset, err := qcdevice.DecodePreset(serial, data)
-	if err != nil {
-		return Result{}, fmt.Errorf("parse %s: %w", input, err)
-	}
-	neutral, err := xqc.Decode(preset)
-	if err != nil {
-		return Result{}, err
-	}
-	return toGigboard(neutral, outDir)
-}
-
-// MooerToGigboard reads a .mo, plans it for the HeadRush Gigboard and writes the
-// target .rig. The file's bytes name the Mooer model, whose own catalog an
-// effect index refers to.
-func MooerToGigboard(input, outDir string) (Result, error) {
-	detection, err := mo.DetectMOFile(input)
-	if err != nil {
-		return Result{}, err
-	}
-	preset, err := mo.ReadMOFile(detection.Model, input)
-	if err != nil {
-		return Result{}, fmt.Errorf("read %s: %w", input, err)
-	}
-	neutral, err := xmooer.Decode(detection.Model, preset)
-	if err != nil {
-		return Result{}, err
-	}
-	return toGigboard(neutral, outDir)
-}
-
-// GigboardToMooer reads a .rig, plans it for the named Mooer model and writes
-// the target .mo, returning the plan and what did not travel.
-func GigboardToMooer(input, outDir, model string) (Result, error) {
+// toMooer plans the neutral preset for the named Mooer model and writes its .mo.
+func toMooer(neutral xchange.Preset, outDir, model string) (Result, error) {
 	d, err := mooerModel(model)
-	if err != nil {
-		return Result{}, err
-	}
-	neutral, err := readGigboard(input)
 	if err != nil {
 		return Result{}, err
 	}

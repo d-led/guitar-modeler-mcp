@@ -473,7 +473,7 @@ func TestIntegrationMapPresetRefusesAnUnknownTarget(t *testing.T) {
 	if isErr, _ := result["isError"].(bool); !isErr {
 		t.Fatalf("expected isError for an unknown target, got: %v", resp)
 	}
-	mustContain(t, resultText(t, resp), "unknown target_device")
+	mustContain(t, resultText(t, resp), `cannot write a "boss-katana" preset`, "the targets are")
 }
 
 func TestIntegrationGE100ProDesignUsesTheDevicesKnobs(t *testing.T) {
@@ -1509,4 +1509,32 @@ func TestIntegrationMapIngredientsHints(t *testing.T) {
 			t.Errorf("hint does not name the THR's %s: %q", bassAmp, hints)
 		}
 	}
+}
+
+// TestIntegrationMapPresetCrossesDevicesWithoutTheGigboard guards the general
+// pipeline: a GP-200 preset goes to the THR, not only back to a Gigboard rig.
+func TestIntegrationMapPresetCrossesDevicesWithoutTheGigboard(t *testing.T) {
+	s := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name": "gp200_design",
+		"arguments": map[string]any{
+			"name": "Cross", "amp": "UK 800", "output_dir": dir,
+		},
+	}))
+	preset := singleGlob(t, filepath.Join(dir, "*.prst"))[0]
+
+	out := resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
+		"name":      "map_preset",
+		"arguments": map[string]any{"input_file": preset, "output_dir": dir, "target_device": "thr"},
+	}))
+	mustContain(t, out, "Mapped gp200 -> thr")
+
+	tone := singleGlob(t, filepath.Join(dir, "*.thrl6p"))[0]
+	back := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
+		"name":      "thr_read_preset",
+		"arguments": map[string]any{"preset_file": tone},
+	}))
+	mustContain(t, back, "amp")
 }

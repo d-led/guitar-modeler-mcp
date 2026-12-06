@@ -47,89 +47,24 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 	if outDir == "" {
 		outDir = filepath.Dir(input)
 	}
+	source := convert.SourceDevice(input)
 	target := strings.ToLower(strings.TrimSpace(argString(args, "target_device")))
-	if strings.EqualFold(filepath.Ext(input), ".pb") {
-		if target != "" && target != "gigboard" {
-			return "", fmt.Errorf("a .pb maps back to a Gigboard .rig; target_device applies to a .rig source")
+	if target == "" {
+		target = convert.DefaultTarget(source)
+	}
+	result, err := convert.Convert(source, target, input, outDir, argString(args, "target_model"), argString(args, "serial"))
+	if err != nil {
+		return "", err
+	}
+	report := result.ReportText()
+	if target == convert.DeviceMooer {
+		m, err := mooerTarget(argString(args, "target_model"))
+		if err != nil {
+			return "", err
 		}
-		return qcConversionReport(input, outDir, argString(args, "serial"))
+		report += mooerBankHint(m)
 	}
-	return r.mapPresetTo(input, outDir, target, argString(args, "target_model"))
-}
-
-func qcConversionReport(input, outDir, serial string) (string, error) {
-	result, err := convert.QCToGigboard(input, outDir, serial)
-	if err != nil {
-		return "", err
-	}
-	return result.ReportText(), nil
-}
-
-func (r *Registrar) mapPresetTo(input, outDir, target, targetModel string) (string, error) {
-	if handled, out, err := r.mapPresetFile(input, outDir, target); handled {
-		return out, err
-	}
-	switch target {
-	case "", "mooer":
-		return r.gigboardToMooerPreset(input, outDir, targetModel)
-	case "gp200":
-		return conversionReport(convert.GigboardToGP200, input, outDir)
-	case "thr":
-		return conversionReport(convert.GigboardToTHR, input, outDir)
-	case "wazaair":
-		return conversionReport(convert.GigboardToWaza, input, outDir)
-	default:
-		return "", fmt.Errorf("unknown target_device %q (want mooer, gp200, thr or wazaair)", target)
-	}
-}
-
-func (r *Registrar) mapPresetFile(input, outDir, target string) (handled bool, out string, err error) {
-	converters := map[string]func(string, string) (convert.Result, error){
-		".prst":   convert.GP200ToGigboard,
-		".thrl6p": convert.THRToGigboard,
-		".tsl":    convert.WazaToGigboard,
-	}
-	ext := strings.ToLower(filepath.Ext(input))
-	if ext == ".mo" {
-		if target != "" {
-			return true, "", fmt.Errorf("a .mo is always mapped back to a Gigboard .rig; target_device applies to a .rig source")
-		}
-		out, err := r.mooerToGigboardRig(input, outDir)
-		return true, out, err
-	}
-	convertFn, ok := converters[ext]
-	if !ok {
-		return false, "", nil
-	}
-	if target != "" && target != "gigboard" {
-		return true, "", fmt.Errorf("a %s maps back to a Gigboard .rig; target_device applies to a .rig source", ext)
-	}
-	out, err = conversionReport(convertFn, input, outDir)
-	return true, out, err
-}
-
-func conversionReport(convertFn func(string, string) (convert.Result, error), input, outDir string) (string, error) {
-	result, err := convertFn(input, outDir)
-	if err != nil {
-		return "", err
-	}
-	return result.ReportText(), nil
-}
-
-func (r *Registrar) mooerToGigboardRig(input, outDir string) (string, error) {
-	return conversionReport(convert.MooerToGigboard, input, outDir)
-}
-
-func (r *Registrar) gigboardToMooerPreset(input, outDir, targetModel string) (string, error) {
-	m, err := mooerTarget(targetModel)
-	if err != nil {
-		return "", err
-	}
-	result, err := convert.GigboardToMooer(input, outDir, m.Name)
-	if err != nil {
-		return "", err
-	}
-	return result.ReportText() + mooerBankHint(m), nil
+	return report, nil
 }
 
 func mooerTarget(name string) (mooer.Model, error) {
@@ -149,11 +84,11 @@ func mooerTarget(name string) (mooer.Model, error) {
 func (r *Registrar) registerMapTools(s *mcp.Server) {
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro); with target_device=gp200 it writes a Valeton GP-200 .prst, target_device=thr a Yamaha THR-II .thrl6p, and target_device=wazaair a BOSS Waza Air .tsl. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst, .thrl6p or .tsl maps back to a Gigboard .rig; a Quad Cortex .pb maps back to a Gigboard .rig when the unit's serial is given (empty for a cloud file). Every whole-preset conversion goes through the neutral form and returns a report of what did not travel: blocks with no counterpart, knobs the target has no knob for, and blocks the target had already filled. A knob value is copied when both sides measure it the same way, or as its dial position when the source value is unitless and the target knob is a percentage; anything else is reported rather than guessed. For other device pairs use map_ingredients to port the blocks.",
+		Description: "Map a whole preset between devices: the source file says what it is, and target_device says where it goes. Any supported pair works - a .rig, .mo, .prst, .thrl6p or .tsl is read into the neutral form and written as target_device=gigboard, mooer (in the layout of target_model, default ge150pro), gp200, thr or wazaair; the Quad Cortex is a source only, because it takes presets through Cortex Cloud, so a .pb maps back out when the unit's serial is given (empty for a cloud file). Without target_device a .rig goes to a Mooer preset and anything else goes back to a Gigboard .rig. Every conversion returns a report of what did not travel: blocks with no counterpart, knobs the target has no knob for, and blocks the target had already filled. A knob value is copied when both sides measure it the same way, or as its dial position when the source value is unitless and the target knob is a percentage; anything else is reported rather than guessed. For block-level porting without a conversion use map_ingredients.",
 		InputSchema: objectSchema(map[string]any{
 			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst, .thrl6p, .tsl or .pb)."),
 			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),
-			"target_device": stringSchema("Device to write a .rig into: mooer (default), gp200, thr or wazaair. Ignored for .mo, .prst, .thrl6p, .tsl and .pb sources, which always map back to a Gigboard .rig."),
+			"target_device": stringSchema("Device to write: gigboard, mooer, gp200, thr or wazaair. Defaults to mooer for a .rig and to gigboard for any other source."),
 			"target_model":  stringSchema("Mooer model to write when the target is mooer: ge150pro (default), ge200, ge150 or ge100pro."),
 			"serial":        stringSchema("The Quad Cortex's 9-character serial, needed to decrypt a .pb; empty for a cloud file."),
 		}),
