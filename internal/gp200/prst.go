@@ -407,40 +407,60 @@ func defaultCtrlAssignments() [8]CtrlAssignment {
 }
 
 // decodeControls parses the EXP and CTRL assignment records from the controls
-// tail. It returns the defaults when the stream is malformed or absent.
+// tail. It returns the defaults when the stream is malformed or absent, and the
+// file's own wiring only when every record was read: a half-read tail would
+// otherwise move some footswitches and leave the rest on the device defaults,
+// which no reader of the card could tell apart from the file's real wiring.
 func decodeControls(data []byte) ([9]ExpAssignment, [8]CtrlAssignment) {
-	exp := defaultExpAssignments()
-	ctrl := defaultCtrlAssignments()
-	off := skipPadding(data, ctrlTailStart)
+	var exp [9]ExpAssignment
+	var ctrl [8]CtrlAssignment
+	expSeen, ctrlSeen, readable := readControls(data, skipPadding(data, ctrlTailStart), &exp, &ctrl)
+	if !readable || !controlsComplete(expSeen, ctrlSeen) {
+		return defaultExpAssignments(), defaultCtrlAssignments()
+	}
+	return exp, ctrl
+}
 
-	expSeen := 0
-	ctrlSeen := 0
+// readControls fills exp and ctrl from the tail's records, reporting how many
+// of each it read and whether every record could be read at all.
+func readControls(data []byte, off int, exp *[9]ExpAssignment, ctrl *[8]CtrlAssignment) (expSeen, ctrlSeen int, readable bool) {
 	for off+4 <= len(data) {
-		typ := binary.LittleEndian.Uint16(data[off:])
-		size := int(binary.LittleEndian.Uint16(data[off+2:]))
-		payloadSize, known := payloadSizeFor(typ)
-		if !known {
-			return exp, ctrl // footer or an unknown record type
+		typ, payloadSize, endsTail, ok := recordAt(data, off)
+		if endsTail {
+			return expSeen, ctrlSeen, true
 		}
-		if size != payloadSize || off+4+payloadSize > len(data) {
-			return exp, ctrl
+		if !ok {
+			return 0, 0, false
 		}
 		switch typ {
 		case typeExp:
-			if !parseExpPayload(data[off+4:], &exp, &expSeen) {
-				return exp, ctrl
+			if !parseExpPayload(data[off+4:], exp, &expSeen) {
+				return 0, 0, false
 			}
 		case typeCtrl:
-			if !parseCtrlPayload(data[off+4:], &ctrl, &ctrlSeen) {
-				return exp, ctrl
+			if !parseCtrlPayload(data[off+4:], ctrl, &ctrlSeen) {
+				return 0, 0, false
 			}
 		}
 		off += 4 + payloadSize
 	}
-	if !controlsComplete(expSeen, ctrlSeen) {
-		return defaultExpAssignments(), defaultCtrlAssignments()
+	return expSeen, ctrlSeen, true
+}
+
+// recordAt reads one record header: its type, its payload size, whether it ends
+// the tail (a zero-length record carries nothing, so it can only be the
+// terminator), and whether the header describes a record this file holds.
+func recordAt(data []byte, off int) (typ uint16, payloadSize int, endsTail, ok bool) {
+	typ = binary.LittleEndian.Uint16(data[off:])
+	size := int(binary.LittleEndian.Uint16(data[off+2:]))
+	if size == 0 {
+		return typ, 0, true, true
 	}
-	return exp, ctrl
+	payloadSize, known := payloadSizeFor(typ)
+	if !known || size != payloadSize || off+4+payloadSize > len(data) {
+		return typ, 0, false, false
+	}
+	return typ, payloadSize, false, true
 }
 
 // controlsComplete reports whether the tail contained all nine EXP and eight

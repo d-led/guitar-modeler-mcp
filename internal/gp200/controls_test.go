@@ -2,6 +2,7 @@ package gp200
 
 import (
 	"bytes"
+	"encoding/binary"
 	"testing"
 )
 
@@ -55,6 +56,64 @@ func TestControlsRoundTrip(t *testing.T) {
 	}
 	if !bytes.Equal(again, data) {
 		t.Fatal("second round-trip not byte-identical")
+	}
+}
+
+// Where the CTRL records begin in the controls tail: 8 padding bytes, nine
+// 16-byte EXP records and three 8-byte opaque records, as laid out in prst.go.
+const ctrlRecordsStart = ctrlTailStart + 8 + 9*16 + 3*8
+
+// A preset whose control records are absent or unreadable still decodes: the
+// device's own default wiring comes back rather than a half-applied tail, so a
+// damaged file cannot silently move some footswitches and not others.
+func TestDecodeControlsFallsBackToTheDefaults(t *testing.T) {
+	data := mustRead(t, "user-fender-twin.prst")
+	wantExp, wantCtrl := defaultExpAssignments(), defaultCtrlAssignments()
+
+	// the intact preset is not the default, or this test would prove nothing
+	if exp, ctrl := decodeControls(data); exp == wantExp && ctrl == wantCtrl {
+		t.Fatal("the user preset decodes to the defaults; pick another fixture")
+	}
+
+	for _, tc := range []struct {
+		what   string
+		damage func([]byte) []byte
+	}{
+		{"no controls tail at all", func(b []byte) []byte { return b[:ctrlTailStart] }},
+		{"a record cut short", func(b []byte) []byte { return b[:ctrlRecordsStart+6] }},
+		{"a record that overstates its size", func(b []byte) []byte {
+			off := skipPadding(b, ctrlTailStart)
+			binary.LittleEndian.PutUint16(b[off+2:], uint16(len(b)))
+			return b
+		}},
+		{"a record type nobody writes", func(b []byte) []byte {
+			off := skipPadding(b, ctrlTailStart)
+			binary.LittleEndian.PutUint16(b[off:], 0xFFFF)
+			return b
+		}},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			damaged := tc.damage(bytes.Clone(data))
+
+			exp, ctrl := decodeControls(damaged)
+
+			if exp != wantExp || ctrl != wantCtrl {
+				t.Fatalf("decodeControls with %s did not fall back to the defaults:\nexp  %+v\nctrl %+v", tc.what, exp, ctrl)
+			}
+		})
+	}
+}
+
+// The records, not the byte after them, carry the wiring: a preset cut off
+// after its last record keeps its own assignments.
+func TestDecodeControlsKeepsACompleteTailWithoutItsFooter(t *testing.T) {
+	data := mustRead(t, "user-fender-twin.prst")
+	wantExp, wantCtrl := decodeControls(data)
+
+	withoutFooter := bytes.Clone(data[:len(data)-6]) // the C0 04 00 00 00 00 terminator
+
+	if exp, ctrl := decodeControls(withoutFooter); exp != wantExp || ctrl != wantCtrl {
+		t.Fatalf("dropping the footer lost the wiring:\ngot  %+v\nwant %+v", ctrl, wantCtrl)
 	}
 }
 
