@@ -134,6 +134,27 @@ func TestDesignDefaultsCabForFenderAmp(t *testing.T) {
 	}
 }
 
+// A rig asked for without a cab gets one that suits the amp, because the same
+// head through the wrong speaker is a different tone.
+func TestDesignDefaultsACabThatSuitsTheAmpsFamily(t *testing.T) {
+	for _, tc := range []struct {
+		amp, want, why string
+	}{
+		{"69 Blue Line Bass", "8x10 Blue Line", "a bass head takes a bass cab"},
+		{"82 Lead 800 50W", "4x12 Green 25W", "a Marshall-family head takes a 4x12"},
+		{"93 MS30", "1x12 Black Panel Lux", "a brand the table cannot place takes the neutral 1x12"},
+	} {
+		d := NewDesigner(catalog.New())
+		res, err := d.Design(Request{Name: "Family", Amp: tc.amp})
+		if err != nil {
+			t.Fatalf("Design(%q): %v", tc.amp, err)
+		}
+		if got := res.Spec.Blocks[1].Params["CabType"]; got != tc.want {
+			t.Errorf("default cab for %q = %v, want %v: %s", tc.amp, got, tc.want, tc.why)
+		}
+	}
+}
+
 func TestDesignDefaultsOutputLevelToCompensateMaster(t *testing.T) {
 	d := NewDesigner(catalog.New())
 	res, err := d.Design(Request{Name: "Clean", Amp: "65 Black SR"})

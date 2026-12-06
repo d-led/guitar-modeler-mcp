@@ -601,8 +601,6 @@ func (d *Designer) resolveCab(query string, ampModel string) string {
 			return "8x10 Blue Line"
 		}
 		switch amp.Brand {
-		case "Vox":
-			return "2x12 AC Blue"
 		case "Fender":
 			return "1x12 Black Panel Lux"
 		case "Marshall", "Mesa Boogie", "Soldano", "Bogner", "Peavey", "Engl":
