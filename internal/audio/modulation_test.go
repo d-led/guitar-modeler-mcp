@@ -6,7 +6,7 @@ import (
 )
 
 func TestEstimateTremoloFindsRateAndDepth(t *testing.T) {
-	signal := signalAt(testRate, tremoloSignal(testRate, 220, 5, 0.5))
+	signal := signalAt(testRate, tremoloSignal(testRate, 220, 5, 0.6))
 	rate, depth := EstimateTremolo(signal)
 
 	if !rate.Valid() || !depth.Valid() {
@@ -15,8 +15,31 @@ func TestEstimateTremoloFindsRateAndDepth(t *testing.T) {
 	if math.Abs(rate.Value-5) > 0.5 {
 		t.Fatalf("rate = %.2f Hz, want 5 Hz within 0.5", rate.Value)
 	}
-	if depth.Value < 0.35 || depth.Value > 0.65 {
-		t.Fatalf("depth = %.2f, want about 0.5", depth.Value)
+	if depth.Value < 0.45 || depth.Value > 0.75 {
+		t.Fatalf("depth = %.2f, want about 0.6", depth.Value)
+	}
+}
+
+func TestEstimateTremoloRejectsShallowModulation(t *testing.T) {
+	rate, depth := EstimateTremolo(signalAt(testRate, tremoloSignal(testRate, 220, 5, 0.3)))
+	if rate.Valid() || depth.Valid() {
+		t.Fatalf("rate = %+v depth = %+v, want unmeasured for a 30%% swell", rate, depth)
+	}
+}
+
+func TestEstimateTremoloRejectsPhraseGaps(t *testing.T) {
+	samples := make([]float64, testRate*3)
+	for i := range samples {
+		t := float64(i) / float64(testRate)
+		if math.Mod(t, 1.2) < 0.6 {
+			samples[i] = math.Sin(2 * math.Pi * 220 * t)
+		}
+	}
+	normalize(samples, 0.8)
+
+	rate, depth := EstimateTremolo(signalAt(testRate, samples))
+	if rate.Valid() || depth.Valid() {
+		t.Fatalf("rate = %+v depth = %+v, want unmeasured for a gapped phrase", rate, depth)
 	}
 }
 

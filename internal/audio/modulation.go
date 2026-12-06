@@ -11,9 +11,17 @@ import (
 // 5 ms resolves rates up to 100 Hz, well above the 12 Hz ceiling searched.
 const tremoloStepSeconds = 0.005
 
-// EstimateTremolo measures periodic amplitude modulation. A depth below 10%
-// is not a tremolo, so both measurements stay unmeasured rather than reporting
-// a meaningless rate.
+// Tremolo must be deep, gapless and periodic: a phrase envelope with silent
+// gaps or shallow swells is not a tremolo.
+const (
+	minTremoloDepth  = 0.5
+	minTremoloCycles = 4
+	minTremoloFloor  = 0.15
+)
+
+// EstimateTremolo measures periodic amplitude modulation. A depth below 50%,
+// a signal that mutes between phrases, or fewer than four cycles leaves both
+// measurements unmeasured rather than reporting a phrase as an effect.
 func EstimateTremolo(s Signal) (rateHz, depth Measurement) {
 	envelope := envelopeLevels(s, tremoloStepSeconds)
 	if len(envelope) < int(2/tremoloStepSeconds) {
@@ -28,12 +36,16 @@ func EstimateTremolo(s Signal) (rateHz, depth Measurement) {
 		return Measurement{}, Measurement{}
 	}
 	modulationDepth := (p95 - p5) / (p95 + p5)
-	if modulationDepth < 0.1 {
+	if modulationDepth < minTremoloDepth {
+		return Measurement{}, Measurement{}
+	}
+	if p5/p95 < minTremoloFloor {
+		// Near-silent gaps: this is playing, not a tremolo.
 		return Measurement{}, Measurement{}
 	}
 
 	frequency, ok := dominantEnvelopeRate(envelope, 0.5, 12)
-	if !ok {
+	if !ok || frequency*s.Duration().Seconds() < minTremoloCycles {
 		return Measurement{}, Measurement{}
 	}
 	return Measured(frequency, 1), Measured(modulationDepth, 1)

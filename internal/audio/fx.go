@@ -12,10 +12,14 @@ const envelopeStepSeconds = 0.001
 // spacings are modulation, not an echo.
 const minRepeatGapSeconds = 0.05
 
-// EstimateDelay finds a repeating echo as distinct peaks in the amplitude
-// envelope. Consecutive repeat spacings must agree, so a single note or a
-// smooth decay yields nothing. The returned feedback is the level drop from
-// the first repeat to the second.
+// minRepeatDropDB is how much each repeat must fall below the previous one.
+// Playing repeats and notes vary; an echo decays.
+const minRepeatDropDB = 2
+
+// EstimateDelay finds a repeating echo as separate amplitude events, each
+// quieter than the one before. A single note, a smooth decay or a tremolo has
+// no such sequence. The returned feedback is the level drop from the first
+// repeat to the second.
 func EstimateDelay(s Signal) (delayMS, feedbackDB Measurement) {
 	envelope := envelopeLevels(s, envelopeStepSeconds)
 	if len(envelope) < 100 {
@@ -26,30 +30,87 @@ func EstimateDelay(s Signal) (delayMS, feedbackDB Measurement) {
 		return Measurement{}, Measurement{}
 	}
 
-	peaks := envelopePeaks(envelope, int(minRepeatGapSeconds/envelopeStepSeconds), 0.05*peak)
-	if len(peaks) < 2 {
+	events := envelopeEvents(envelope, int(minRepeatGapSeconds/envelopeStepSeconds), 0.1*peak)
+	if len(events) < 2 || !decayingEvents(events) {
 		return Measurement{}, Measurement{}
 	}
 
-	spacing := repeatSpacingMS(peaks)
+	spacing := repeatSpacingMS(events)
 	if spacing <= 0 {
 		return Measurement{}, Measurement{}
 	}
-	delayMS = Measured(spacing, clamp01(0.5+0.25*float64(len(peaks)-1)))
+	delayMS = Measured(spacing, clamp01(0.5+0.25*float64(len(events)-1)))
 
-	first, second := envelope[peaks[0]], envelope[peaks[1]]
+	first, second := events[0].level, events[1].level
 	if first > 0 && second > 0 {
 		feedbackDB = Measured(20*math.Log10(second/first), 1)
 	}
 	return delayMS, feedbackDB
 }
 
-// repeatSpacingMS returns the median spacing between repeats in milliseconds,
-// or 0 when the spacings disagree.
-func repeatSpacingMS(peaks []int) float64 {
-	spacings := make([]float64, 0, len(peaks)-1)
-	for i := 1; i < len(peaks); i++ {
-		spacings = append(spacings, float64(peaks[i]-peaks[i-1])*envelopeStepSeconds*1000)
+// envelopeEvent is one run of the envelope above the threshold: where it
+// started and how loud it got. The start is stable even when the run's shape
+// ripples, so it is what repeat spacing is measured from.
+type envelopeEvent struct {
+	start int
+	level float64
+}
+
+// envelopeEvents returns one event per run above threshold, merging runs that
+// start closer than minGap.
+func envelopeEvents(envelope []float64, minGap int, threshold float64) []envelopeEvent {
+	var events []envelopeEvent
+	var current *envelopeEvent
+	closeEvent := func() {
+		if current == nil {
+			return
+		}
+		last := len(events) - 1
+		switch {
+		case last < 0 || current.start-events[last].start >= minGap:
+			events = append(events, *current)
+		case current.level > events[last].level:
+			events[last].level = current.level
+		}
+		current = nil
+	}
+	for i, level := range envelope {
+		if level < threshold {
+			closeEvent()
+			continue
+		}
+		if current == nil {
+			current = &envelopeEvent{start: i}
+		}
+		if level > current.level {
+			current.level = level
+		}
+	}
+	closeEvent()
+	return events
+}
+
+// decayingEvents reports whether every event is at least minRepeatDropDB
+// quieter than the one before.
+func decayingEvents(events []envelopeEvent) bool {
+	for i := 1; i < len(events); i++ {
+		previous, current := events[i-1].level, events[i].level
+		if previous <= 0 || current <= 0 {
+			return false
+		}
+		if 20*math.Log10(current/previous) > -minRepeatDropDB {
+			return false
+		}
+	}
+	return true
+}
+
+// repeatSpacingMS returns the median spacing between event starts in
+// milliseconds, or 0 when the spacings disagree.
+func repeatSpacingMS(events []envelopeEvent) float64 {
+	spacings := make([]float64, 0, len(events)-1)
+	for i := 1; i < len(events); i++ {
+		spacings = append(spacings, float64(events[i].start-events[i-1].start)*envelopeStepSeconds*1000)
 	}
 	spacing := median(append([]float64(nil), spacings...))
 	for _, value := range spacings {
@@ -60,9 +121,19 @@ func repeatSpacingMS(peaks []int) float64 {
 	return spacing
 }
 
+// Reverb needs a note-off: the dry note must stop abruptly and leave a smooth
+// tail. A string's own exponential decay has no such step and is not reverb.
+const (
+	noteOffWindowSeconds = 0.02
+	noteOffMinDropDB     = 6
+	reverbMinFitR2       = 0.8
+	reverbMinSpanDB      = 15
+)
+
 // EstimateReverbTail measures the decay of the note tail and the direct-to-
-// reverb ratio of a note that fades out. A sample that never drops below 5%
-// of its peak has no tail to measure and reports empty measurements.
+// reverb ratio after an abrupt note-off. A sample that decays smoothly, never
+// drops below 5% of its peak, or has no long fit has no reverb to measure and
+// reports empty measurements.
 func EstimateReverbTail(s Signal) (t30, drr Measurement) {
 	if s.SampleRate <= 0 || len(s.Samples) == 0 {
 		return Measurement{}, Measurement{}
@@ -74,84 +145,93 @@ func EstimateReverbTail(s Signal) (t30, drr Measurement) {
 		return Measurement{}, Measurement{}
 	}
 
-	offset := noteOffset(envelope, peakIndex, 0.05*peak)
-	if offset < 0 || offset+int(0.05*float64(s.SampleRate)) >= len(envelope) {
+	noteOff, dropDB := sharpestDrop(envelope, peakIndex, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
+	if noteOff < 0 || dropDB < noteOffMinDropDB {
+		return Measurement{}, Measurement{}
+	}
+	if noteOff+int(0.05*float64(s.SampleRate)) >= len(envelope) {
 		return Measurement{}, Measurement{}
 	}
 
-	slope, confidence := decaySlopeDBPerSecond(envelope, offset, peak*1e-3, s.SampleRate)
-	if slope >= 0 {
+	floor := peak * 1e-3
+	slope, fit := decaySlopeDBPerSecond(envelope, noteOff, floor, s.SampleRate)
+	if slope >= 0 || fit < reverbMinFitR2 {
 		return Measurement{}, Measurement{}
 	}
-	t30 = Measured(-60/slope, clamp01(confidence))
+	if spanDB, ok := decaySpanDB(envelope, noteOff, floor); !ok || spanDB < reverbMinSpanDB {
+		return Measurement{}, Measurement{}
+	}
+	t30 = Measured(-60/slope, fit)
 
-	directLevel := meanRange(envelope, offset-int(0.1*float64(s.SampleRate)), offset)
-	tailLevel := meanRange(envelope, offset, offset+int(0.1*float64(s.SampleRate)))
+	directLevel := meanRange(envelope, noteOff-int(0.1*float64(s.SampleRate)), noteOff)
+	tailLevel := meanRange(envelope, noteOff, noteOff+int(0.1*float64(s.SampleRate)))
 	if directLevel > 0 && tailLevel > 0 {
-		drr = Measured(20*math.Log10(directLevel/tailLevel), clamp01(confidence))
+		drr = Measured(20*math.Log10(directLevel/tailLevel), fit)
 	}
 	return t30, drr
 }
 
-// envelopeLevels samples the RMS envelope at a fixed step.
+// sharpestDrop finds the largest drop between adjacent windows after start and
+// returns its position and size in dB. A gated note-off shows up here; a
+// smooth decay does not.
+func sharpestDrop(envelope []float64, start, window int) (int, float64) {
+	step := maxInt(1, window/4)
+	bestIndex, bestDrop := -1, 0.0
+	for i := start + window; i+window < len(envelope); i += step {
+		before := meanRange(envelope, i-window, i)
+		after := meanRange(envelope, i, i+window)
+		if before <= 0 || after <= 0 {
+			continue
+		}
+		if drop := 20 * math.Log10(before/after); drop > bestDrop {
+			bestIndex, bestDrop = i, drop
+		}
+	}
+	return bestIndex, bestDrop
+}
+
+// decaySpanDB is how far the envelope falls from the note-off to the floor.
+func decaySpanDB(envelope []float64, offset int, floor float64) (float64, bool) {
+	last := offset
+	for i := offset; i < len(envelope) && envelope[i] >= floor; i++ {
+		last = i
+	}
+	if last <= offset || envelope[offset] <= 0 || envelope[last] <= 0 {
+		return 0, false
+	}
+	return 20 * math.Log10(envelope[offset]/envelope[last]), true
+}
+
+// envelopeLevels samples the RMS envelope at a fixed step. Each level is the
+// RMS of a window at least 20 ms long, so the waveform's own period cannot
+// ripple the envelope and pass for note repeats.
 func envelopeLevels(s Signal, stepSeconds float64) []float64 {
 	step := int(stepSeconds * float64(s.SampleRate))
-	if step <= 0 {
+	if step <= 0 || len(s.Samples) == 0 {
 		return nil
 	}
+	window := maxInt(step, int(0.02*float64(s.SampleRate)))
 	count := len(s.Samples) / step
 	levels := make([]float64, count)
+
+	low, high := 0, minInt(window, len(s.Samples))
+	sum := 0.0
+	for i := 0; i < high; i++ {
+		sum += s.Samples[i] * s.Samples[i]
+	}
 	for i := 0; i < count; i++ {
-		levels[i] = rms(s.Samples[i*step : (i+1)*step])
+		levels[i] = math.Sqrt(math.Max(sum/float64(high-low), 0))
+		nextLow := minInt(low+step, len(s.Samples))
+		nextHigh := minInt(high+step, len(s.Samples))
+		for k := low; k < nextLow; k++ {
+			sum -= s.Samples[k] * s.Samples[k]
+		}
+		for k := high; k < nextHigh; k++ {
+			sum += s.Samples[k] * s.Samples[k]
+		}
+		low, high = nextLow, nextHigh
 	}
 	return levels
-}
-
-// envelopePeaks returns local maxima at least minGap apart, dropping peaks that
-// sit on the same plateau as the previous one.
-func envelopePeaks(envelope []float64, minGap int, floor float64) []int {
-	var peaks []int
-	for i := 1; i+1 < len(envelope); i++ {
-		if envelope[i] < floor || envelope[i] < envelope[i-1] || envelope[i] <= envelope[i+1] {
-			continue
-		}
-		if len(peaks) == 0 {
-			peaks = append(peaks, i)
-			continue
-		}
-		previous := peaks[len(peaks)-1]
-		if i-previous < minGap {
-			if envelope[i] > envelope[previous] {
-				peaks[len(peaks)-1] = i
-			}
-			continue
-		}
-		if valleyDepth(envelope, previous, i) > 0.8*math.Min(envelope[previous], envelope[i]) {
-			continue
-		}
-		peaks = append(peaks, i)
-	}
-	return peaks
-}
-
-// valleyDepth is the lowest envelope value strictly between two peaks.
-func valleyDepth(envelope []float64, from, to int) float64 {
-	depth := math.Inf(1)
-	for i := from + 1; i < to; i++ {
-		depth = math.Min(depth, envelope[i])
-	}
-	return depth
-}
-
-// noteOffset is the first index after the peak where the envelope drops below
-// threshold, or -1.
-func noteOffset(envelope []float64, peakIndex int, threshold float64) int {
-	for i := peakIndex; i < len(envelope); i++ {
-		if envelope[i] < threshold {
-			return i
-		}
-	}
-	return -1
 }
 
 // decaySlopeDBPerSecond fits the log envelope from offset down to floor and

@@ -33,7 +33,7 @@ func TestEstimateDelayIsSilentOnASustainedNote(t *testing.T) {
 }
 
 func TestEstimateDelayIsSilentOnASmoothDecay(t *testing.T) {
-	delay, _ := EstimateDelay(signalAt(testRate, reverbSignal(testRate, 0.15)))
+	delay, _ := EstimateDelay(signalAt(testRate, decayingSignal(testRate, 0.15)))
 	if delay.Valid() {
 		t.Fatalf("delay = %+v, want unmeasured for a smooth decay", delay)
 	}
@@ -60,6 +60,13 @@ func TestEstimateReverbTailIsSilentOnASustainedNote(t *testing.T) {
 	t30, drr := EstimateReverbTail(signalAt(testRate, sine(440, 1, testRate)))
 	if t30.Valid() || drr.Valid() {
 		t.Fatalf("T30 = %+v DRR = %+v, want unmeasured for a steady note", t30, drr)
+	}
+}
+
+func TestEstimateReverbTailIgnoresASmoothStringDecay(t *testing.T) {
+	t30, _ := EstimateReverbTail(signalAt(testRate, decayingSignal(testRate, 0.3)))
+	if t30.Valid() {
+		t.Fatalf("T30 = %+v, want unmeasured without a note-off", t30)
 	}
 }
 
@@ -92,14 +99,15 @@ func echoSignal(sampleRate int) []float64 {
 	return samples
 }
 
-// reverbSignal is a 300 ms tone followed by an exponentially decaying tail.
+// reverbSignal is a 300 ms dry note that stops abruptly, leaving a quieter
+// exponential tail.
 func reverbSignal(sampleRate int, decaySeconds float64) []float64 {
 	samples := make([]float64, sampleRate)
 	for i := range samples {
 		t := float64(i) / float64(sampleRate)
 		level := 1.0
 		if t > 0.3 {
-			level = math.Exp(-(t - 0.3) / decaySeconds)
+			level = 0.25 * math.Exp(-(t-0.3)/decaySeconds)
 		}
 		samples[i] = level * math.Sin(2*math.Pi*440*t)
 	}
