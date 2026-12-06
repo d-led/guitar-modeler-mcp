@@ -1,0 +1,258 @@
+// Package audio turns an isolated guitar or bass recording into a
+// device-independent tone profile: the estimated source (instrument, pickup,
+// playing technique), the gain stage, the tone balance, the dynamics and the
+// time-based effects, in canonical units (Hz, dB, ms, seconds, ratios).
+//
+// The profile is the left-hand side of a sound recipe. The cookbook maps
+// ingredient tags to a device, and the profile supplies those tags from audio
+// instead of from a human description, so the same profile can be realised on
+// any supported modeler. Nothing here is device-specific.
+package audio
+
+import "math"
+
+// Measurement is one estimated quantity in canonical units. Confidence is in
+// [0, 1]; a confidence of zero means the quantity was not measured, which is
+// different from a measured zero.
+type Measurement struct {
+	Value      float64 `json:"value"`
+	Confidence float64 `json:"confidence"`
+}
+
+// Measured builds a measurement from a value and its confidence in [0, 1].
+func Measured(value, confidence float64) Measurement {
+	return Measurement{Value: value, Confidence: confidence}
+}
+
+// Valid reports whether the quantity was measured.
+func (m Measurement) Valid() bool { return m.Confidence > 0 }
+
+// Provenance records how the sample was captured. It is not estimated: two
+// profiles are only comparable when the input (DI, close mic, room mic) and
+// the pickup switch match, because the same amp sounds different through each.
+type Provenance struct {
+	Input          string `json:"input"`           // "di", "amp" or "mic"
+	PickupPosition string `json:"pickup_position"` // what the player used
+	Note           string `json:"note,omitempty"`
+}
+
+// Instrument is the source identity estimated from the sample.
+type Instrument struct {
+	Class           string      `json:"class"` // "guitar", "bass", "acoustic" or "unknown"
+	ClassConfidence float64     `json:"class_confidence"`
+	F0MedianHz      Measurement `json:"f0_median_hz"`
+	F0MinHz         Measurement `json:"f0_min_hz"`
+	F0MaxHz         Measurement `json:"f0_max_hz"`
+	TuningCents     Measurement `json:"tuning_cents"`
+}
+
+// PickupPosition is the switch position a pickup occupies.
+type PickupPosition string
+
+const (
+	PositionBridge  PickupPosition = "bridge"
+	PositionMiddle  PickupPosition = "middle"
+	PositionNeck    PickupPosition = "neck"
+	PositionUnknown PickupPosition = "unknown"
+)
+
+// PositionFromRatio maps the scale-invariant pickup distance ratio
+// rho = d/L (d = bridge-to-pickup distance, L = scale length) to the nearest
+// switch position. The comb the pickup imposes has nulls at harmonic
+// multiples of 1/rho, so rho is the fingerprint; this function only names it.
+//
+// Thresholds are the midpoints between the ratios seen on a Strat-style
+// guitar (0.062 bridge, 0.147 middle, 0.239 neck) and a long-scale bass
+// (0.11 bridge, 0.17 middle, 0.22 neck), so one mapping holds for both.
+func PositionFromRatio(rho float64) PickupPosition {
+	switch {
+	case math.IsNaN(rho) || rho <= 0 || rho >= 0.45:
+		// Outside the model: the pickup must sit between the bridge and
+		// half the scale for a null to exist above the first harmonic.
+		return PositionUnknown
+	case rho < 0.13:
+		return PositionBridge
+	case rho < 0.20:
+		return PositionMiddle
+	default:
+		return PositionNeck
+	}
+}
+
+// Pickup is what the sample says about the instrument's pickups.
+type Pickup struct {
+	Ratio       Measurement    `json:"ratio"`    // rho = d/L
+	Position    PickupPosition `json:"position"` // estimated from Ratio
+	ResonanceHz Measurement    `json:"resonance_hz"`
+	ResonanceQ  Measurement    `json:"resonance_q"`
+	HumDB       Measurement    `json:"hum_db"` // 50/60 Hz hum relative to the signal
+}
+
+// Gain is the nonlinear character of the chain, from the harmonic structure
+// of the notes rather than from their level.
+type Gain struct {
+	HarmonicRichnessDB Measurement `json:"harmonic_richness_db"`
+	HarmonicSlopeDBOct Measurement `json:"harmonic_slope_db_oct"`
+	OddEvenDB          Measurement `json:"odd_even_db"`
+	SpectralFlatness   Measurement `json:"spectral_flatness"`
+}
+
+// OctaveBandCentersHz are the centres of Tone.OctaveBandsDB, in order.
+var OctaveBandCentersHz = []float64{63, 125, 250, 500, 1000, 2000, 4000, 8000}
+
+// Tone is the frequency balance and the speaker/microphone signature.
+type Tone struct {
+	OctaveBandsDB    [8]Measurement `json:"octave_bands_db"`
+	PeakHz           Measurement    `json:"peak_hz"`
+	PeakQ            Measurement    `json:"peak_q"`
+	PeakDB           Measurement    `json:"peak_db"`
+	CabLowCutHz      Measurement    `json:"cab_low_cut_hz"`
+	CabHighRolloffHz Measurement    `json:"cab_high_rolloff_hz"`
+	MicDistanceM     Measurement    `json:"mic_distance_m"`
+}
+
+// Dynamics is the amplitude envelope and the compression the chain applies.
+type Dynamics struct {
+	AttackMS        Measurement `json:"attack_ms"`
+	DecayDBPerS     Measurement `json:"decay_db_s"`
+	LoudnessRangeDB Measurement `json:"loudness_range_db"`
+	SustainRatio    Measurement `json:"sustain_ratio"`
+}
+
+// FX is the time-based and modulation content of the sample.
+type FX struct {
+	DelayMS       Measurement `json:"delay_ms"`
+	FeedbackDB    Measurement `json:"feedback_db"`
+	ReverbT30S    Measurement `json:"reverb_t30_s"`
+	DRRDB         Measurement `json:"drr_db"`
+	TremoloRateHz Measurement `json:"tremolo_rate_hz"`
+	TremoloDepth  Measurement `json:"tremolo_depth"`
+}
+
+// Profile is one sample's tone, in canonical units.
+type Profile struct {
+	Provenance Provenance `json:"provenance"`
+	Instrument Instrument `json:"instrument"`
+	Pickup     Pickup     `json:"pickup"`
+	Gain       Gain       `json:"gain"`
+	Tone       Tone       `json:"tone"`
+	Dynamics   Dynamics   `json:"dynamics"`
+	FX         FX         `json:"fx"`
+	// Uncertain names the entries a caller should confirm with the player
+	// instead of trusting, e.g. the pickup position on a low-confidence fit.
+	Uncertain []string `json:"uncertain,omitempty"`
+}
+
+// feature is one entry of the profile's fixed-order feature vector. The
+// accessor returns the whole measurement, so value and confidence always come
+// from the same field and the two views cannot drift apart.
+type feature struct {
+	name string
+	get  func(Profile) Measurement
+}
+
+// measurementValue is the vector view of a measurement: absent is NaN, so a
+// learner can impute it instead of reading a fake zero.
+func measurementValue(m Measurement) float64 {
+	if !m.Valid() {
+		return math.NaN()
+	}
+	return m.Value
+}
+
+// features is the single source of truth for FeatureNames, Vector and
+// Confidences.
+var features = []feature{
+	{"instrument.f0_median_hz", func(p Profile) Measurement { return p.Instrument.F0MedianHz }},
+	{"instrument.f0_min_hz", func(p Profile) Measurement { return p.Instrument.F0MinHz }},
+	{"instrument.f0_max_hz", func(p Profile) Measurement { return p.Instrument.F0MaxHz }},
+	{"instrument.tuning_cents", func(p Profile) Measurement { return p.Instrument.TuningCents }},
+
+	{"pickup.ratio", func(p Profile) Measurement { return p.Pickup.Ratio }},
+	{"pickup.resonance_hz", func(p Profile) Measurement { return p.Pickup.ResonanceHz }},
+	{"pickup.resonance_q", func(p Profile) Measurement { return p.Pickup.ResonanceQ }},
+	{"pickup.hum_db", func(p Profile) Measurement { return p.Pickup.HumDB }},
+
+	{"gain.harmonic_richness_db", func(p Profile) Measurement { return p.Gain.HarmonicRichnessDB }},
+	{"gain.harmonic_slope_db_oct", func(p Profile) Measurement { return p.Gain.HarmonicSlopeDBOct }},
+	{"gain.odd_even_db", func(p Profile) Measurement { return p.Gain.OddEvenDB }},
+	{"gain.spectral_flatness", func(p Profile) Measurement { return p.Gain.SpectralFlatness }},
+
+	{"tone.octave_band_63_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[0] }},
+	{"tone.octave_band_125_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[1] }},
+	{"tone.octave_band_250_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[2] }},
+	{"tone.octave_band_500_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[3] }},
+	{"tone.octave_band_1k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[4] }},
+	{"tone.octave_band_2k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[5] }},
+	{"tone.octave_band_4k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[6] }},
+	{"tone.octave_band_8k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[7] }},
+	{"tone.peak_hz", func(p Profile) Measurement { return p.Tone.PeakHz }},
+	{"tone.peak_q", func(p Profile) Measurement { return p.Tone.PeakQ }},
+	{"tone.peak_db", func(p Profile) Measurement { return p.Tone.PeakDB }},
+	{"tone.cab_low_cut_hz", func(p Profile) Measurement { return p.Tone.CabLowCutHz }},
+	{"tone.cab_high_rolloff_hz", func(p Profile) Measurement { return p.Tone.CabHighRolloffHz }},
+	{"tone.mic_distance_m", func(p Profile) Measurement { return p.Tone.MicDistanceM }},
+
+	{"dynamics.attack_ms", func(p Profile) Measurement { return p.Dynamics.AttackMS }},
+	{"dynamics.decay_db_s", func(p Profile) Measurement { return p.Dynamics.DecayDBPerS }},
+	{"dynamics.loudness_range_db", func(p Profile) Measurement { return p.Dynamics.LoudnessRangeDB }},
+	{"dynamics.sustain_ratio", func(p Profile) Measurement { return p.Dynamics.SustainRatio }},
+
+	{"fx.delay_ms", func(p Profile) Measurement { return p.FX.DelayMS }},
+	{"fx.feedback_db", func(p Profile) Measurement { return p.FX.FeedbackDB }},
+	{"fx.reverb_t30_s", func(p Profile) Measurement { return p.FX.ReverbT30S }},
+	{"fx.drr_db", func(p Profile) Measurement { return p.FX.DRRDB }},
+	{"fx.tremolo_rate_hz", func(p Profile) Measurement { return p.FX.TremoloRateHz }},
+	{"fx.tremolo_depth", func(p Profile) Measurement { return p.FX.TremoloDepth }},
+}
+
+// FeatureNames returns the vector entry names in Vector order.
+func FeatureNames() []string {
+	names := make([]string, len(features))
+	for i, f := range features {
+		names[i] = f.name
+	}
+	return names
+}
+
+// Vector returns the profile as a fixed-order feature vector. Unmeasured
+// entries are NaN so a learner can impute them instead of reading a zero.
+func (p Profile) Vector() []float64 {
+	v := make([]float64, len(features))
+	for i, f := range features {
+		v[i] = measurementValue(f.get(p))
+	}
+	return v
+}
+
+// Confidences returns the confidence of every Vector entry, in the same order.
+func (p Profile) Confidences() []float64 {
+	c := make([]float64, len(features))
+	for i, f := range features {
+		c[i] = f.get(p).Confidence
+	}
+	return c
+}
+
+// Missing returns the names of the entries that were not measured.
+func (p Profile) Missing() []string {
+	var names []string
+	for _, f := range features {
+		if !f.get(p).Valid() {
+			names = append(names, f.name)
+		}
+	}
+	return names
+}
+
+// LowConfidence returns the names of the measured entries whose confidence is
+// below threshold.
+func (p Profile) LowConfidence(threshold float64) []string {
+	var names []string
+	for _, f := range features {
+		if c := f.get(p).Confidence; c > 0 && c < threshold {
+			names = append(names, f.name)
+		}
+	}
+	return names
+}

@@ -1,0 +1,264 @@
+package audio
+
+import (
+	"math"
+)
+
+// maxHarmonic caps the harmonics used for the pickup fit. Above this the
+// aperture smoothing and the string's own decay dominate the envelope.
+const maxHarmonic = 32
+
+// minHarmonicFit is the fewest harmonics a comb fit needs to be meaningful.
+const minHarmonicFit = 6
+
+// harmonicEnvelope is the median amplitude of every harmonic across a sample's
+// clearly voiced frames, with index 0 holding the fundamental.
+type harmonicEnvelope struct {
+	Amplitudes []float64
+	Frames     int
+}
+
+// measureHarmonics collects the median harmonic envelope of the voiced
+// frames. Frames quieter than the clarity floor are skipped so a noisy
+// estimate cannot smear the comb.
+func measureHarmonics(s Signal, track F0Track) harmonicEnvelope {
+	if track.FrameLen <= 0 {
+		return harmonicEnvelope{}
+	}
+	samples := make([][]float64, maxHarmonic)
+	used := 0
+	for _, frame := range track.frames {
+		if frame.Clarity < 0.85 {
+			continue
+		}
+		end := frame.Start + track.FrameLen
+		if end > len(s.Samples) {
+			continue
+		}
+		amplitudes := harmonicAmplitudes(s.Samples[frame.Start:end], s.SampleRate, frame.Hz)
+		for h, amplitude := range amplitudes {
+			if amplitude > 0 {
+				samples[h] = append(samples[h], amplitude)
+			}
+		}
+		used++
+	}
+
+	envelope := harmonicEnvelope{Frames: used}
+	envelope.Amplitudes = make([]float64, len(samples))
+	for h, values := range samples {
+		if len(values) > 0 {
+			envelope.Amplitudes[h] = median(values)
+		}
+	}
+	return envelope
+}
+
+// harmonicAmplitudes measures the first maxHarmonic harmonics at multiples of
+// f0, leaving zeros above Nyquist.
+func harmonicAmplitudes(frame []float64, sampleRate int, f0 float64) []float64 {
+	amplitudes := make([]float64, maxHarmonic)
+	if sampleRate <= 0 || f0 <= 0 || len(frame) < 2 {
+		return amplitudes
+	}
+	window := hann(len(frame))
+	coherentGain := windowSum(window)
+	nyquist := float64(sampleRate) / 2
+	for h := 1; h <= maxHarmonic; h++ {
+		freq := float64(h) * f0
+		if freq >= nyquist {
+			break
+		}
+		amplitudes[h-1] = goertzelAmplitude(frame, window, sampleRate, freq, coherentGain)
+	}
+	return amplitudes
+}
+
+// goertzelAmplitude returns the amplitude of one frequency component of a
+// windowed signal, normalised so a full-scale sine reads 1.
+func goertzelAmplitude(x, window []float64, sampleRate int, freq, coherentGain float64) float64 {
+	if coherentGain <= 0 {
+		return 0
+	}
+	coefficient := 2 * math.Cos(2*math.Pi*freq/float64(sampleRate))
+	var previous, previousPrevious float64
+	for i, value := range x {
+		current := value*window[i] + coefficient*previous - previousPrevious
+		previousPrevious = previous
+		previous = current
+	}
+	power := previous*previous + previousPrevious*previousPrevious - coefficient*previous*previousPrevious
+	return 2 * math.Sqrt(math.Max(power, 0)) / coherentGain
+}
+
+// pickupFit is one fitted pickup distance ratio.
+type pickupFit struct {
+	Rho        float64
+	Confidence float64
+}
+
+// fitPickupRatio fits A_n = g |sin(pi n rho)| n^alpha and reports rho with the
+// share of the envelope's structure that the comb explains beyond a plain
+// power law. A smooth envelope therefore yields low confidence rather than a
+// spurious ratio: without a null the two models are indistinguishable.
+func fitPickupRatio(amplitudes []float64) (pickupFit, bool) {
+	harmonics, scale := usableHarmonics(amplitudes)
+	if len(harmonics) < minHarmonicFit || scale <= 0 {
+		return pickupFit{}, false
+	}
+
+	baseline := combFitR2(harmonics, amplitudes, scale, 0)
+	bestRho, bestR2 := 0.0, math.Inf(-1)
+	// Start the grid where a null falls inside the measured harmonics; below
+	// that the comb is a straight line and aliases the power law.
+	start := 1 / float64(harmonics[len(harmonics)-1])
+	for rho := math.Max(0.02, start); rho <= 0.44; rho += 0.001 {
+		if r2 := combFitR2(harmonics, amplitudes, scale, rho); r2 > bestR2 {
+			bestR2, bestRho = r2, rho
+		}
+	}
+	if math.IsInf(bestR2, -1) {
+		return pickupFit{}, false
+	}
+
+	improvement := (bestR2 - baseline) / math.Max(1-baseline, 1e-9)
+	return pickupFit{Rho: bestRho, Confidence: clamp01(improvement)}, true
+}
+
+// usableHarmonics returns the 1-based harmonic numbers within 60 dB of the
+// strongest, and that strongest amplitude for normalisation. The floor drops
+// window leakage at harmonics the instrument does not actually produce.
+func usableHarmonics(amplitudes []float64) ([]int, float64) {
+	scale := 0.0
+	for _, amplitude := range amplitudes {
+		if amplitude > 0 && !math.IsNaN(amplitude) && !math.IsInf(amplitude, 0) {
+			scale = math.Max(scale, amplitude)
+		}
+	}
+	floor := scale * 1e-3
+	harmonics := make([]int, 0, len(amplitudes))
+	for index, amplitude := range amplitudes {
+		if amplitude > 0 && amplitude >= floor {
+			harmonics = append(harmonics, index+1)
+		}
+	}
+	return harmonics, scale
+}
+
+// combFitR2 is the coefficient of determination of the observed log envelope
+// against a power law plus the comb |sin(pi n rho)|. The total variance is
+// taken from the observed envelope, not from the comb-corrected values, so the
+// score is comparable between candidate rho values. rho <= 0 means no comb.
+func combFitR2(harmonics []int, amplitudes []float64, scale, rho float64) float64 {
+	comb := func(h int) float64 {
+		if rho <= 0 {
+			return 1
+		}
+		return math.Max(math.Abs(math.Sin(math.Pi*float64(h)*rho)), 1e-3)
+	}
+
+	n := float64(len(harmonics))
+	var sumX, sumY, sumXX, sumXY, sumObserved float64
+	for _, h := range harmonics {
+		x := math.Log(float64(h))
+		observed := math.Log(amplitudes[h-1] / scale)
+		sumX += x
+		sumY += observed - math.Log(comb(h))
+		sumXX += x * x
+		sumXY += x * (observed - math.Log(comb(h)))
+		sumObserved += observed
+	}
+	denominator := n*sumXX - sumX*sumX
+	if denominator == 0 {
+		return 0
+	}
+	slope := (n*sumXY - sumX*sumY) / denominator
+	intercept := (sumY - slope*sumX) / n
+	meanObserved := sumObserved / n
+
+	residual, total := 0.0, 0.0
+	for _, h := range harmonics {
+		x := math.Log(float64(h))
+		observed := math.Log(amplitudes[h-1] / scale)
+		predicted := intercept + slope*x + math.Log(comb(h))
+		residual += (observed - predicted) * (observed - predicted)
+		total += (observed - meanObserved) * (observed - meanObserved)
+	}
+	if total == 0 {
+		return 0
+	}
+	return 1 - residual/total
+}
+
+// EstimatePickup measures the pickup distance ratio and names the switch
+// position it implies.
+func EstimatePickup(s Signal, track F0Track) Pickup {
+	return pickupFromEnvelope(measureHarmonics(s, track))
+}
+
+// gainFromEnvelope describes the harmonic structure: how rich it is, how fast
+// it decays, and how symmetric it is.
+func gainFromEnvelope(envelope harmonicEnvelope) Gain {
+	if len(envelope.Amplitudes) < 4 {
+		return Gain{}
+	}
+	amplitudes := envelope.Amplitudes
+	fundamental := amplitudes[0]
+	if fundamental <= 0 {
+		return Gain{}
+	}
+
+	upper := 0.0
+	for h := 1; h < len(amplitudes); h++ {
+		upper += amplitudes[h]
+	}
+
+	var gain Gain
+	gain.HarmonicRichnessDB = Measured(20*math.Log10(upper/fundamental+1e-12), 1)
+	gain.HarmonicSlopeDBOct = Measured(harmonicSlopeDBPerOctave(amplitudes), 1)
+
+	even := amplitudes[1] + indexOrZero(amplitudes, 3)
+	odd := indexOrZero(amplitudes, 2) + indexOrZero(amplitudes, 4)
+	if even > 0 && odd > 0 {
+		gain.OddEvenDB = Measured(20*math.Log10(odd/even), 1)
+	}
+	return gain
+}
+
+// harmonicSlopeDBPerOctave fits 20 log10 A_n against log2 n.
+func harmonicSlopeDBPerOctave(amplitudes []float64) float64 {
+	var count, sumX, sumY, sumXX, sumXY float64
+	for h, amplitude := range amplitudes {
+		if amplitude <= 0 {
+			continue
+		}
+		x := math.Log2(float64(h + 1))
+		y := 20 * math.Log10(amplitude)
+		count++
+		sumX += x
+		sumY += y
+		sumXX += x * x
+		sumXY += x * y
+	}
+	denominator := count*sumXX - sumX*sumX
+	if count < 2 || denominator == 0 {
+		return 0
+	}
+	return (count*sumXY - sumX*sumY) / denominator
+}
+
+// indexOrZero reads a harmonic amplitude, treating a missing one as zero.
+func indexOrZero(values []float64, index int) float64 {
+	if index < 0 || index >= len(values) {
+		return 0
+	}
+	return values[index]
+}
+
+// clamp01 limits a value to [0, 1].
+func clamp01(v float64) float64 {
+	if math.IsNaN(v) {
+		return 0
+	}
+	return math.Min(1, math.Max(0, v))
+}
