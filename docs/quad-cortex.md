@@ -27,6 +27,43 @@ card, or place a preset in a slot with Cortex Control and let `qcctl` recall it.
 There is no private key involved: the archive uses the device's public
 `KEY_MATERIAL` + serial (AES-128-CTR).
 
+## Getting presets onto the unit
+
+The unit has no USB file import: presets are tied to your Neural DSP account
+and arrive through **Cortex Cloud** over Wi-Fi. Every route onto the hardware
+is therefore the same:
+
+1. Add the preset to your Cortex Cloud account in a browser or the mobile app,
+   signed in with the same Neural DSP account the unit uses.
+2. Connect the Quad Cortex to Wi-Fi.
+3. Tap the active preset name to open the **Directory**, then
+   **Presets → Downloads**.
+4. Tap the downloaded preset to try it, then **Save** it into a setlist of
+   your own (for example `My Presets`).
+
+If a downloaded preset makes no sound, check its output block: many creators
+route their presets to outputs 3/4 instead of 1/2.
+
+### Where free, hand-built presets are
+
+- **Cortex Cloud** ([quadcortex.co](https://www.quadcortex.co)) — filter for
+  *Presets* rather than Neural Captures; a download queued there is the one
+  that lands on the unit.
+- **Tons of Tones** — a dedicated Quad Cortex section of free, guitarist-built
+  presets.
+- **Presets for Modeler** — a free-presets page whose links point at the
+  creators' Cortex Cloud profiles (for example `Pelle78`).
+- **Liveplayrock** — free rock and lead presets, published under the Cortex
+  Cloud user `LiveplayrockQC`.
+- **Neural DSP forum** — the Quad Cortex section, where users post free,
+  manually dialed presets with audio demos and Cortex Cloud links.
+- **YouTube** — creators put Cortex Cloud links in their video descriptions;
+  search `Quad Cortex free preset` to hear a tone before claiming it.
+
+Our own `qc_design` output is for building and keeping a tone in this tool:
+dial it in from the setup card, or rebuild it in Cortex Control and let it
+sync the same way.
+
 ## Live USB (`qc_usb` → `qcctl`)
 
 `qc_usb` shells out to the user's `qcctl` CLI (from

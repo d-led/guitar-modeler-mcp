@@ -445,15 +445,16 @@ Flags:
 ## `guitar-modeler-mcp map`
 
 ```text
-Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared "inspired by" hardware.
+Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared "inspired by" hardware. A .rig is written in the layout of the Mooer model named by --model; a .mo is read through the model its bytes identify.
 
 Usage:
   guitar-modeler-mcp map <file> [flags]
 
 Flags:
-      --from string   source device (gigboard or mooer; inferred from the file extension when omitted)
-  -h, --help          help for map
-      --out string    output directory (default ".")
-      --to string     target device (gigboard or mooer; the opposite of the source when omitted)
+      --from string    source device (gigboard or mooer; inferred from the file extension when omitted)
+  -h, --help           help for map
+      --model string   Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro) (default "ge150pro")
+      --out string     output directory (default ".")
+      --to string      target device (gigboard or mooer; the opposite of the source when omitted)
 ```
 
