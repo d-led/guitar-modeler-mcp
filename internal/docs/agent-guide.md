@@ -1016,6 +1016,42 @@ The setup card is the deliverable for models without file exchange (the
 non-pro GE150): it lists every module's effect, on/off state, the real hardware
 it emulates, and the raw parameter values, so the player can dial it in by hand.
 
+## Audio analysis (tone profiles)
+
+`analyze_audio` (and the CLI `analyze <file.wav>`) turns a monophonic guitar
+or bass recording into a device-independent **tone profile** in canonical
+units. The profile is the input side of a recipe: it describes the source and
+the tone, not a device, so the same profile can be realised with any device's
+design tool.
+
+- **Source.** Median/min/max f0, tuning offset in cents, a guitar/bass class
+  with a confidence, and the pickup **distance ratio** rho = d/L. A pickup's
+  comb nulls fall at harmonic multiples of 1/rho, so rho is pitch-invariant;
+  it maps to bridge/middle/neck. When `uncertain` names `pickup.position` or
+  `instrument.class`, the profile is asking the player rather than guessing.
+- **Gain.** Harmonic richness, dB/oct slope and odd/even balance of the
+  harmonic envelope, plus spectral flatness. Odd/even is a symmetry measure,
+  not a gain measure: symmetric clipping is odd-only, asymmetry adds evens.
+- **Tone.** Eight octave bands, the strongest peak with its Q, cabinet -6 dB
+  cut-offs, and the direct-to-reverb ratio.
+- **Dynamics and time.** 10-90% attack, the 50 ms-to-500 ms sustain ratio,
+  loudness range, repeating-echo spacing with its feedback, reverb T30,
+  tremolo rate/depth, and mains hum.
+- Every entry is a `{value, confidence}` measurement in Hz/dB/ms/seconds;
+  unmeasured entries are omitted. Pass `input` (di/amp/mic) and `pickup` so
+  the capture context travels with the profile: the same amp sounds different
+  through a DI, a close mic and a room mic, and a profile is only comparable
+  with another recorded the same way.
+- The profile is monophonic. Chords, doubled guitars and full mixes produce
+  meaningless pitch and comb measurements; ask for an isolated single-note
+  sample instead of analysing a mix.
+- Design from a profile by mapping its tags to the catalog: a low rho with a
+  bright peak and high harmonic richness reads as a bridge pickup into a
+  driven amp; scooped mid bands with high spectral flatness read as high
+  gain. Use `search_catalog` and `catalog_list_module_params`, then the
+  device's own design tool. The profile never contains device knob values —
+  convert its units to the target's scale in the design call.
+
 ## Disclaimer
 
 All trademarks, logos and brand names are the property of their respective
