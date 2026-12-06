@@ -285,7 +285,7 @@ func (r *Registrar) createSetlist(args map[string]any) (string, error) {
 }
 
 func readRigFile(path string) (*rig.RigFile, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- the caller names the rig to read
 	if err != nil {
 		return nil, err
 	}

@@ -183,7 +183,7 @@ func updateReadme(path, block string) error {
 	if err != nil {
 		return fmt.Errorf("update %s: %w", path, err)
 	}
-	if err := os.WriteFile(path, []byte(updated), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(updated), 0o600); err != nil { // #nosec G703 -- the taint is the README path this generator was given, the same one it read
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil

@@ -133,7 +133,7 @@ func (r *Registrar) qcDecodePreset(args map[string]any) (string, error) {
 	if path == "" {
 		return "", fmt.Errorf("a preset file path is required")
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- the caller names the preset to read
 	if err != nil {
 		return "", fmt.Errorf("read preset: %w", err)
 	}
@@ -206,7 +206,7 @@ func (r *Registrar) qcRenderSetupCard(args map[string]any) (string, error) {
 	if path == "" {
 		return "", fmt.Errorf("a preset file path is required")
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- the caller names the preset to read
 	if err != nil {
 		return "", fmt.Errorf("read preset: %w", err)
 	}

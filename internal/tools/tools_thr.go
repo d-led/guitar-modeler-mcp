@@ -158,7 +158,7 @@ func (r *Registrar) thrReadPreset(args map[string]any) (string, error) {
 	if path == "" {
 		return "", fmt.Errorf("preset_file is required")
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- the caller names the preset to read
 	if err != nil {
 		return "", err
 	}

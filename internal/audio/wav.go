@@ -77,11 +77,11 @@ func decodeSample(b []byte, info wav.StreamInfo) float64 {
 	case 1:
 		return (float64(b[0]) - 128) / 128
 	case 2:
-		return float64(int16(binary.LittleEndian.Uint16(b))) / 32768
+		return float64(int16(binary.LittleEndian.Uint16(b))) / 32768 // #nosec G115 -- a PCM sample is two's complement, so the wrap is the decode
 	case 3:
 		return float64(int24(b)) / 8388608
 	case 4:
-		return float64(int32(binary.LittleEndian.Uint32(b))) / 2147483648
+		return float64(int32(binary.LittleEndian.Uint32(b))) / 2147483648 // #nosec G115 -- a PCM sample is two's complement, so the wrap is the decode
 	}
 	return math.NaN()
 }
