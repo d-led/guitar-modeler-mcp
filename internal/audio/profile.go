@@ -120,10 +120,14 @@ type Dynamics struct {
 	SustainRatio    Measurement `json:"sustain_ratio"`
 }
 
-// Stereo is how the two channels relate. A mono source leaves both empty.
+// Stereo is how the two channels relate. A mono source leaves every field
+// empty.
 type Stereo struct {
-	Correlation Measurement `json:"correlation"` // 1 mono, 0 uncorrelated, -1 out of phase
-	WidthDB     Measurement `json:"width_db"`    // side-to-mid power ratio in dB
+	Correlation Measurement `json:"correlation"`   // 1 mono, 0 uncorrelated, -1 out of phase
+	WidthDB     Measurement `json:"width_db"`      // broadband side-to-mid power ratio
+	LowWidthDB  Measurement `json:"low_width_db"`  // below 250 Hz
+	MidWidthDB  Measurement `json:"mid_width_db"`  // 250 Hz to 2 kHz
+	HighWidthDB Measurement `json:"high_width_db"` // above 2 kHz
 }
 
 // FX is the time-based and modulation content of the sample.
@@ -208,6 +212,9 @@ var features = []feature{
 
 	{"stereo.correlation", func(p Profile) Measurement { return p.Stereo.Correlation }},
 	{"stereo.width_db", func(p Profile) Measurement { return p.Stereo.WidthDB }},
+	{"stereo.low_width_db", func(p Profile) Measurement { return p.Stereo.LowWidthDB }},
+	{"stereo.mid_width_db", func(p Profile) Measurement { return p.Stereo.MidWidthDB }},
+	{"stereo.high_width_db", func(p Profile) Measurement { return p.Stereo.HighWidthDB }},
 
 	{"fx.delay_ms", func(p Profile) Measurement { return p.FX.DelayMS }},
 	{"fx.feedback_db", func(p Profile) Measurement { return p.FX.FeedbackDB }},

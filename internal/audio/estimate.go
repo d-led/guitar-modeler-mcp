@@ -46,10 +46,20 @@ func EstimateWork(s Signal, provenance Provenance, cfg Config) Work {
 	operations := float64(work.PitchFrames) * float64(maxInt(window, 0)) * float64(maxInt(maxTau, 0))
 	operations += float64(work.PitchFrames) * float64(frameLen) * 12             // per-frame validation FFT
 	operations += float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12 // FFT and accumulate
-	operations += float64(len(s.Samples)) * 8                                    // envelope, hum, delay, loudness
+	operations += stereoOperations(work, s, cfg)
+	operations += float64(len(s.Samples)) * 8 // envelope, hum, delay, loudness
 
 	work.EstimatedSeconds = operations*estimateNanosPerOperation/1e9 + 0.02
 	return work
+}
+
+// stereoOperations is the cost of the mid and side spectra, paid only when the
+// signal carries two channels.
+func stereoOperations(work Work, s Signal, cfg Config) float64 {
+	if len(s.Left) == 0 || len(s.Left) != len(s.Right) {
+		return 0
+	}
+	return 2 * float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12
 }
 
 // EstimateError reports a sample whose estimated runtime exceeds the caller's

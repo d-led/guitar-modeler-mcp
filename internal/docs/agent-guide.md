@@ -1057,9 +1057,12 @@ design tool.
 - **Dynamics and time.** 10-90% attack, the 50 ms-to-500 ms sustain ratio,
   loudness range, repeating-echo spacing with its feedback, reverb T30,
   tremolo rate/depth, and mains hum.
-- **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase)
-  and the side-to-mid width in dB, when the file has two channels. A mono
-  source leaves both unmeasured.
+- **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase),
+  broadband side-to-mid width in dB, and the width of three bands (below
+  250 Hz, 250 Hz to 2 kHz, above 2 kHz), when the file has two channels. A
+  mono source leaves all of them unmeasured. Use the band split to tell a
+  centred bass or kick from wide guitars: a mix can be mono below 250 Hz
+  and wide above it.
 - Every entry is a `{value, confidence}` measurement in Hz/dB/ms/seconds;
   unmeasured entries are omitted. Pass `input` (di/amp/mic) and `pickup` so
   the capture context travels with the profile: the same amp sounds different
