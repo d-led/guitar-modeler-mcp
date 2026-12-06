@@ -66,21 +66,31 @@ func Convert(source, target, input, outDir, model, serial string) (Result, error
 }
 
 // SourceDevice names the device a preset file belongs to, from its extension.
+// An extension that names no device is read as a Gigboard rig, the format the
+// tool designs.
 func SourceDevice(path string) string {
+	if device, ok := DeclaredSource(path); ok {
+		return device
+	}
+	return DeviceGigboard
+}
+
+// DeclaredSource names the device a preset file's extension declares, and
+// whether the extension declares one at all.
+func DeclaredSource(path string) (string, bool) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".mo":
-		return DeviceMooer
+		return DeviceMooer, true
 	case ".prst":
-		return DeviceGP200
+		return DeviceGP200, true
 	case ".thrl6p":
-		return DeviceTHR
+		return DeviceTHR, true
 	case ".tsl":
-		return DeviceWaza
+		return DeviceWaza, true
 	case ".pb":
-		return DeviceQC
-	default:
-		return DeviceGigboard
+		return DeviceQC, true
 	}
+	return "", false
 }
 
 // DefaultTarget is the device a preset goes to when the caller names none: the

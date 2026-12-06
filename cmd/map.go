@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -45,6 +47,9 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 	src := from
 	if src == "" {
 		src = inferDevice(path)
+	} else if declared, known := convert.DeclaredSource(path); known && !strings.EqualFold(declared, from) {
+		return "", "", fmt.Errorf("the file is a %s preset (%s), not %s: drop --from or correct it",
+			declared, strings.ToLower(filepath.Ext(path)), from)
 	}
 	dst := to
 	if dst == "" {

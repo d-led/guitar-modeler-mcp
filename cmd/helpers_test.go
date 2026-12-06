@@ -1,9 +1,11 @@
 package cmd
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/devices"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
 func TestInferDevice(t *testing.T) {
@@ -108,6 +110,32 @@ func TestSupportedDevices(t *testing.T) {
 		}
 		if tc.desc != "" && g.Description != tc.desc {
 			t.Errorf("%s Description = %q, want %q", tc.name, g.Description, tc.desc)
+		}
+	}
+}
+
+func TestMapRefusesASourceThatContradictsTheFile(t *testing.T) {
+	// given a .mo, which is a Mooer preset, and --from gigboard
+	src, dst, err := resolveMapDevices("tone.mo", convert.DeviceGigboard, convert.DeviceTHR)
+
+	// then the contradiction is named instead of surfacing as a parse error
+	if err == nil {
+		t.Fatalf("resolveMapDevices accepted %q -> %q for a Mooer preset", src, dst)
+	}
+	if !strings.Contains(err.Error(), "mooer preset") || !strings.Contains(err.Error(), ".mo") {
+		t.Fatalf("error %q does not name the file's own device", err)
+	}
+}
+
+func TestMapAcceptsASourceTheFileAgreesWith(t *testing.T) {
+	// given a .prst and matching --from, and an extension that names no device
+	cases := []struct{ path, from string }{
+		{"tone.prst", convert.DeviceGP200},
+		{"tone.txt", convert.DeviceTHR},
+	}
+	for _, tc := range cases {
+		if _, _, err := resolveMapDevices(tc.path, tc.from, convert.DeviceGigboard); err != nil {
+			t.Fatalf("resolveMapDevices(%q, %q): %v", tc.path, tc.from, err)
 		}
 	}
 }

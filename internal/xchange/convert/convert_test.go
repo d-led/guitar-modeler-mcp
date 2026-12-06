@@ -454,3 +454,50 @@ func TestAnUnknownSourceIsRefused(t *testing.T) {
 		t.Fatal("expected an unknown source to be refused")
 	}
 }
+
+func TestAPresetFileDeclaresItsDevice(t *testing.T) {
+	// given one file per supported source
+	cases := map[string]string{
+		"tone.rig":    DeviceGigboard,
+		"tone.mo":     DeviceMooer,
+		"tone.prst":   DeviceGP200,
+		"tone.thrl6p": DeviceTHR,
+		"tone.tsl":    DeviceWaza,
+		"tone.pb":     DeviceQC,
+	}
+
+	// then each extension declares its own device, case-insensitively
+	for path, want := range cases {
+		if got := SourceDevice(path); got != want {
+			t.Errorf("SourceDevice(%q) = %q, want %q", path, got, want)
+		}
+		if got := SourceDevice(strings.ToUpper(path)); got != want {
+			t.Errorf("SourceDevice(%q) = %q, want %q", strings.ToUpper(path), got, want)
+		}
+	}
+}
+
+func TestAnUndeclaredExtensionIsReadAsARigAndSaysSo(t *testing.T) {
+	// given a file whose extension names no device
+	// then it is read as the format this tool designs...
+	if got := SourceDevice("score.txt"); got != DeviceGigboard {
+		t.Fatalf("SourceDevice(score.txt) = %q, want %q", got, DeviceGigboard)
+	}
+	// ...and no device is claimed for it
+	if device, known := DeclaredSource("score.txt"); known {
+		t.Fatalf("DeclaredSource(score.txt) = %q, want no declaration", device)
+	}
+}
+
+func TestAnUnnamedTargetIsTheOtherDevice(t *testing.T) {
+	// given no target
+	// then a rig goes to a Mooer preset and anything else back to a rig
+	if got := DefaultTarget(DeviceGigboard); got != DeviceMooer {
+		t.Fatalf("DefaultTarget(gigboard) = %q, want %q", got, DeviceMooer)
+	}
+	for _, source := range []string{DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceQC} {
+		if got := DefaultTarget(source); got != DeviceGigboard {
+			t.Errorf("DefaultTarget(%s) = %q, want %q", source, got, DeviceGigboard)
+		}
+	}
+}
