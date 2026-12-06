@@ -17,9 +17,10 @@ var DefaultConfig = Config{Pitch: DefaultPitchConfig, SpectrumFrame: DefaultSpec
 
 // Analyze turns a monophonic guitar or bass sample into a Profile. Capture
 // metadata is the caller's to fill: the input type and the pickup switch are
-// facts about the recording, not measurements of it. Cancellation is checked
-// between the expensive stages.
-func Analyze(ctx context.Context, s Signal, cfg Config) (Profile, error) {
+// facts about the recording, not measurements of it. A mix skips the pitch and
+// pickup stages, which cannot be measured across several instruments.
+// Cancellation is checked between the expensive stages.
+func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (Profile, error) {
 	if err := ctx.Err(); err != nil {
 		return Profile{}, err
 	}
@@ -31,17 +32,22 @@ func Analyze(ctx context.Context, s Signal, cfg Config) (Profile, error) {
 	}
 	cfg = cfg.withDefaults()
 
-	track, err := TrackF0(ctx, s, cfg.Pitch)
-	if err != nil {
-		return Profile{}, err
-	}
 	spectrum, err := SpectrumOf(ctx, s, cfg.SpectrumFrame)
 	if err != nil {
 		return Profile{}, err
 	}
-	envelope, err := measureHarmonics(ctx, s, track)
-	if err != nil {
-		return Profile{}, err
+
+	var track F0Track
+	var envelope harmonicEnvelope
+	if provenance.Input.Monophonic() {
+		track, err = TrackF0(ctx, s, cfg.Pitch)
+		if err != nil {
+			return Profile{}, err
+		}
+		envelope, err = measureHarmonics(ctx, s, track)
+		if err != nil {
+			return Profile{}, err
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return Profile{}, err
@@ -88,12 +94,12 @@ func AnalyzeFile(ctx context.Context, path string, provenance Provenance, maxEst
 	}
 
 	if maxEstimatedSeconds > 0 {
-		if work := EstimateWork(signal, DefaultConfig); work.EstimatedSeconds > maxEstimatedSeconds {
+		if work := EstimateWork(signal, provenance, DefaultConfig); work.EstimatedSeconds > maxEstimatedSeconds {
 			return Profile{}, &EstimateError{Work: work, Budget: maxEstimatedSeconds}
 		}
 	}
 
-	profile, err := Analyze(ctx, signal, DefaultConfig)
+	profile, err := Analyze(ctx, signal, provenance, DefaultConfig)
 	if err != nil {
 		return Profile{}, err
 	}

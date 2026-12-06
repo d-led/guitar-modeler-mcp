@@ -28,12 +28,13 @@ func Measured(value, confidence float64) Measurement {
 func (m Measurement) Valid() bool { return m.Confidence > 0 }
 
 // Provenance records how the sample was captured. It is not estimated: two
-// profiles are only comparable when the input (DI, close mic, room mic) and
-// the pickup switch match, because the same amp sounds different through each.
+// profiles are only comparable when the input (DI, close mic, room mic or
+// band mix) and the pickup switch match, because the same amp sounds
+// different through each.
 type Provenance struct {
-	Input          string `json:"input"`           // "di", "amp" or "mic"
-	PickupPosition string `json:"pickup_position"` // what the player used
-	Note           string `json:"note,omitempty"`
+	Input          InputKind `json:"input"`           // di, amp, mic or mix
+	PickupPosition string    `json:"pickup_position"` // what the player used
+	Note           string    `json:"note,omitempty"`
 }
 
 // Instrument is the source identity estimated from the sample.

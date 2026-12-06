@@ -7,8 +7,8 @@ import (
 )
 
 func TestEstimateWorkGrowsWithDuration(t *testing.T) {
-	short := EstimateWork(signalAt(testRate, sine(220, 0.5, testRate)), DefaultConfig)
-	long := EstimateWork(signalAt(testRate, sine(220, 4, testRate)), DefaultConfig)
+	short := EstimateWork(signalAt(testRate, sine(220, 0.5, testRate)), Provenance{}, DefaultConfig)
+	long := EstimateWork(signalAt(testRate, sine(220, 4, testRate)), Provenance{}, DefaultConfig)
 
 	if short.EstimatedSeconds <= 0 {
 		t.Fatalf("short estimate = %.3f s, want positive", short.EstimatedSeconds)
@@ -25,7 +25,7 @@ func TestEstimateWorkGrowsWithDuration(t *testing.T) {
 }
 
 func TestEstimateWorkIsZeroWithoutASignal(t *testing.T) {
-	work := EstimateWork(Signal{}, DefaultConfig)
+	work := EstimateWork(Signal{}, Provenance{}, DefaultConfig)
 	if work.EstimatedSeconds != 0 {
 		t.Fatalf("estimate = %.3f s, want zero without samples", work.EstimatedSeconds)
 	}
@@ -55,7 +55,7 @@ func TestAnalyzeHonoursCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := Analyze(ctx, signalAt(testRate, sine(220, 1, testRate)), DefaultConfig)
+	_, err := Analyze(ctx, signalAt(testRate, sine(220, 1, testRate)), Provenance{}, DefaultConfig)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("error = %v, want context.Canceled", err)
 	}

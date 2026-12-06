@@ -1018,11 +1018,24 @@ it emulates, and the raw parameter values, so the player can dial it in by hand.
 
 ## Audio analysis (tone profiles)
 
-`analyze_audio` (and the CLI `analyze <file.wav>`) turns a monophonic guitar
-or bass recording into a device-independent **tone profile** in canonical
-units. The profile is the input side of a recipe: it describes the source and
-the tone, not a device, so the same profile can be realised with any device's
+`analyze_audio` (and the CLI `analyze <file.wav>`) turns a short guitar or
+bass recording into a device-independent **tone profile** in canonical units.
+The profile is the input side of a recipe: it describes the source and the
+tone, not a device, so the same profile can be realised with any device's
 design tool.
+
+**Which audio fits.** The analysis assumes one instrument:
+
+- Best: 5-30 s of a single guitar or bass, single notes or a monophonic
+  phrase, DI or close-mic, no backing track, a little silence between notes.
+- A band mix is accepted with `input: "mix"`. Pitch, pickup position and
+  instrument class are then skipped, and the profile carries only tone,
+  dynamics and effects. Do not infer a pickup or a register from a mix.
+- Chords and doubled guitars in a non-mix sample make the pitch and pickup
+  unreliable; ask for a single-note take instead of trusting those fields.
+- The analysis never runs long by surprise: it estimates the runtime first,
+  refuses a sample above `max_seconds` (default 90), reports the estimate
+  with `estimate_only`, and stops on cancellation.
 
 - **Source.** Median/min/max f0, tuning offset in cents, a guitar/bass class
   with a confidence, and the pickup **distance ratio** rho = d/L. A pickup's

@@ -11,7 +11,7 @@ func TestAnalyzeABassSample(t *testing.T) {
 		return math.Abs(math.Sin(math.Pi*float64(h)*0.11)) / float64(h)
 	}))
 
-	profile, err := Analyze(context.Background(), signal, DefaultConfig)
+	profile, err := Analyze(context.Background(), signal, Provenance{}, DefaultConfig)
 	if err != nil {
 		t.Fatalf("analyze: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestAnalyzeAGuitarSample(t *testing.T) {
 		return math.Abs(math.Sin(math.Pi*float64(h)*0.239)) / float64(h)
 	}))
 
-	profile, err := Analyze(context.Background(), signal, DefaultConfig)
+	profile, err := Analyze(context.Background(), signal, Provenance{}, DefaultConfig)
 	if err != nil {
 		t.Fatalf("analyze: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestAnalyzeAGuitarSample(t *testing.T) {
 
 func TestAnalyzeAsksForUnmeasuredContext(t *testing.T) {
 	signal := signalAt(44100, sine(440, 1, 44100))
-	profile, err := Analyze(context.Background(), signal, DefaultConfig)
+	profile, err := Analyze(context.Background(), signal, Provenance{}, DefaultConfig)
 	if err != nil {
 		t.Fatalf("analyze: %v", err)
 	}
@@ -72,10 +72,10 @@ func TestAnalyzeAsksForUnmeasuredContext(t *testing.T) {
 }
 
 func TestAnalyzeRejectsAnInvalidSignal(t *testing.T) {
-	if _, err := Analyze(context.Background(), Signal{}, DefaultConfig); err == nil {
+	if _, err := Analyze(context.Background(), Signal{}, Provenance{}, DefaultConfig); err == nil {
 		t.Fatal("a signal without samples or a rate must fail")
 	}
-	if _, err := Analyze(context.Background(), Signal{SampleRate: 44100}, DefaultConfig); err == nil {
+	if _, err := Analyze(context.Background(), Signal{SampleRate: 44100}, Provenance{}, DefaultConfig); err == nil {
 		t.Fatal("an empty signal must fail")
 	}
 }

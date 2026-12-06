@@ -24,8 +24,8 @@ type Work struct {
 
 // EstimateWork predicts how long Analyze will take. It exists so a caller can
 // decide before committing: the dominant cost is the quadratic YIN difference
-// function, while the remaining passes are linear.
-func EstimateWork(s Signal, cfg Config) Work {
+// function, while the remaining passes are linear. A mix skips the YIN pass.
+func EstimateWork(s Signal, provenance Provenance, cfg Config) Work {
 	cfg = cfg.withDefaults()
 	work := Work{DurationSeconds: s.Duration().Seconds()}
 	if s.SampleRate <= 0 || len(s.Samples) == 0 {
@@ -34,7 +34,7 @@ func EstimateWork(s Signal, cfg Config) Work {
 
 	frameLen := int(cfg.Pitch.FrameSeconds * float64(s.SampleRate))
 	hop := int(cfg.Pitch.HopSeconds * float64(s.SampleRate))
-	if frameLen > 1 && hop > 0 && len(s.Samples) >= frameLen {
+	if provenance.Input.Monophonic() && frameLen > 1 && hop > 0 && len(s.Samples) >= frameLen {
 		work.PitchFrames = (len(s.Samples)-frameLen)/hop + 1
 	}
 	if cfg.SpectrumFrame > 1 && len(s.Samples) >= cfg.SpectrumFrame {
