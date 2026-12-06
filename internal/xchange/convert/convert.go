@@ -1,0 +1,118 @@
+// Package convert runs the neutral-preset pipeline end to end for a device
+// pair that has a decoder and an encoder, so the CLI and the MCP tool share one
+// code path: decode the source, plan it onto the target, encode and write.
+package convert
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
+	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
+	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
+)
+
+// Result is one finished conversion: where the file went, the plan, and what
+// the target could not take.
+type Result struct {
+	Path     string
+	Source   string
+	Target   string
+	Plan     plan.Report
+	Lost     []string
+	Verbatim []string
+}
+
+// GigboardToGP200 reads a .rig, plans it for the Valeton GP-200 and writes the
+// target .prst, returning the plan and what did not travel.
+func GigboardToGP200(input, outDir string) (Result, error) {
+	file, err := readRigFile(input)
+	if err != nil {
+		return Result{}, err
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		return Result{}, fmt.Errorf("describe %s: %w", input, err)
+	}
+	neutral, err := gigboard.Decode(summary)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, "gp200")
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := xgp200.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	preset, rejected, err := gp.BuildPreset(encoded.Spec)
+	if err != nil {
+		return Result{}, err
+	}
+	data, err := preset.Marshal()
+	if err != nil {
+		return Result{}, err
+	}
+	path := filepath.Join(outDir, baseName(preset.PatchName)+gp.Default().FileExt)
+	if err := fileutil.WriteFile(path, data); err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path:     path,
+		Source:   neutral.Source,
+		Target:   xgp200.Device,
+		Plan:     report,
+		Lost:     append(encoded.Lost, rejected...),
+		Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// ReportText renders the conversion for a user: what mapped to what, and what
+// did not travel.
+func (r Result) ReportText() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Mapped %s -> %s: %s\n", r.Source, r.Target, r.Path)
+	for _, entry := range r.Plan.Entries {
+		if entry.Matched {
+			fmt.Fprintf(&b, "- %s (%s) -> %s\n", entry.Block, entry.Role, entry.Target)
+		} else {
+			fmt.Fprintf(&b, "- %s (%s): not mapped (%s)\n", entry.Block, entry.Role, entry.Reason)
+		}
+		for _, knob := range entry.Dropped {
+			fmt.Fprintf(&b, "  knob not carried: %s\n", knob)
+		}
+	}
+	for _, lost := range r.Lost {
+		fmt.Fprintf(&b, "not placed: %s\n", lost)
+	}
+	for _, verbatim := range r.Verbatim {
+		fmt.Fprintf(&b, "copied at its value: %s\n", verbatim)
+	}
+	return b.String()
+}
+
+func readRigFile(path string) (*rig.RigFile, error) {
+	data, err := os.ReadFile(path) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return nil, err
+	}
+	var file rig.RigFile
+	if err := json.Unmarshal(data, &file); err != nil {
+		return nil, fmt.Errorf("parse rig file: %w", err)
+	}
+	return &file, nil
+}
+
+func baseName(name string) string {
+	if base := fileutil.SanitizeName(name); base != "" {
+		return base
+	}
+	return "preset"
+}

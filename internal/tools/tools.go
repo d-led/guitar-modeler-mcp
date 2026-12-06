@@ -31,6 +31,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/voicing"
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
 // Registrar binds the catalog, rig builder and designer to the MCP server.
@@ -441,11 +442,12 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between the Gigboard and a Mooer device. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; a .mo maps back to a Gigboard .rig through the model its bytes identify. The mapping is structural — which modules are present — and parameter values are the target's neutral defaults. For any other device pair use map_ingredients to port the blocks.",
+		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst and a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). A .mo maps back to a Gigboard .rig through the model its bytes identify. The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
 		InputSchema: objectSchema(map[string]any{
-			"input_file":   stringSchema("Path to the source preset (.rig or .mo)."),
-			"output_dir":   stringSchema("Directory to write the target into (default: the source file's directory)."),
-			"target_model": stringSchema("Mooer model to write when the source is a .rig: ge150pro (default), ge200, ge150 or ge100pro."),
+			"input_file":    stringSchema("Path to the source preset (.rig or .mo)."),
+			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),
+			"target_device": stringSchema("Device to write a .rig into: mooer (default) or gp200. Ignored for a .mo source, which always maps back to a Gigboard .rig."),
+			"target_model":  stringSchema("Mooer model to write when the target is mooer: ge150pro (default), ge200, ge150 or ge100pro."),
 		}),
 		Handler: func(_ context.Context, args map[string]any) (string, error) {
 			return r.mapPreset(args)
@@ -2667,10 +2669,25 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 	if outDir == "" {
 		outDir = filepath.Dir(input)
 	}
+	target := strings.ToLower(strings.TrimSpace(argString(args, "target_device")))
 	if strings.EqualFold(filepath.Ext(input), ".mo") {
+		if target != "" {
+			return "", fmt.Errorf("a .mo is always mapped back to a Gigboard .rig; target_device applies to a .rig source")
+		}
 		return r.mooerToGigboardRig(input, outDir)
 	}
-	return r.gigboardToMooerPreset(input, outDir, argString(args, "target_model"))
+	switch target {
+	case "", "mooer":
+		return r.gigboardToMooerPreset(input, outDir, argString(args, "target_model"))
+	case "gp200":
+		result, err := convert.GigboardToGP200(input, outDir)
+		if err != nil {
+			return "", err
+		}
+		return result.ReportText(), nil
+	default:
+		return "", fmt.Errorf("unknown target_device %q (want mooer or gp200)", target)
+	}
 }
 
 // mooerToGigboardRig maps a .mo back to a Gigboard rig through the model its

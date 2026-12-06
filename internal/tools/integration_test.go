@@ -358,6 +358,66 @@ func TestIntegrationMapPresetReadsAMooerPresetWithItsOwnModel(t *testing.T) {
 // tool writes the preset and says where the values came from, and a knob the
 // chosen model has not got comes back as a message naming it instead of a value
 // written into the next knob along.
+// TestIntegrationMapPresetToGP200WritesAReadablePreset guards the neutral
+// pipeline on the tool surface: a Gigboard rig becomes a GP-200 .prst, and the
+// report says what mapped and what did not.
+func TestIntegrationMapPresetToGP200WritesAReadablePreset(t *testing.T) {
+	s := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name": "design_rig",
+		"arguments": map[string]any{
+			"name":       "To GP200",
+			"amp":        "Marshall JCM800",
+			"output_dir": dir,
+			"fx":         []any{map[string]any{"type": "Green JRC-OD", "enabled": true}},
+		},
+	}))
+	rigFile := singleGlob(t, filepath.Join(dir, "*.rig"))[0]
+
+	report := resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
+		"name": "map_preset",
+		"arguments": map[string]any{
+			"input_file":    rigFile,
+			"output_dir":    dir,
+			"target_device": "gp200",
+		},
+	}))
+	mustContain(t, report, "Mapped gigboard -> gp200", "-> UK 800", "-> Green OD")
+
+	preset := singleGlob(t, filepath.Join(dir, "*.prst"))[0]
+	decoded := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
+		"name":      "gp200_read_prst",
+		"arguments": map[string]any{"input_file": preset},
+	}))
+	mustContain(t, decoded, "UK 800")
+}
+
+// TestIntegrationMapPresetRefusesAnUnknownTarget keeps the target list closed.
+func TestIntegrationMapPresetRefusesAnUnknownTarget(t *testing.T) {
+	s := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name":      "design_rig",
+		"arguments": map[string]any{"name": "Target Check", "amp": "Marshall JCM800", "output_dir": dir},
+	}))
+	rigFile := singleGlob(t, filepath.Join(dir, "*.rig"))[0]
+
+	resp := rpc(t, s, 2, "tools/call", map[string]any{
+		"name": "map_preset",
+		"arguments": map[string]any{
+			"input_file": rigFile, "output_dir": dir, "target_device": "boss-katana",
+		},
+	})
+	result := resp["result"].(map[string]any)
+	if isErr, _ := result["isError"].(bool); !isErr {
+		t.Fatalf("expected isError for an unknown target, got: %v", resp)
+	}
+	mustContain(t, resultText(t, resp), "unknown target_device")
+}
+
 func TestIntegrationGE100ProDesignUsesTheDevicesKnobs(t *testing.T) {
 	s := newIntegrationServer(t)
 	dir := t.TempDir()

@@ -9,6 +9,7 @@ import (
 
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/presetmap"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
 func newMapCmd() *cobra.Command {
@@ -21,14 +22,14 @@ func newMapCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "map <file>",
 		Short: "Map a preset from one device to another",
-		Long:  "Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared \"inspired by\" hardware. A .rig is written in the layout of the Mooer model named by --model; a .mo is read through the model its bytes identify.",
+		Long:  "Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared \"inspired by\" hardware. A .rig is written in the layout of the Mooer model named by --model, or as a Valeton GP-200 .prst with --to gp200, which also reports what did not travel; a .mo is read through the model its bytes identify.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			return runMap(args[0], from, to, out, model)
 		},
 	}
 	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard or mooer; inferred from the file extension when omitted)")
-	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard or mooer; the opposite of the source when omitted)")
+	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer or gp200; the opposite of the source when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
 	cmd.Flags().StringVar(&model, "model", "ge150pro", "Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro)")
 	return cmd
@@ -71,6 +72,13 @@ func dispatchMap(a *app, path, out, src, dst, model string) error {
 		return mapGigboardToMooer(a, path, out, src, dst, model)
 	case src == presetmap.DeviceMooer && dst == presetmap.DeviceGigboard:
 		return mapMooerToGigboard(a, path, out, src, dst)
+	case src == presetmap.DeviceGigboard && dst == gp200Device:
+		result, err := convert.GigboardToGP200(path, out)
+		if err != nil {
+			return err
+		}
+		fmt.Print(result.ReportText())
+		return nil
 	default:
 		return fmt.Errorf("unsupported mapping %s -> %s", src, dst)
 	}
@@ -131,6 +139,9 @@ func inferDevice(path string) string {
 	}
 	return presetmap.DeviceGigboard
 }
+
+// gp200Device is the CLI name of the Valeton GP-200 target.
+const gp200Device = "gp200"
 
 func sanitizeName(name string) string {
 	if name == "" {
