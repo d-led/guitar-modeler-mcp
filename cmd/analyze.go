@@ -37,21 +37,21 @@ func newAnalyzeCmd() *cobra.Command {
 					return err
 				}
 				if describeOut {
-					return printJSON(audio.Describe(signal))
+					return printJSON(cmd.OutOrStdout(), audio.Describe(signal))
 				}
-				return printJSON(audio.EstimateWork(signal, provenance, audio.DefaultConfig))
+				return printJSON(cmd.OutOrStdout(), audio.EstimateWork(signal, provenance, audio.DefaultConfig))
 			}
 			profile, err := audio.AnalyzeFile(cmd.Context(), args[0], provenance, maxSeconds)
 			if err != nil {
 				return err
 			}
 			if recipeOut {
-				return printJSON(recipe.FromProfile(profile))
+				return printJSON(cmd.OutOrStdout(), recipe.FromProfile(profile))
 			}
 			if suggestOut {
-				return printJSON(voicing.Suggest(profile))
+				return printJSON(cmd.OutOrStdout(), voicing.Suggest(profile))
 			}
-			return printJSON(profile)
+			return printJSON(cmd.OutOrStdout(), profile)
 		},
 	}
 	cmd.Flags().StringVar(&input, "input", "", "capture kind: di, amp, mic, or mix (mix skips pitch and pickup)")

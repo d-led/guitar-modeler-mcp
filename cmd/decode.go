@@ -12,7 +12,7 @@ func newDecodeCmd() *cobra.Command {
 		Use:   "decode <file.rig>",
 		Short: "Decode a .rig file into its signal chain and parameter values",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			file, err := readRigFile(args[0])
 			if err != nil {
 				return err
@@ -22,13 +22,13 @@ func newDecodeCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return printJSON(content)
+				return printJSON(cmd.OutOrStdout(), content)
 			}
 			summary, err := rig.Describe(file)
 			if err != nil {
 				return err
 			}
-			return printJSON(summary)
+			return printJSON(cmd.OutOrStdout(), summary)
 		},
 	}
 	cmd.Flags().BoolVar(&raw, "raw", false, "print the full raw document instead of the summarized chain")

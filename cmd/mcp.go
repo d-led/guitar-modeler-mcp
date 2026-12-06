@@ -34,7 +34,7 @@ func newMcpInstallCmd() *cobra.Command {
   guitar-modeler-mcp mcp install --target workspace   # .vscode/mcp.json here
   guitar-modeler-mcp mcp install --target claude      # Claude Desktop
   guitar-modeler-mcp mcp install --print              # show config without writing`,
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			t, ok := install.ValidTarget(target)
 			if !ok {
 				return fmt.Errorf("invalid --target %q (use vscode, workspace or claude)", target)
@@ -54,21 +54,21 @@ func newMcpInstallCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				fmt.Print(string(out))
-				return nil
+				_, err = cmd.OutOrStdout().Write(out)
+				return err
 			}
 
 			path, changed, err := install.Install(t, server)
 			if err != nil {
 				return err
 			}
+			result := fmt.Sprintf("Installed in %s\n", path)
 			if !changed {
-				fmt.Printf("Already installed in %s\n", path)
-			} else {
-				fmt.Printf("Installed in %s\n", path)
+				result = fmt.Sprintf("Already installed in %s\n", path)
 			}
-			fmt.Println("Restart your client (or run 'MCP: List Servers' in VS Code) to start it.")
-			return nil
+			result += "Restart your client (or run 'MCP: List Servers' in VS Code) to start it.\n"
+			_, err = fmt.Fprint(cmd.OutOrStdout(), result)
+			return err
 		},
 	}
 	c.Flags().StringVar(&target, "target", "vscode", "where to install: vscode (user profile), workspace, or claude")
@@ -82,7 +82,7 @@ func newMcpUninstallCmd() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "uninstall",
 		Short: "Remove this server from an MCP client's config",
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			t, ok := install.ValidTarget(target)
 			if !ok {
 				return fmt.Errorf("invalid --target %q (use vscode, workspace or claude)", target)
@@ -91,12 +91,12 @@ func newMcpUninstallCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			result := fmt.Sprintf("Removed from %s\n", path)
 			if !changed {
-				fmt.Printf("Not installed in %s\n", path)
-			} else {
-				fmt.Printf("Removed from %s\n", path)
+				result = fmt.Sprintf("Not installed in %s\n", path)
 			}
-			return nil
+			_, err = fmt.Fprint(cmd.OutOrStdout(), result)
+			return err
 		},
 	}
 	c.Flags().StringVar(&target, "target", "vscode", "where to uninstall: vscode (user profile), workspace, or claude")

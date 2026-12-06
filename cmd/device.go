@@ -21,7 +21,7 @@ func newDeviceCmd() *cobra.Command {
 		Short: "List supported devices",
 		Args:  cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			return printJSON(supportedDevices())
+			return printJSON(cmd.OutOrStdout(), supportedDevices())
 		},
 	})
 	return cmd

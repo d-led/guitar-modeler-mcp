@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"io"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -28,8 +29,10 @@ func newServeCmd() *cobra.Command {
 
 // NewServer builds the MCP server with every tool registered, without running
 // it, so a documentation generator can list the same tools the server exposes.
+// The server answers on stdout with JSON-RPC, so the tools it registers get a
+// writer that goes nowhere rather than the process's stdout.
 func NewServer() (*mcp.Server, error) {
-	a, err := newApp()
+	a, err := newApp(io.Discard)
 	if err != nil {
 		return nil, err
 	}

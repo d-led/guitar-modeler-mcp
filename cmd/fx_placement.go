@@ -10,8 +10,8 @@ func newFxPlacementCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "fx-placement",
 		Short: "Show where each effect category goes in each chain layout",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			return printJSON(design.PlacementGuide())
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return printJSON(cmd.OutOrStdout(), design.PlacementGuide())
 		},
 	}
 }

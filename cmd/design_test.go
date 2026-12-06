@@ -10,11 +10,20 @@ import (
 
 // runCLI executes one command line the way a user would and returns its error.
 func runCLI(args ...string) error {
+	_, err := runCLIOutput(args...)
+	return err
+}
+
+// runCLIOutput executes one command line and returns what it printed, so a test
+// can read a command's answer instead of only its side effects.
+func runCLIOutput(args ...string) (string, error) {
+	var out strings.Builder
 	root := newRootCmd()
-	root.SetOut(io.Discard)
+	root.SetOut(&out)
 	root.SetErr(io.Discard)
 	root.SetArgs(args)
-	return root.Execute()
+	err := root.Execute()
+	return out.String(), err
 }
 
 // `design` is the command-line face of the same designer the MCP server uses,

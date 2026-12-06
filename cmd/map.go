@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"path/filepath"
 	"strings"
 
@@ -23,8 +24,8 @@ func newMapCmd() *cobra.Command {
 		Short: "Map a preset from one device to another",
 		Long:  "Read a preset file for one device and write the equivalent preset for another, translating amp, cab and effect models through their shared \"inspired by\" hardware: any supported pair works, with a report of what did not travel. The source comes from --from or the file extension; the target from --to, or the opposite device (a .rig goes to a Mooer preset in the layout of --model, anything else back to a Gigboard .rig). A Quad Cortex .pb is a source only - the unit takes presets through Cortex Cloud, not a file.",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runMap(args[0], from, to, out, model, serial)
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runMap(cmd.OutOrStdout(), args[0], from, to, out, model, serial)
 		},
 	}
 	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)")
@@ -35,12 +36,12 @@ func newMapCmd() *cobra.Command {
 	return cmd
 }
 
-func runMap(path, from, to, out, model, serial string) error {
+func runMap(w io.Writer, path, from, to, out, model, serial string) error {
 	src, dst, err := resolveMapDevices(path, from, to)
 	if err != nil {
 		return err
 	}
-	return dispatchMap(path, out, src, dst, model, serial)
+	return dispatchMap(w, path, out, src, dst, model, serial)
 }
 
 func resolveMapDevices(path, from, to string) (string, string, error) {
@@ -65,13 +66,13 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 	return src, dst, nil
 }
 
-func dispatchMap(path, out, src, dst, model, serial string) error {
+func dispatchMap(w io.Writer, path, out, src, dst, model, serial string) error {
 	result, err := convert.Convert(src, dst, path, out, model, serial)
 	if err != nil {
 		return err
 	}
-	fmt.Print(result.ReportText())
-	return nil
+	_, err = fmt.Fprint(w, result.ReportText())
+	return err
 }
 
 // inferDevice names the device a preset file belongs to.

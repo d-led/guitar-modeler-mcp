@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -18,7 +19,7 @@ func newSetlistCmd() *cobra.Command {
 		Short:   "Write a .setlist binding the given rig files in order",
 		Example: `  guitar-modeler-mcp setlist --name "Ballad" --out Setlists Rigs/clean.rig Rigs/drive.rig Rigs/solo.rig`,
 		Args:    cobra.MinimumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			entries := make([]setlist.Entry, 0, len(args))
 			for _, p := range args {
 				file, err := readRigFile(p)
@@ -36,11 +37,13 @@ func newSetlistCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Printf("Setlist %q written to %s\n", sl.Name(), path)
+			var listing strings.Builder
+			fmt.Fprintf(&listing, "Setlist %q written to %s\n", sl.Name(), path)
 			for i, e := range entries {
-				fmt.Printf("  %d. %s\n", i+1, e.Name)
+				fmt.Fprintf(&listing, "  %d. %s\n", i+1, e.Name)
 			}
-			return nil
+			_, err = fmt.Fprint(cmd.OutOrStdout(), listing.String())
+			return err
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "setlist name (required)")

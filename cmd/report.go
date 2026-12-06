@@ -19,8 +19,8 @@ func newReportCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "report",
 		Short: "Render an HTML report for an existing .rig file",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			a, err := newApp()
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			a, err := newApp(cmd.OutOrStdout())
 			if err != nil {
 				return err
 			}
@@ -40,8 +40,8 @@ func newReportCmd() *cobra.Command {
 			if err := fileutil.WriteFile(htmlPath, []byte(html)); err != nil {
 				return err
 			}
-			fmt.Printf("Report: %s\n", htmlPath)
-			return nil
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Report: %s\n", htmlPath)
+			return err
 		},
 	}
 	cmd.Flags().StringVar(&rigFile, "rig", "", "path to the .rig file (required)")

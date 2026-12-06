@@ -21,7 +21,7 @@ func newLevelCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return printJSON(est)
+			return printJSON(cmd.OutOrStdout(), est)
 		},
 	}
 	cmd.Flags().Float64("target", 0, "target output level in dB (default 0 = unity)")

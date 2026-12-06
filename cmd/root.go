@@ -19,14 +19,17 @@ import (
 // effectiveVersion.
 var version = ""
 
-// app bundles the shared dependencies for all commands.
+// app bundles the shared dependencies for all commands. out is the writer the
+// command prints its result to, so a caller (and a test) decides where output
+// goes instead of every command writing to the process's stdout.
 type app struct {
 	cat     *catalog.Catalog
 	builder *rig.Builder
 	design  *design.Designer
+	out     io.Writer
 }
 
-func newApp() (*app, error) {
+func newApp(out io.Writer) (*app, error) {
 	cat := catalog.New()
 	builder, err := rig.NewBuilder(cat)
 	if err != nil {
@@ -36,6 +39,7 @@ func newApp() (*app, error) {
 		cat:     cat,
 		builder: builder,
 		design:  design.NewDesigner(cat),
+		out:     out,
 	}, nil
 }
 

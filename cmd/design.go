@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -64,7 +65,7 @@ func newDesignCmd() *cobra.Command {
 }
 
 func (f *designFlags) run(cmd *cobra.Command, _ []string) error {
-	a, err := newApp()
+	a, err := newApp(cmd.OutOrStdout())
 	if err != nil {
 		return err
 	}
@@ -165,17 +166,19 @@ func writeDesignOutput(a *app, res *design.Result, f *designFlags) error {
 		return err
 	}
 
-	fmt.Printf("Rig %q written\n", file.Name())
+	var report strings.Builder
+	fmt.Fprintf(&report, "Rig %q written\n", file.Name())
 	for _, n := range res.Notes {
-		fmt.Printf("  - %s\n", n)
+		fmt.Fprintf(&report, "  - %s\n", n)
 	}
 	if summary, err := rig.Describe(file); err == nil {
-		fmt.Printf("Footswitches: %s\n", rig.FootswitchLine(summary.Footswitches))
-		fmt.Printf("Levels: input %+g dB, output %+g dB\n", summary.InputGain, summary.OutputVolume)
+		fmt.Fprintf(&report, "Footswitches: %s\n", rig.FootswitchLine(summary.Footswitches))
+		fmt.Fprintf(&report, "Levels: input %+g dB, output %+g dB\n", summary.InputGain, summary.OutputVolume)
 	}
-	fmt.Printf("Rig file: %s\n", rigPath)
-	fmt.Printf("Report:  %s\n", htmlPath)
-	return nil
+	fmt.Fprintf(&report, "Rig file: %s\n", rigPath)
+	fmt.Fprintf(&report, "Report:  %s\n", htmlPath)
+	_, err = fmt.Fprint(a.out, report.String())
+	return err
 }
 
 // floatPtr returns &v only when the flag was explicitly set, so unset optional
