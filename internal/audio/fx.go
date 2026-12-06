@@ -88,10 +88,13 @@ func meanOf(values []float64) float64 {
 }
 
 // envelopeEvent is one run of the envelope above the threshold: where it
-// started and how loud it got. The start is stable even when the run's shape
-// ripples, so it is what repeat spacing is measured from.
+// reached half of its own level, how loud it got and where the run ended.
+// Spacing is measured from the half-level crossing: a fixed threshold is
+// crossed earlier by a quiet event than by a loud one, which biases the gaps
+// by up to a window length, while half of the event's own level is not.
 type envelopeEvent struct {
 	start int
+	end   int
 	level float64
 }
 
@@ -104,6 +107,7 @@ func envelopeEvents(envelope []float64, minGap int, threshold float64) []envelop
 		if current == nil {
 			return
 		}
+		current.start = halfLevelIndex(envelope, current.start, current.end, current.level)
 		last := len(events) - 1
 		switch {
 		case last < 0 || current.start-events[last].start >= minGap:
@@ -121,12 +125,32 @@ func envelopeEvents(envelope []float64, minGap int, threshold float64) []envelop
 		if current == nil {
 			current = &envelopeEvent{start: i}
 		}
+		current.end = i
 		if level > current.level {
 			current.level = level
 		}
 	}
 	closeEvent()
 	return events
+}
+
+// halfLevelIndex is the first index of a run that reaches half of the run's
+// own level, or the run's start when it never does.
+func halfLevelIndex(envelope []float64, start, end int, level float64) int {
+	half := halfLevelIndexFor(envelope, start, end, 0.5*level)
+	if half < 0 {
+		return start
+	}
+	return half
+}
+
+func halfLevelIndexFor(envelope []float64, start, end int, threshold float64) int {
+	for i := start; i <= end && i < len(envelope); i++ {
+		if envelope[i] >= threshold {
+			return i
+		}
+	}
+	return -1
 }
 
 // decayingEvents reports whether every event is at least minRepeatDropDB
@@ -173,10 +197,11 @@ const (
 const decayMinFitR2 = 0.7
 
 // EstimateReverbTail measures the decay of the note tail and the direct-to-
-// reverb ratio after an abrupt note-off. A sample that decays smoothly, never
+// reverb ratio after an abrupt note-off. The decay is the time to fall 60 dB,
+// extrapolated from the fitted tail slope. A sample that decays smoothly, never
 // drops below 5% of its peak, or has no long fit has no reverb to measure and
 // reports empty measurements.
-func EstimateReverbTail(s Signal) (t30, drr Measurement) {
+func EstimateReverbTail(s Signal) (rt60, drr Measurement) {
 	envelope, noteOff, peak, ok := reverbNoteOff(s)
 	if !ok {
 		return Measurement{}, Measurement{}

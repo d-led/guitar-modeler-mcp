@@ -94,15 +94,15 @@ func TestEstimateDelayIsSilentOnASmoothDecay(t *testing.T) {
 
 func TestEstimateReverbTailMeasuresTheDecay(t *testing.T) {
 	const decay = 0.15
-	t30, drr := EstimateReverbTail(signalAt(testRate, reverbSignal(testRate, decay)))
+	rt60, drr := EstimateReverbTail(signalAt(testRate, reverbSignal(testRate, decay)))
 
-	if !t30.Valid() {
-		t.Fatal("a decaying note must yield a T30")
+	if !rt60.Valid() {
+		t.Fatal("a decaying note must yield an RT60")
 	}
-	// For e^(-t/decay) the T30 is 60/8.686 * decay, about 1.04 s here.
+	// For e^(-t/decay) the time to fall 60 dB is 60/8.686 * decay, 1.04 s here.
 	want := 60 / 8.686 * decay
-	if math.Abs(t30.Value-want) > 0.3 {
-		t.Fatalf("T30 = %.2f s, want %.2f s within 0.3 s", t30.Value, want)
+	if math.Abs(rt60.Value-want) > 0.3 {
+		t.Fatalf("RT60 = %.2f s, want %.2f s within 0.3 s", rt60.Value, want)
 	}
 	if !drr.Valid() || drr.Value <= 0 {
 		t.Fatalf("DRR = %+v, want a positive direct-to-reverb ratio", drr)
@@ -110,25 +110,25 @@ func TestEstimateReverbTailMeasuresTheDecay(t *testing.T) {
 }
 
 func TestEstimateReverbTailIsSilentOnASustainedNote(t *testing.T) {
-	t30, drr := EstimateReverbTail(signalAt(testRate, sine(440, 1, testRate)))
-	if t30.Valid() || drr.Valid() {
-		t.Fatalf("T30 = %+v DRR = %+v, want unmeasured for a steady note", t30, drr)
+	rt60, drr := EstimateReverbTail(signalAt(testRate, sine(440, 1, testRate)))
+	if rt60.Valid() || drr.Valid() {
+		t.Fatalf("RT60 = %+v DRR = %+v, want unmeasured for a steady note", rt60, drr)
 	}
 }
 
 func TestEstimateReverbTailIgnoresASmoothStringDecay(t *testing.T) {
-	t30, _ := EstimateReverbTail(signalAt(testRate, decayingSignal(testRate, 0.3)))
-	if t30.Valid() {
-		t.Fatalf("T30 = %+v, want unmeasured without a note-off", t30)
+	rt60, _ := EstimateReverbTail(signalAt(testRate, decayingSignal(testRate, 0.3)))
+	if rt60.Valid() {
+		t.Fatalf("RT60 = %+v, want unmeasured without a note-off", rt60)
 	}
 }
 
 func TestEstimateReverbTailIgnoresEchoRepeats(t *testing.T) {
 	// Repeats are discrete events, not a diffuse tail: a delay must not be read
 	// as a reverb, and a reverb must not be read from a delay.
-	t30, drr := EstimateReverbTail(signalAt(testRate, echoSignal(testRate)))
-	if t30.Valid() || drr.Valid() {
-		t.Fatalf("T30 = %+v DRR = %+v, want unmeasured for repeats", t30, drr)
+	rt60, drr := EstimateReverbTail(signalAt(testRate, echoSignal(testRate)))
+	if rt60.Valid() || drr.Valid() {
+		t.Fatalf("RT60 = %+v DRR = %+v, want unmeasured for repeats", rt60, drr)
 	}
 }
 

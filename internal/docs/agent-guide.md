@@ -1056,14 +1056,16 @@ design tool.
   reported, read its confidence first — a weak comb is a hint, not a fact.
 - **Dynamics and time.** 10-90% attack, the decay rate in dB per second over
   the first 10 dB of the fall, the 50 ms-to-500 ms sustain ratio, loudness
-  range, repeating-echo spacing with its feedback and wet mix, reverb T30,
+  range, repeating-echo spacing with its feedback and wet mix, reverb RT60,
   tremolo rate/depth, and mains hum. A performance of several notes has no
   single string decay, so `decay_db_s` stays unmeasured there; read it from a
   held single note, and read it beside `sustain_ratio`: fast decay with a low
   sustain ratio is the instrument and the amp sagging, not the player.
   `feedback_db` is the drop from one repeat to the next; `wet_mix_db` is the
   first repeat against the dry note. They are different settings, so the
-  profile keeps them apart.
+  profile keeps them apart. `reverb_rt60_s` is the time the tail takes to fall
+  60 dB, extrapolated from a fitted slope after an abrupt note-off, so it is
+  reported only when the recording has a note that stops dead.
 - **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase),
   broadband side-to-mid width in dB, and the width of three bands (below
   250 Hz, 250 Hz to 2 kHz, above 2 kHz), when the file has two channels. A

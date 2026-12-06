@@ -68,7 +68,7 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 	profile.Tone.CabLowCutHz, profile.Tone.CabHighRolloffHz = EstimateCabCutoffs(spectrum)
 	profile.Pickup.HumDB = EstimateHum(s)
 	profile.FX.DelayMS, profile.FX.FeedbackDB, profile.FX.WetMixDB = EstimateDelay(s)
-	profile.FX.ReverbT30S, profile.FX.DRRDB = EstimateReverbTail(s)
+	profile.FX.ReverbRT60S, profile.FX.DRRDB = EstimateReverbTail(s)
 	profile.FX.TremoloRateHz, profile.FX.TremoloDepth = EstimateTremolo(s)
 	profile.Uncertain = uncertainOf(profile)
 	if err := ctx.Err(); err != nil {

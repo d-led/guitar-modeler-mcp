@@ -15,9 +15,9 @@ func TestHighGainToneNamesItsEffects(t *testing.T) {
 			SpectralFlatness:   audio.Measured(0.2, 1),
 		},
 		FX: audio.FX{
-			DelayMS:    audio.Measured(380, 1),
-			FeedbackDB: audio.Measured(-6, 1),
-			ReverbT30S: audio.Measured(1.2, 1),
+			DelayMS:     audio.Measured(380, 1),
+			FeedbackDB:  audio.Measured(-6, 1),
+			ReverbRT60S: audio.Measured(1.2, 1),
 		},
 	}
 
