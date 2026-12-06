@@ -408,3 +408,39 @@ func TestWriteParamsBoosterProgrammedOffRoundTrip(t *testing.T) {
 		t.Fatalf("booster should read off, got %v", got.BoosterOn)
 	}
 }
+
+// A knob that lists its values takes only those values: a number the list does
+// not name leaves the patch's own value alone instead of writing a code the
+// device would read as some other setting.
+func TestWriteParamsIgnoresAValueTheKnobListDoesNotName(t *testing.T) {
+	tmpl, err := TemplatePatch()
+	if err != nil {
+		t.Fatalf("TemplatePatch: %v", err)
+	}
+	// CHORUS xover_frequency is a seventeen-entry list.
+	template := tmpl.ReadParams().ModParams["xover_frequency"]
+
+	out := tmpl.WriteParams(Params{ModType: "CHORUS", ModParams: map[string]float64{"xover_frequency": 40}})
+	wantEq(t, "xover frequency after an unlisted value", out.ReadParams().ModParams["xover_frequency"], template)
+
+	listed := tmpl.WriteParams(Params{ModType: "CHORUS", ModParams: map[string]float64{"xover_frequency": 10}})
+	wantEq(t, "xover frequency after a listed value", listed.ReadParams().ModParams["xover_frequency"], float64(10))
+}
+
+// A knob with a plain range is clamped into that range, so neither a stray
+// large number nor a negative one wraps into a different setting.
+func TestWriteParamsClampsAPlainRangeKnob(t *testing.T) {
+	tmpl, err := TemplatePatch()
+	if err != nil {
+		t.Fatalf("TemplatePatch: %v", err)
+	}
+
+	out := tmpl.WriteParams(Params{ModType: "CHORUS", ModParams: map[string]float64{
+		"low_rate":  250,
+		"low_depth": -5,
+	}})
+
+	got := out.ReadParams().ModParams
+	wantEq(t, "rate above the range", got["low_rate"], float64(100))
+	wantEq(t, "depth below the range", got["low_depth"], float64(0))
+}

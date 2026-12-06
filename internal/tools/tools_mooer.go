@@ -156,6 +156,33 @@ func sanitizeFileBase(name string) string {
 	return strings.ReplaceAll(name, "/", "-")
 }
 
+// renderSetupCard draws the printable card for a .mo a caller already has, for
+// the devices whose presets travel as files and for a file received from
+// someone else.
+func (r *Registrar) renderSetupCard(args map[string]any) (string, error) {
+	m, err := mooerModel(args)
+	if err != nil {
+		return "", err
+	}
+	path := argString(args, "preset_file")
+	if path == "" {
+		return "", fmt.Errorf("preset_file is required")
+	}
+	p, err := mooer.ReadMOFile(m, path)
+	if err != nil {
+		return "", err
+	}
+	outDir := argString(args, "output_dir")
+	if outDir == "" {
+		outDir = filepath.Dir(path)
+	}
+	cardPath := filepath.Join(outDir, sanitizeFileBase(p.Name)+"."+m.Name+".html")
+	if err := fileutil.WriteFile(cardPath, []byte(mooer.SetupCardHTML(m, p, argString(args, "note")))); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Wrote setup card to %s", cardPath), nil
+}
+
 type mooerBankScene struct {
 	address string
 	spec    mooer.Spec

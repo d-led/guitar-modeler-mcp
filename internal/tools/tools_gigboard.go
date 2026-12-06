@@ -17,7 +17,6 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/setlist"
 	"github.com/d-led/guitar-modeler-mcp/internal/mcp"
-	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 )
 
 func (r *Registrar) searchCatalog(_ context.Context, args map[string]any) (string, error) {
@@ -435,30 +434,6 @@ func parsePedals(raw any) []rig.Pedal {
 // deviceList is the shared device registry, so the CLI and this tool agree.
 func deviceList() []devices.Info {
 	return devices.All()
-}
-
-func (r *Registrar) renderSetupCard(args map[string]any) (string, error) {
-	m, err := mooerModel(args)
-	if err != nil {
-		return "", err
-	}
-	path := argString(args, "preset_file")
-	if path == "" {
-		return "", fmt.Errorf("preset_file is required")
-	}
-	p, err := mooer.ReadMOFile(m, path)
-	if err != nil {
-		return "", err
-	}
-	outDir := argString(args, "output_dir")
-	if outDir == "" {
-		outDir = filepath.Dir(path)
-	}
-	cardPath := filepath.Join(outDir, sanitizeFileBase(p.Name)+"."+m.Name+".html")
-	if err := fileutil.WriteFile(cardPath, []byte(mooer.SetupCardHTML(m, p, argString(args, "note")))); err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("Wrote setup card to %s", cardPath), nil
 }
 
 func (r *Registrar) registerGigboardTools(s *mcp.Server) {
