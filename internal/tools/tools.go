@@ -442,11 +442,11 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst. A .mo maps back to a Gigboard .rig through the model its bytes identify, and a .prst maps back to a Gigboard .rig. Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
+		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst, and with target_device=thr a Yamaha THR-II .thrl6p. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst or .thrl6p maps back to a Gigboard .rig. Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
 		InputSchema: objectSchema(map[string]any{
-			"input_file":    stringSchema("Path to the source preset (.rig, .mo or .prst)."),
+			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst or .thrl6p)."),
 			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),
-			"target_device": stringSchema("Device to write a .rig into: mooer (default) or gp200. Ignored for .mo and .prst sources, which always map back to a Gigboard .rig."),
+			"target_device": stringSchema("Device to write a .rig into: mooer (default), gp200 or thr. Ignored for .mo, .prst and .thrl6p sources, which always map back to a Gigboard .rig."),
 			"target_model":  stringSchema("Mooer model to write when the target is mooer: ge150pro (default), ge200, ge150 or ge100pro."),
 		}),
 		Handler: func(_ context.Context, args map[string]any) (string, error) {
@@ -2675,26 +2675,45 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 
 // mapPresetTo dispatches on the source file and the named target.
 func (r *Registrar) mapPresetTo(input, outDir, target, targetModel string) (string, error) {
-	switch strings.ToLower(filepath.Ext(input)) {
-	case ".mo":
-		if target != "" {
-			return "", fmt.Errorf("a .mo is always mapped back to a Gigboard .rig; target_device applies to a .rig source")
-		}
-		return r.mooerToGigboardRig(input, outDir)
-	case ".prst":
-		if target != "" && target != "gigboard" {
-			return "", fmt.Errorf("a .prst maps back to a Gigboard .rig; target_device applies to a .rig source")
-		}
-		return conversionReport(convert.GP200ToGigboard, input, outDir)
+	if handled, out, err := r.mapPresetFile(input, outDir, target); handled {
+		return out, err
 	}
 	switch target {
 	case "", "mooer":
 		return r.gigboardToMooerPreset(input, outDir, targetModel)
 	case "gp200":
 		return conversionReport(convert.GigboardToGP200, input, outDir)
+	case "thr":
+		return conversionReport(convert.GigboardToTHR, input, outDir)
 	default:
-		return "", fmt.Errorf("unknown target_device %q (want mooer or gp200)", target)
+		return "", fmt.Errorf("unknown target_device %q (want mooer, gp200 or thr)", target)
 	}
+}
+
+// mapPresetFile handles the formats that always read back into a Gigboard rig.
+// handled is false for a .rig source, which the caller sends to a target.
+func (r *Registrar) mapPresetFile(input, outDir, target string) (handled bool, out string, err error) {
+	switch strings.ToLower(filepath.Ext(input)) {
+	case ".mo":
+		if target != "" {
+			return true, "", fmt.Errorf("a .mo is always mapped back to a Gigboard .rig; target_device applies to a .rig source")
+		}
+		out, err := r.mooerToGigboardRig(input, outDir)
+		return true, out, err
+	case ".prst":
+		if target != "" && target != "gigboard" {
+			return true, "", fmt.Errorf("a .prst maps back to a Gigboard .rig; target_device applies to a .rig source")
+		}
+		out, err := conversionReport(convert.GP200ToGigboard, input, outDir)
+		return true, out, err
+	case ".thrl6p":
+		if target != "" && target != "gigboard" {
+			return true, "", fmt.Errorf("a .thrl6p maps back to a Gigboard .rig; target_device applies to a .rig source")
+		}
+		out, err := conversionReport(convert.THRToGigboard, input, outDir)
+		return true, out, err
+	}
+	return false, "", nil
 }
 
 // conversionReport runs a whole-preset conversion and returns its report.

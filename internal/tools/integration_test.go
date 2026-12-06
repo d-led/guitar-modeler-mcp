@@ -394,6 +394,36 @@ func TestIntegrationMapPresetToGP200WritesAReadablePreset(t *testing.T) {
 	mustContain(t, decoded, "UK 800")
 }
 
+// TestIntegrationMapPresetWritesATHRSound covers the THR target on the tool
+// surface: a Gigboard rig becomes a readable .thrl6p.
+func TestIntegrationMapPresetWritesATHRSound(t *testing.T) {
+	s := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name": "design_rig",
+		"arguments": map[string]any{
+			"name": "To THR", "amp": "Marshall JCM800", "output_dir": dir,
+		},
+	}))
+	rigFile := singleGlob(t, filepath.Join(dir, "*.rig"))[0]
+
+	report := resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
+		"name": "map_preset",
+		"arguments": map[string]any{
+			"input_file": rigFile, "output_dir": dir, "target_device": "thr",
+		},
+	}))
+	mustContain(t, report, "Mapped gigboard -> thr")
+
+	preset := singleGlob(t, filepath.Join(dir, "*.thrl6p"))[0]
+	decoded := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
+		"name":      "thr_read_preset",
+		"arguments": map[string]any{"preset_file": preset},
+	}))
+	mustContain(t, decoded, `"amp"`)
+}
+
 // TestIntegrationMapPresetReadsAGP200PresetBack covers the reverse direction:
 // a .prst maps to a Gigboard .rig without a target_device argument.
 func TestIntegrationMapPresetReadsAGP200PresetBack(t *testing.T) {

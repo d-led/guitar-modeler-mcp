@@ -14,9 +14,11 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
+	xthr "github.com/d-led/guitar-modeler-mcp/internal/xchange/thr"
 )
 
 // Result is one finished conversion: where the file went, the plan, and what
@@ -117,6 +119,80 @@ func GP200ToGigboard(input, outDir string) (Result, error) {
 		Plan:     report,
 		Lost:     encoded.Lost,
 		Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// GigboardToTHR reads a .rig, plans it for the Yamaha THR-II and writes the
+// target .thrl6p, returning the plan and what did not travel.
+func GigboardToTHR(input, outDir string) (Result, error) {
+	file, err := readRigFile(input)
+	if err != nil {
+		return Result{}, err
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		return Result{}, fmt.Errorf("describe %s: %w", input, err)
+	}
+	neutral, err := gigboard.Decode(summary)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, xthr.Device)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := xthr.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	path := filepath.Join(outDir, baseName(encoded.Spec.Name)+thrdevice.Default().FileExt)
+	if err := fileutil.WriteFile(path, thrdevice.MarshalThrl6p(encoded.Spec)); err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: xthr.Device,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// THRToGigboard reads a .thrl6p, plans it for the HeadRush Gigboard and writes
+// the target .rig, returning the plan and what did not travel.
+func THRToGigboard(input, outDir string) (Result, error) {
+	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return Result{}, err
+	}
+	spec, err := thrdevice.UnmarshalThrl6p(data)
+	if err != nil {
+		return Result{}, fmt.Errorf("parse %s: %w", input, err)
+	}
+	neutral, err := xthr.Decode(spec)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, gigboard.Device)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := gigboard.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		return Result{}, err
+	}
+	file, err := builder.Build(encoded.Spec)
+	if err != nil {
+		return Result{}, err
+	}
+	path, err := file.Write(outDir)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: gigboard.Device,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
 	}, nil
 }
 

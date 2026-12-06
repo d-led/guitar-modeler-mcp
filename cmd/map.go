@@ -28,8 +28,8 @@ func newMapCmd() *cobra.Command {
 			return runMap(args[0], from, to, out, model)
 		},
 	}
-	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer or gp200; inferred from the file extension when omitted)")
-	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer or gp200; the opposite of the source when omitted)")
+	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200 or thr; inferred from the file extension when omitted)")
+	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer, gp200 or thr; the opposite of the source when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
 	cmd.Flags().StringVar(&model, "model", "ge150pro", "Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro)")
 	return cmd
@@ -79,6 +79,12 @@ func dispatchMap(a *app, path, out, src, dst, model string) error {
 		},
 		gp200Device + "->" + presetmap.DeviceGigboard: func() error {
 			return printConversion(convert.GP200ToGigboard, path, out)
+		},
+		presetmap.DeviceGigboard + "->" + thrDevice: func() error {
+			return printConversion(convert.GigboardToTHR, path, out)
+		},
+		thrDevice + "->" + presetmap.DeviceGigboard: func() error {
+			return printConversion(convert.THRToGigboard, path, out)
 		},
 	}
 	run, ok := conversions[src+"->"+dst]
@@ -153,6 +159,8 @@ func inferDevice(path string) string {
 		return presetmap.DeviceMooer
 	case ".prst":
 		return gp200Device
+	case ".thrl6p":
+		return thrDevice
 	default:
 		return presetmap.DeviceGigboard
 	}
@@ -160,6 +168,9 @@ func inferDevice(path string) string {
 
 // gp200Device is the CLI name of the Valeton GP-200 target.
 const gp200Device = "gp200"
+
+// thrDevice is the CLI name of the Yamaha THR target.
+const thrDevice = "thr"
 
 func sanitizeName(name string) string {
 	if name == "" {

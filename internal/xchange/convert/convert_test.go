@@ -10,6 +10,7 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 )
 
 func TestGigboardRigBecomesAGP200Preset(t *testing.T) {
@@ -89,6 +90,73 @@ func TestGP200PresetBecomesAGigboardRig(t *testing.T) {
 		t.Fatalf("amp = %q, want the Gigboard JCM800", amp)
 	}
 	if !strings.Contains(result.ReportText(), "Mapped gp200 -> gigboard") {
+		t.Fatalf("report = %q, want the mapping named", result.ReportText())
+	}
+}
+
+func TestGigboardRigBecomesATHRSound(t *testing.T) {
+	// given a Gigboard rig
+	dir := t.TempDir()
+
+	// when it is converted to the THR
+	result, err := GigboardToTHR(writeRig(t, dir), dir)
+	if err != nil {
+		t.Fatalf("GigboardToTHR: %v", err)
+	}
+
+	// then the file is a readable THR preset with an amp selected
+	data, err := os.ReadFile(result.Path)
+	if err != nil {
+		t.Fatalf("read %s: %v", result.Path, err)
+	}
+	spec, err := thrdevice.UnmarshalThrl6p(data)
+	if err != nil {
+		t.Fatalf("UnmarshalThrl6p: %v", err)
+	}
+	if spec.Amp == "" {
+		t.Fatal("the THR preset has no amp")
+	}
+	if !strings.Contains(result.ReportText(), "Mapped gigboard -> thr") {
+		t.Fatalf("report = %q, want the mapping named", result.ReportText())
+	}
+}
+
+func TestTHRPresetBecomesAGigboardRig(t *testing.T) {
+	// given a THR preset with its default amp and cab
+	dir := t.TempDir()
+	d := thrdevice.Default()
+	spec := thrdevice.NewSpec()
+	spec.Name = "THR Back"
+	spec.Amp = d.Amps[0].Name
+	spec.Cab = d.Cabs[0].Name
+	input := filepath.Join(dir, "THR Back.thrl6p")
+	if err := os.WriteFile(input, thrdevice.MarshalThrl6p(spec), 0o600); err != nil {
+		t.Fatalf("write input: %v", err)
+	}
+
+	// when it is converted
+	result, err := THRToGigboard(input, dir)
+	if err != nil {
+		t.Fatalf("THRToGigboard: %v", err)
+	}
+
+	// then the written rig has a Gigboard amp and names the mapping
+	written, err := os.ReadFile(result.Path)
+	if err != nil {
+		t.Fatalf("read %s: %v", result.Path, err)
+	}
+	var file rig.RigFile
+	if err := json.Unmarshal(written, &file); err != nil {
+		t.Fatalf("parse the written rig: %v", err)
+	}
+	summary, err := rig.Describe(&file)
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	if summaryModuleString(summary, "Amp", "Type") == "" {
+		t.Fatal("the written rig has no amp")
+	}
+	if !strings.Contains(result.ReportText(), "Mapped thr -> gigboard") {
 		t.Fatalf("report = %q, want the mapping named", result.ReportText())
 	}
 }
