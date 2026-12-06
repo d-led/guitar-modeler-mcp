@@ -119,6 +119,43 @@ func TestBuildPresetRejectsUnknownParameter(t *testing.T) {
 	}
 }
 
+// encoded_params is the escape hatch for a knob whose bounds nobody measured:
+// the value goes onto the device's own 0..1 line, untouched by any skew.
+func TestBuildPresetWritesEncodedParamsStraightToTheWire(t *testing.T) {
+	cat := mustCatalog(t)
+	preset, err := BuildPreset(cat, DesignSpec{
+		Name:   "Encoded",
+		Blocks: []BlockSpec{{Model: "JCM800", EncodedParams: map[string]float64{"GAIN": 0.25}}},
+	})
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+
+	amp := preset.Chains[0].Models[0]
+	for _, p := range amp.Params {
+		if paramName(cat, 1001, p.GetIndex()) == "GAIN" {
+			if got := p.ParamValues[0].GetFloatValue(); got != 0.25 {
+				t.Fatalf("encoded GAIN = wire %v, want 0.25", got)
+			}
+			return
+		}
+	}
+	t.Fatal("encoded GAIN did not reach the preset")
+}
+
+// The escape hatch is a 0..1 line, so a screen value there means the caller
+// confused the two maps.
+func TestBuildPresetRefusesAnEncodedParamOutsideTheWireLine(t *testing.T) {
+	cat := mustCatalog(t)
+	_, err := BuildPreset(cat, DesignSpec{
+		Name:   "Encoded Out Of Range",
+		Blocks: []BlockSpec{{Model: "JCM800", EncodedParams: map[string]float64{"GAIN": 5}}},
+	})
+	if err == nil || !strings.Contains(err.Error(), "0..1") {
+		t.Fatalf("BuildPreset with an encoded value of 5 = %v, want a 0..1 complaint", err)
+	}
+}
+
 func TestBuildPresetEncodesAndDecodesRoundTrip(t *testing.T) {
 	cat := mustCatalog(t)
 	want, err := BuildPreset(cat, DesignSpec{

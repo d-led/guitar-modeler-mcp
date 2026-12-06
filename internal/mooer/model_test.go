@@ -341,6 +341,36 @@ func wantEq[T comparable](t *testing.T, name string, got, want T) {
 	}
 }
 
+// The FX and MOD blocks carry knobs of their own, and a preset that names them
+// must write them there rather than into a neighbouring module.
+func TestBuildPresetAppliesFXAndModKnobs(t *testing.T) {
+	m, _ := ModelByName("ge200")
+	p, err := m.BuildPreset(Spec{
+		Name: "Modulated",
+		Amp:  "800",
+		FX: []FXSpec{
+			{Module: "fx", Type: "CRY WAH", Enabled: true, Params: Params{"q": 30, "position": 60, "peak": 70, "level": 55}},
+			{Module: "mod", Type: "PHASER", Enabled: true, Params: Params{"rate": 40, "depth": 65, "level": 75, "param4": 20}},
+		},
+	})
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+
+	wantEq(t, "fx enabled", p.FX.Enabled, true)
+	wantEq(t, "fx q", p.FX.Q, 30)
+	wantEq(t, "fx position", p.FX.Position, 60)
+	wantEq(t, "fx peak", p.FX.Peak, 70)
+	wantEq(t, "fx level", p.FX.Level, 55)
+	wantEq(t, "mod enabled", p.Mod.Enabled, true)
+	wantEq(t, "mod rate", p.Mod.Rate, 40)
+	wantEq(t, "mod depth", p.Mod.Depth, 65)
+	wantEq(t, "mod level", p.Mod.Level, 75)
+	wantEq(t, "mod param4", p.Mod.Param4, 20)
+	// A knob the caller did not name keeps the neutral noon value.
+	wantEq(t, "mod param5", p.Mod.Param5, 50)
+}
+
 func TestSetModuleNeutralDelay(t *testing.T) {
 	p := New()
 	SetModule(&p, "delay", 2, true)
