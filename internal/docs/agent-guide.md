@@ -1066,6 +1066,9 @@ design tool.
   profile keeps them apart. `reverb_rt60_s` is the time the tail takes to fall
   60 dB, extrapolated from a fitted slope after an abrupt note-off, so it is
   reported only when the recording has a note that stops dead.
+  `reverb_damping` is the high band's decay time over the low band's: near 1
+  for a bright plate or hall, well below 1 when the top end dies first, as in a
+  spring tank or a dark room.
 - **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase),
   broadband side-to-mid width in dB, and the width of three bands (below
   250 Hz, 250 Hz to 2 kHz, above 2 kHz), when the file has two channels. A

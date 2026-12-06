@@ -133,9 +133,10 @@ type Stereo struct {
 // FX is the time-based and modulation content of the sample.
 type FX struct {
 	DelayMS       Measurement `json:"delay_ms"`
-	FeedbackDB    Measurement `json:"feedback_db"`   // repeat-to-repeat level drop
-	WetMixDB      Measurement `json:"wet_mix_db"`    // first repeat relative to the dry note
-	ReverbRT60S   Measurement `json:"reverb_rt60_s"` // time to fall 60 dB
+	FeedbackDB    Measurement `json:"feedback_db"`    // repeat-to-repeat level drop
+	WetMixDB      Measurement `json:"wet_mix_db"`     // first repeat relative to the dry note
+	ReverbRT60S   Measurement `json:"reverb_rt60_s"`  // time to fall 60 dB
+	DampingRatio  Measurement `json:"reverb_damping"` // high-band RT60 over low-band RT60
 	DRRDB         Measurement `json:"drr_db"`
 	TremoloRateHz Measurement `json:"tremolo_rate_hz"`
 	TremoloDepth  Measurement `json:"tremolo_depth"`
@@ -221,6 +222,7 @@ var features = []feature{
 	{"fx.feedback_db", func(p Profile) Measurement { return p.FX.FeedbackDB }},
 	{"fx.wet_mix_db", func(p Profile) Measurement { return p.FX.WetMixDB }},
 	{"fx.reverb_rt60_s", func(p Profile) Measurement { return p.FX.ReverbRT60S }},
+	{"fx.reverb_damping", func(p Profile) Measurement { return p.FX.DampingRatio }},
 	{"fx.drr_db", func(p Profile) Measurement { return p.FX.DRRDB }},
 	{"fx.tremolo_rate_hz", func(p Profile) Measurement { return p.FX.TremoloRateHz }},
 	{"fx.tremolo_depth", func(p Profile) Measurement { return p.FX.TremoloDepth }},

@@ -24,11 +24,8 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 	if err := ctx.Err(); err != nil {
 		return Profile{}, err
 	}
-	if s.SampleRate <= 0 {
-		return Profile{}, errors.New("audio: signal has no sample rate")
-	}
-	if len(s.Samples) == 0 {
-		return Profile{}, errors.New("audio: signal is empty")
+	if err := validateSignal(s); err != nil {
+		return Profile{}, err
 	}
 	cfg = cfg.withDefaults()
 
@@ -62,19 +59,55 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 			SustainRatio:    EstimateSustain(s),
 		},
 	}
-	if !spectrum.empty() {
-		profile.Gain.SpectralFlatness = Measured(spectrum.Flatness(), 1)
-	}
-	profile.Tone.CabLowCutHz, profile.Tone.CabHighRolloffHz = EstimateCabCutoffs(spectrum)
+	applySpectrum(&profile, spectrum)
 	profile.Pickup.HumDB = EstimateHum(s)
-	profile.FX.DelayMS, profile.FX.FeedbackDB, profile.FX.WetMixDB = EstimateDelay(s)
-	profile.FX.ReverbRT60S, profile.FX.DRRDB = EstimateReverbTail(s)
-	profile.FX.TremoloRateHz, profile.FX.TremoloDepth = EstimateTremolo(s)
+	profile.FX, err = fxFrom(ctx, s)
+	if err != nil {
+		return Profile{}, err
+	}
 	profile.Uncertain = uncertainOf(profile)
 	if err := ctx.Err(); err != nil {
 		return Profile{}, err
 	}
 	return profile, nil
+}
+
+// applySpectrum adds the measurements that read the whole-signal spectrum: how
+// noise-like it is and where the cabinet cuts it.
+func applySpectrum(p *Profile, spectrum Spectrum) {
+	if !spectrum.empty() {
+		p.Gain.SpectralFlatness = Measured(spectrum.Flatness(), 1)
+	}
+	p.Tone.CabLowCutHz, p.Tone.CabHighRolloffHz = EstimateCabCutoffs(spectrum)
+}
+
+// validateSignal rejects a signal nothing can be measured on.
+func validateSignal(s Signal) error {
+	if s.SampleRate <= 0 {
+		return errors.New("audio: signal has no sample rate")
+	}
+	if len(s.Samples) == 0 {
+		return errors.New("audio: signal is empty")
+	}
+	return nil
+}
+
+// fxFrom measures the time-based effects. They are independent of the pitch,
+// so they run on a mix as well as on a single instrument.
+func fxFrom(ctx context.Context, s Signal) (FX, error) {
+	var fx FX
+	fx.DelayMS, fx.FeedbackDB, fx.WetMixDB = EstimateDelay(s)
+	fx.ReverbRT60S, fx.DRRDB = EstimateReverbTail(s)
+	fx.TremoloRateHz, fx.TremoloDepth = EstimateTremolo(s)
+	if !fx.ReverbRT60S.Valid() {
+		return fx, nil
+	}
+	damping, err := EstimateReverbDamping(ctx, s)
+	if err != nil {
+		return FX{}, err
+	}
+	fx.DampingRatio = damping
+	return fx, nil
 }
 
 // f0SupportRatio is the minimum share of the spectral peak that the reported

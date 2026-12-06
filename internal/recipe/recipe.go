@@ -119,7 +119,11 @@ func effectIngredients(p audio.Profile) []Ingredient {
 		ingredients = append(ingredients, fx("delay", reason, delay.Confidence))
 	}
 	if reverb := p.FX.ReverbRT60S; reverb.Valid() {
-		ingredients = append(ingredients, fx("reverb", fmt.Sprintf("RT60 %.1f s", reverb.Value), reverb.Confidence))
+		reason := fmt.Sprintf("RT60 %.1f s", reverb.Value)
+		if damping := p.FX.DampingRatio; damping.Valid() {
+			reason += fmt.Sprintf(", highs decay at %.2f of the lows", damping.Value)
+		}
+		ingredients = append(ingredients, fx("reverb", reason, reverb.Confidence))
 	}
 	if tremolo := p.FX.TremoloRateHz; tremolo.Valid() {
 		reason := fmt.Sprintf("%.1f Hz", tremolo.Value)
