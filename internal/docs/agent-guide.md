@@ -1126,6 +1126,38 @@ design tool.
   cleaner sample. A recipe with no amp ingredient has an unmeasured gain;
   ask for a better sample instead of guessing.
 
+### Where this tool stops and another one starts
+
+The profile covers what a reference recording can be measured for — the eight
+octave bands, harmonic slope and odd/even balance, spectral flatness, attack,
+decay, sustain, loudness range, delay repeats with their feedback and wet mix,
+reverb time and damping, tremolo, stereo correlation and per-band width. Four
+things it does not do, each with the next step:
+
+- **Separate an instrument from a mix.** A full mix has no single f0 or pickup
+  comb, so `input: mix` reports tone, dynamics and effects only. Isolate the
+  guitar first with a stem-separation tool (one running htdemucs will do), then
+  analyze that stem. Do not infer pitch or pickup from the mix.
+- **Choose a capture or gear on another platform.** A `.nam` capture or an
+  AmpliTube model is a different kind of choice from a device preset; a
+  TONE3000-oriented server answers *which capture*, not *which block on this
+  device*. Bring the description back here: the recipe's `kind` + tag
+  vocabulary is the handoff into `search_catalog`, `map_ingredients` and the
+  device's design tool. This tool writes no Fractal, Helix or NAM file.
+- **Edit and bounce.** For a DAW (the SoundCraft MCP server, or any host), the
+  loop is: analyze the take → apply the levels and knobs it names → bounce →
+  analyze the bounce. Compare the two profiles field by field, and only when
+  both were captured the same way (`input` kind, pickup): the same amp through
+  a DI and a close mic is not a like-for-like comparison.
+- **Convert a foreign number into ours.** Another analyzer's band energy,
+  crest factor or spectral contrast is comparable only if its window, reference
+  and weighting match; prefer re-running `analyze_audio` on the same file over
+  translating someone else's number, and if you must translate, say what you
+  mapped it from. Unmeasured entries stay unmeasured here rather than guessed.
+
+Scripting needs no MCP host: the CLI runs the same tools (`analyze`, `design`,
+`map`, `decode`, …). A host is only needed to reach another server's tools.
+
 ### From a profile to front-panel knobs
 
 Ask for `suggest: true` (CLI `analyze --suggest`) to get the knobs a profile
