@@ -181,10 +181,10 @@ git push origin v1.0.0   # goreleaser publishes the release
 
 The CLI mirrors the MCP tools. The Gigboard-facing commands are `catalog`,
 `translate`, `search`, `fx-placement`, `design`, `report`, `decode`, `diff`,
-`level` and `setlist`; `map` converts a preset between the Gigboard and a
-Mooer, a Valeton GP-200, a Yamaha THR or a BOSS Waza Air (with a report of what
-did not travel), or reads a `.mo`, `.prst`, `.thrl6p`, `.tsl` or Quad Cortex
-`.pb` back into a Gigboard `.rig`, `serve` runs the MCP server, `mcp install`
+`level` and `setlist`; `map` converts a preset between any two of the Gigboard,
+Mooer, Valeton GP-200, Yamaha THR and BOSS Waza Air — writing the target's own
+file plus a report of what did not travel — and reads a `.pb` out of the Quad
+Cortex; `serve` runs the MCP server, `mcp install`
 registers it, and `device list` shows every supported device. The other devices
 (Mooer, Waza Air, THR, Quad Cortex, GP-200) are reached through the MCP tools. A
 few representative calls:
