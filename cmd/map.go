@@ -7,7 +7,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/d-led/guitar-modeler-mcp/internal/presetmap"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
@@ -51,10 +50,10 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 	}
 	dst := to
 	if dst == "" {
-		if src == presetmap.DeviceGigboard {
-			dst = presetmap.DeviceMooer
+		if src == gigboardDevice {
+			dst = mooerDevice
 		} else {
-			dst = presetmap.DeviceGigboard
+			dst = gigboardDevice
 		}
 	}
 	if src == dst {
@@ -65,31 +64,31 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 
 func dispatchMap(path, out, src, dst, model, serial string) error {
 	conversions := map[string]func() error{
-		presetmap.DeviceGigboard + "->" + presetmap.DeviceMooer: func() error {
+		gigboardDevice + "->" + mooerDevice: func() error {
 			return printMooerConversion(path, out, model)
 		},
-		presetmap.DeviceMooer + "->" + presetmap.DeviceGigboard: func() error {
+		mooerDevice + "->" + gigboardDevice: func() error {
 			return printConversion(convert.MooerToGigboard, path, out)
 		},
-		presetmap.DeviceGigboard + "->" + gp200Device: func() error {
+		gigboardDevice + "->" + gp200Device: func() error {
 			return printConversion(convert.GigboardToGP200, path, out)
 		},
-		gp200Device + "->" + presetmap.DeviceGigboard: func() error {
+		gp200Device + "->" + gigboardDevice: func() error {
 			return printConversion(convert.GP200ToGigboard, path, out)
 		},
-		presetmap.DeviceGigboard + "->" + thrDevice: func() error {
+		gigboardDevice + "->" + thrDevice: func() error {
 			return printConversion(convert.GigboardToTHR, path, out)
 		},
-		thrDevice + "->" + presetmap.DeviceGigboard: func() error {
+		thrDevice + "->" + gigboardDevice: func() error {
 			return printConversion(convert.THRToGigboard, path, out)
 		},
-		presetmap.DeviceGigboard + "->" + wazaDevice: func() error {
+		gigboardDevice + "->" + wazaDevice: func() error {
 			return printConversion(convert.GigboardToWaza, path, out)
 		},
-		wazaDevice + "->" + presetmap.DeviceGigboard: func() error {
+		wazaDevice + "->" + gigboardDevice: func() error {
 			return printConversion(convert.WazaToGigboard, path, out)
 		},
-		qcDevice + "->" + presetmap.DeviceGigboard: func() error {
+		qcDevice + "->" + gigboardDevice: func() error {
 			result, err := convert.QCToGigboard(path, out, serial)
 			if err != nil {
 				return err
@@ -128,7 +127,7 @@ func printMooerConversion(path, out, model string) error {
 func inferDevice(path string) string {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".mo":
-		return presetmap.DeviceMooer
+		return mooerDevice
 	case ".prst":
 		return gp200Device
 	case ".thrl6p":
@@ -138,9 +137,15 @@ func inferDevice(path string) string {
 	case ".pb":
 		return qcDevice
 	default:
-		return presetmap.DeviceGigboard
+		return gigboardDevice
 	}
 }
+
+// gigboardDevice is the CLI name of the HeadRush Gigboard.
+const gigboardDevice = "gigboard"
+
+// mooerDevice is the CLI name of the Mooer target.
+const mooerDevice = "mooer"
 
 // gp200Device is the CLI name of the Valeton GP-200 target.
 const gp200Device = "gp200"
