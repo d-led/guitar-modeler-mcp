@@ -16,6 +16,14 @@ type Description struct {
 	Timeline        []TimelineAt `json:"timeline"`
 	Stops           []Stop       `json:"stops,omitempty"`
 	RepeatPeaks     []RepeatPeak `json:"repeat_peaks,omitempty"`
+	// Correlation and SideToMidDB describe how wide the recording is. The
+	// width answers whether reading the side channel would isolate a part
+	// before an analysis is spent on trying: far below 0 dB means everything
+	// sits in the middle and the side channel is empty. Both stay unmeasured
+	// on a mono file, and on one whose side is silent (a correlation against
+	// silence has no value).
+	Correlation Measurement `json:"correlation"`
+	SideToMidDB Measurement `json:"side_to_mid_db"`
 }
 
 // TimelineAt is the level at one point of the coarse timeline.
@@ -61,6 +69,7 @@ const (
 // Describe reports the recording's shape without measuring a tone on it.
 func Describe(s Signal) Description {
 	d := Description{DurationSeconds: s.Duration().Seconds(), Loudness: EstimateLoudness(s)}
+	d.Correlation, d.SideToMidDB = stereoCorrelation(s)
 	levels := envelopeLevels(s, describeStepSeconds)
 	if len(levels) == 0 {
 		return d

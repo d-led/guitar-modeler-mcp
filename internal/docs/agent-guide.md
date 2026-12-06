@@ -1114,9 +1114,12 @@ design tool.
 - `describe_audio` (CLI `analyze --describe`) reports the recording's shape
   without measuring a tone: a 100 ms level timeline, the runs of near-silence
   (50 ms or more below a tenth of the peak), the lags its envelope repeats
-  at, and the delivery level above. Use it to choose the window to analyse —
-  the neighbours of a stop are where a reverb tail lives — and to tell a
-  legato take from one with space.
+  at, and the delivery level above. It also reports `correlation` and
+  `side_to_mid_db`: a dual-mono file reads 1 and −120 dB, and a track whose
+  guitar is panned reads about 0.7 and −9 dB, so a number far below −20 dB says
+  the side channel holds nothing and there is no point reading it. Use it to
+  choose the window to analyse — the neighbours of a stop are where a reverb
+  tail lives — and to tell a legato take from one with space.
   Its repeat lags are a hint, never a delay: two players and one echo look the
   same there, which is why only `analyze_audio` reports `delay_ms`, and only
   from three events.
