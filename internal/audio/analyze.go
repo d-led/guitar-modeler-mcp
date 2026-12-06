@@ -70,13 +70,27 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 	return profile, nil
 }
 
+// f0SupportRatio is the minimum share of the spectral peak that the reported
+// fundamental must have. An octave error puts f0 where no string sounds, so
+// the bin holds only noise and every pitch claim built on it is wrong.
+const f0SupportRatio = 0.005
+
+// minHarmonicity is the share of the band power that must sit on harmonics of
+// f0. A single note explains almost all of it; a chord leaves other notes'
+// partials off the series, so it cannot be called monophonic.
+const minHarmonicity = 0.6
+
 // pitchAndHarmonics returns the pitch track and harmonic envelope, or zero
-// values for a mix, where neither can be measured.
+// values for a mix or a pitch the spectrum does not support.
 func pitchAndHarmonics(ctx context.Context, s Signal, provenance Provenance, cfg Config) (F0Track, harmonicEnvelope, error) {
 	if !provenance.Input.Monophonic() {
 		return F0Track{}, harmonicEnvelope{}, nil
 	}
 	track, err := TrackF0(ctx, s, cfg.Pitch)
+	if err != nil {
+		return F0Track{}, harmonicEnvelope{}, err
+	}
+	track, err = validatePitchFrames(ctx, s, track)
 	if err != nil {
 		return F0Track{}, harmonicEnvelope{}, err
 	}
@@ -87,13 +101,110 @@ func pitchAndHarmonics(ctx context.Context, s Signal, provenance Provenance, cfg
 	return track, envelope, nil
 }
 
-// AnalyzeFile loads a WAV file and analyses it with the default settings. The
-// caller supplies the capture metadata, since it is a fact about the
-// recording rather than a measurement. A sample whose estimated runtime
-// exceeds maxEstimatedSeconds is refused with an *EstimateError instead of
-// being analysed; pass zero to disable the budget.
+// validatePitchFrames keeps only frames whose own spectrum is explained by
+// their f0. A performance changes pitch, so the whole-file spectrum cannot
+// validate one median f0; each frame can validate itself.
+func validatePitchFrames(ctx context.Context, s Signal, track F0Track) (F0Track, error) {
+	kept := make([]framePitch, 0, len(track.frames))
+	for _, frame := range track.frames {
+		ok, err := pitchFrameSupported(ctx, s, frame, track.FrameLen)
+		if err != nil {
+			return F0Track{}, err
+		}
+		if ok {
+			kept = append(kept, frame)
+		}
+	}
+	track.frames = kept
+	track.Voiced = len(kept)
+	track.summarise()
+	return track, nil
+}
+
+// pitchFrameSupported validates one frame against its own spectrum.
+func pitchFrameSupported(ctx context.Context, s Signal, frame framePitch, frameLen int) (bool, error) {
+	if frameLen <= 0 || frame.Start+frameLen > len(s.Samples) {
+		return false, nil
+	}
+	window := Signal{SampleRate: s.SampleRate, Samples: s.Samples[frame.Start : frame.Start+frameLen]}
+	spectrum, err := SpectrumOf(ctx, window, frameLen)
+	if err != nil {
+		return false, err
+	}
+	return pitchSupported(spectrum, frame.Hz), nil
+}
+
+// pitchSupported reports whether the spectrum carries energy at f0 and is
+// explained by its harmonic series. A chord or an octave error fails one of
+// the two; an empty spectrum cannot tell, so it is trusted.
+func pitchSupported(spectrum Spectrum, f0 float64) bool {
+	if f0 <= 0 || spectrum.empty() {
+		return true
+	}
+
+	peak := 0.0
+	for bin := 1; bin < len(spectrum.PowerDB); bin++ {
+		if freq := spectrum.FreqHz(bin); freq >= 40 && freq <= 8000 {
+			peak = math.Max(peak, spectrum.power(bin))
+		}
+	}
+	if peak <= 0 {
+		return true
+	}
+
+	// octaveDominance is how much stronger the octave above f0 may be before f0
+	// is called a subharmonic artefact. A bridge pickup can lift the second
+	// harmonic by about 6 dB; 18 dB is not a note.
+	const octaveDominance = 8
+
+	// The window must span at least the main lobe of a bin, or a pitch that
+	// falls between bins looks unsupported.
+	tolerance := math.Max(f0*0.02, spectrum.BinHz*2.5)
+	atF0 := spectrum.powerNear(f0, tolerance)
+	if atF0/peak < f0SupportRatio {
+		return false
+	}
+	if spectrum.powerNear(2*f0, tolerance) > atF0*octaveDominance {
+		return false
+	}
+	return harmonicity(spectrum, f0, tolerance) >= minHarmonicity
+}
+
+// harmonicity is the share of the 40 Hz to 8 kHz power that sits on harmonics
+// of f0.
+func harmonicity(spectrum Spectrum, f0, tolerance float64) float64 {
+	total, explained := 0.0, 0.0
+	for bin := 1; bin < len(spectrum.PowerDB); bin++ {
+		freq := spectrum.FreqHz(bin)
+		if freq < 40 || freq > 8000 {
+			continue
+		}
+		power := spectrum.power(bin)
+		total += power
+		if onHarmonic(freq, f0, tolerance) {
+			explained += power
+		}
+	}
+	if total <= 0 {
+		return 1
+	}
+	return explained / total
+}
+
+// onHarmonic reports whether a frequency is within tolerance of a harmonic of
+// f0.
+func onHarmonic(freq, f0, tolerance float64) bool {
+	harmonic := math.Round(freq / f0)
+	return harmonic >= 1 && math.Abs(freq-harmonic*f0) <= tolerance
+}
+
+// AnalyzeFile loads an audio file (WAV, RF64 or FLAC) and analyses it with the
+// default settings. The caller supplies the capture metadata, since it is a
+// fact about the recording rather than a measurement. A sample whose
+// estimated runtime exceeds maxEstimatedSeconds is refused with an
+// *EstimateError instead of being analysed; pass zero to disable the budget.
 func AnalyzeFile(ctx context.Context, path string, provenance Provenance, maxEstimatedSeconds float64) (Profile, error) {
-	signal, err := OpenWAV(path)
+	signal, err := OpenAudio(path)
 	if err != nil {
 		return Profile{}, err
 	}

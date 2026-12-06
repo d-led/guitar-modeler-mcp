@@ -19,7 +19,7 @@ func newAnalyzeCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "analyze <file.wav>",
 		Short: "Analyze a guitar or bass sample into a device-independent tone profile",
-		Long:  "Analyze a short guitar or bass recording into a tone profile: register, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units.\n\nExpected audio: 5-30 s of one instrument, single notes or a monophonic phrase, DI or close-mic, with no backing track. For a full band sample pass --input mix: pitch, pickup and instrument class are then skipped, and only tone, dynamics and effects are reported.\n\nThe cost is estimated before the analysis runs; a sample whose estimate exceeds --max-seconds is refused rather than started.",
+		Long:  "Analyze a short guitar or bass recording into a tone profile: register, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units.\n\nExpected audio: 5-30 s of one instrument, single notes or a monophonic phrase, DI or close-mic, with no backing track. For a full band sample pass --input mix: pitch, pickup and instrument class are then skipped, and only tone, dynamics and effects are reported.\n\nFormats: WAV, RF64 and FLAC. The cost is estimated before the analysis runs; a sample whose estimate exceeds --max-seconds is refused rather than started.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			kind, err := audio.ParseInputKind(input)
@@ -29,7 +29,7 @@ func newAnalyzeCmd() *cobra.Command {
 			provenance := audio.Provenance{Input: kind, PickupPosition: pickup, Note: note}
 
 			if estimateOnly {
-				signal, err := audio.OpenWAV(args[0])
+				signal, err := audio.OpenAudio(args[0])
 				if err != nil {
 					return err
 				}

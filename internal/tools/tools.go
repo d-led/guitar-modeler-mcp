@@ -60,7 +60,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 		Name:        "analyze_audio",
 		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player.",
 		InputSchema: objectSchema(map[string]any{
-			"file":          stringSchema("Path to a WAV or RF64 file."),
+			"file":          stringSchema("Path to a WAV, RF64 or FLAC file."),
 			"input":         stringSchema("Capture kind: di, amp, mic, or mix. Expected audio is one instrument, single notes or a monophonic phrase; mix skips pitch and pickup."),
 			"pickup":        stringSchema("Optional pickup used: bridge, middle or neck."),
 			"note":          stringSchema("Optional free-form note about the sample."),
@@ -80,7 +80,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 				Note:           argString(args, "note"),
 			}
 			if argBool(args, "estimate_only", false) {
-				signal, err := audio.OpenWAV(path)
+				signal, err := audio.OpenAudio(path)
 				if err != nil {
 					return "", err
 				}

@@ -25,6 +25,15 @@ download \
 download \
 	"https://upload.wikimedia.org/wikipedia/commons/3/32/Shred.wav" \
 	"shred.wav"
+download \
+	"https://upload.wikimedia.org/wikipedia/commons/f/fe/IbanezAS50_mastil_humbucker_esmuc.flac" \
+	"ibanez-neck-humbucker.flac"
+download \
+	"https://upload.wikimedia.org/wikipedia/commons/b/b6/IbanezAS50_mig_singlesingle_esmuc.flac" \
+	"ibanez-middle-single.flac"
+download \
+	"https://upload.wikimedia.org/wikipedia/commons/a/a1/IbanezAS50_pont_humbucker_esmuc.flac" \
+	"ibanez-bridge-humbucker.flac"
 
 cat >"$dir/ATTRIBUTION.txt" <<'EOF'
 Samples downloaded by scripts/audio-samples.sh. They are not committed.
@@ -41,13 +50,24 @@ shred.wav
 
 The capture chain of both samples is unknown, so they are analysed without a
 declared input kind. They are smoke tests for the analyser, not training data.
+
+ibanez-*.flac
+  Ibanez AS 50 improvisations by Escola Superior de Música de Catalunya
+  https://commons.wikimedia.org/wiki/File:IbanezAS50_mastil_humbucker_esmuc.flac
+  https://commons.wikimedia.org/wiki/File:IbanezAS50_mig_singlesingle_esmuc.flac
+  https://commons.wikimedia.org/wiki/File:IbanezAS50_pont_humbucker_esmuc.flac
+  CC BY-SA 4.0, 13-16 s, labelled neck / middle / bridge pickup
+
+These are polyphonic improvisations, so pitch and pickup may stay unmeasured;
+they exercise FLAC decoding and the analyser's refusal to guess.
 EOF
 
 bin="$dir/guitar-modeler-mcp"
 echo "building analyzer"
 go build -o "$bin" .
 
-for sample in "$dir"/*.wav; do
+for sample in "$dir"/*.wav "$dir"/*.flac; do
+	[[ -f "$sample" ]] || continue
 	name="$(basename "$sample")"
 	echo
 	echo "== $name"

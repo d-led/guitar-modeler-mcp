@@ -9,6 +9,10 @@ import (
 // envelope; 5 ms is short enough to see a pick attack.
 const envelopeWindowSeconds = 0.005
 
+// maxAttackSeconds is the longest rise a pluck can have. Anything slower is a
+// swell or the loudest part of a performance, not an attack.
+const maxAttackSeconds = 0.25
+
 // EstimateAttack returns the 10-90% rise time of the first note in ms. A
 // signal whose onset is already past the first frame is unmeasurable and
 // reports an empty Measurement.
@@ -39,6 +43,9 @@ func EstimateAttack(s Signal) Measurement {
 	}
 
 	attackMS := float64(end) / float64(s.SampleRate) * 1000
+	if attackMS > maxAttackSeconds*1000 {
+		return Measurement{}
+	}
 	return Measured(attackMS, clamp01(peak/0.05))
 }
 

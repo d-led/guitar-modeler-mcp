@@ -81,6 +81,7 @@ func TrackF0(ctx context.Context, s Signal, cfg PitchConfig) (F0Track, error) {
 
 // summarise fills the median and range from the voiced frames.
 func (t *F0Track) summarise() {
+	t.MedianHz, t.MinHz, t.MaxHz = 0, 0, 0
 	if len(t.frames) == 0 {
 		return
 	}

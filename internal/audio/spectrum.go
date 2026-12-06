@@ -115,6 +115,17 @@ func (s Spectrum) power(bin int) float64 {
 	return math.Pow(10, s.PowerDB[bin]/10)
 }
 
+// powerNear is the strongest bin within tolerance of freq.
+func (s Spectrum) powerNear(freq, tolerance float64) float64 {
+	strongest := 0.0
+	for bin := 1; bin < len(s.PowerDB); bin++ {
+		if math.Abs(s.FreqHz(bin)-freq) <= tolerance {
+			strongest = math.Max(strongest, s.power(bin))
+		}
+	}
+	return strongest
+}
+
 // empty reports whether the spectrum carries no bins.
 func (s Spectrum) empty() bool { return len(s.PowerDB) < 2 }
 

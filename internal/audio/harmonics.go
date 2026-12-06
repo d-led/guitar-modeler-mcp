@@ -17,7 +17,10 @@ const minHarmonicFit = 6
 const identifiabilityRatio = 1.5
 
 // minPickupConfidence is the fit quality required to name a switch position.
-const minPickupConfidence = 0.5
+// It is high because the ratio-to-position mapping assumes a common pickup
+// layout: a longer or shorter scale shifts every position, so a weakly
+// identified comb must not be turned into an instruction.
+const minPickupConfidence = 0.8
 
 // harmonicEnvelope is the median amplitude of every harmonic across a sample's
 // clearly voiced frames, with index 0 holding the fundamental.

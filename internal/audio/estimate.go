@@ -44,6 +44,7 @@ func EstimateWork(s Signal, provenance Provenance, cfg Config) Work {
 	window := frameLen / 2
 	maxTau := minInt(window-1, int(float64(s.SampleRate)/cfg.Pitch.MinHz))
 	operations := float64(work.PitchFrames) * float64(maxInt(window, 0)) * float64(maxInt(maxTau, 0))
+	operations += float64(work.PitchFrames) * float64(frameLen) * 12             // per-frame validation FFT
 	operations += float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12 // FFT and accumulate
 	operations += float64(len(s.Samples)) * 8                                    // envelope, hum, delay, loudness
 

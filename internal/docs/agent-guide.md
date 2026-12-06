@@ -1018,8 +1018,9 @@ it emulates, and the raw parameter values, so the player can dial it in by hand.
 
 ## Audio analysis (tone profiles)
 
-`analyze_audio` (and the CLI `analyze <file.wav>`) turns a short guitar or
-bass recording into a device-independent **tone profile** in canonical units.
+`analyze_audio` (and the CLI `analyze <file>`) turns a short guitar or bass
+recording (WAV, RF64 or FLAC) into a device-independent **tone profile** in
+canonical units.
 The profile is the input side of a recipe: it describes the source and the
 tone, not a device, so the same profile can be realised with any device's
 design tool.
@@ -1040,8 +1041,11 @@ design tool.
 - **Source.** Median/min/max f0, tuning offset in cents, a guitar/bass class
   with a confidence, and the pickup **distance ratio** rho = d/L. A pickup's
   comb nulls fall at harmonic multiples of 1/rho, so rho is pitch-invariant;
-  it maps to bridge/middle/neck. When `uncertain` names `pickup.position` or
-  `instrument.class`, the profile is asking the player rather than guessing.
+  it maps to bridge/middle/neck only when the comb is strongly identified,
+  because the same ratio is a different switch position on a different
+  scale. Treat rho as the fingerprint and the named position as a hint.
+  When `uncertain` names `pickup.position` or `instrument.class`, the profile
+  is asking the player rather than guessing.
 - **Gain.** Harmonic richness, dB/oct slope and odd/even balance of the
   harmonic envelope, plus spectral flatness. Odd/even is a symmetry measure,
   not a gain measure: symmetric clipping is odd-only, asymmetry adds evens.
