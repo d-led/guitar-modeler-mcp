@@ -9,3 +9,6 @@ guitar-modeler-mcp
 
 # CI-generated test reports
 /build/
+
+# Downloaded analysis samples (see scripts/audio-samples.sh)
+/.audio-samples/
