@@ -1,0 +1,169 @@
+package gp200
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	device "github.com/d-led/guitar-modeler-mcp/internal/gp200"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
+)
+
+func TestEncodeLaysAPlannedToneOntoTheGP200(t *testing.T) {
+	// given a mapped Gigboard tone with matching units on both sides
+	neutral := neutralTone()
+
+	// when it is planned and encoded
+	report, err := plan.Build(neutral, "gp200")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	if len(encoded.Lost) > 0 {
+		t.Fatalf("nothing should be lost: %v", encoded.Lost)
+	}
+
+	// then the spec carries the mapped models and builds a real preset
+	preset, rejected, err := device.BuildPreset(encoded.Spec)
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+	if len(rejected) > 0 {
+		t.Fatalf("rejected params: %v", rejected)
+	}
+	ampSlot := slotOf(t, "AMP")
+	amp := preset.Blocks[ampSlot]
+	if got := device.EffectName(amp.EffectID); !strings.Contains(got, "800") {
+		t.Fatalf("amp = %q, want a GP-200 JCM800", got)
+	}
+
+	// and the gain, measured as a percent on both devices, kept its value
+	gain := defNamed(t, amp.EffectID, "gain")
+	if got := amp.Params[gain.Index]; got != 70 {
+		t.Fatalf("gain = %v, want the source's 70", got)
+	}
+	if !contains(encoded.Verbatim, "82 Lead 800 100W.gain") {
+		t.Fatalf("verbatim = %v, want the amp gain", encoded.Verbatim)
+	}
+}
+
+func TestEncodeReportsABlockTheDeviceCannotTake(t *testing.T) {
+	// given a tone with a second amp, which the GP-200's single AMP block cannot hold
+	neutral := neutralTone()
+	neutral.Graph.Nodes = append(neutral.Graph.Nodes, xchange.Node{
+		ID: "amp2", Kind: xchange.KindBlock, Block: &xchange.Block{
+			Model: "65 Black SR", Role: xchange.RoleAmp, Enabled: true,
+		},
+	})
+	neutral.Graph.Edges = append(neutral.Graph.Edges,
+		xchange.Edge{From: "cab", To: "amp2"},
+		xchange.Edge{From: "amp2", To: "fx"},
+	)
+
+	report, err := plan.Build(neutral, "gp200")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the extra amp is reported, not silently overwritten
+	if !containsText(encoded.Lost, "one amp block") {
+		t.Fatalf("lost = %v, want the second amp named", encoded.Lost)
+	}
+}
+
+func TestEncodeRefusesAPlanForAnotherDevice(t *testing.T) {
+	// given a plan made for the Mooer
+	report := plan.Report{Target: "ge200"}
+
+	// then the GP-200 encoder refuses it rather than guessing
+	if _, err := Encode(neutralTone(), report); err == nil {
+		t.Fatal("expected an error for a plan targeting another device")
+	}
+}
+
+// neutralTone is a serial Gigboard tone in the neutral form.
+func neutralTone() xchange.Preset {
+	return xchange.Preset{
+		Name:   "Tone",
+		Source: "gigboard",
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "82 Lead 800 100W", Role: xchange.RoleAmp, Enabled: true,
+					Params: []xchange.Param{{
+						Name: "Gain", Canonical: "gain", Unit: xchange.UnitPercent, Value: 70,
+						Raw: xchange.RawValue{Value: 70, Min: 0, Max: 100, Curve: xchange.CurveLinear},
+					}},
+				}},
+				{ID: "cab", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "4x12 Green 25W", Role: xchange.RoleCab, Enabled: true,
+				}},
+				{ID: "fx", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "Green JRC-OD", Role: xchange.RoleFX, Enabled: true,
+					Params: []xchange.Param{{
+						Name: "Drive", Canonical: "gain", Unit: xchange.UnitPercent, Value: 40,
+						Raw: xchange.RawValue{Value: 40, Min: 0, Max: 100, Curve: xchange.CurveLinear},
+					}},
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{
+				{From: "in", To: "amp"},
+				{From: "amp", To: "cab"},
+				{From: "cab", To: "fx"},
+				{From: "fx", To: "out"},
+			},
+		},
+	}
+}
+
+func slotOf(t *testing.T, module string) int {
+	t.Helper()
+	for i, m := range device.SlotModules() {
+		if m == module {
+			return i
+		}
+	}
+	t.Fatalf("the GP-200 has no %s block", module)
+	return 0
+}
+
+func defNamed(t *testing.T, code uint32, canonical string) device.ParamDef {
+	t.Helper()
+	for _, def := range device.Params(code) {
+		if cookbook.Canonical(def.Name) == canonical {
+			return def
+		}
+	}
+	t.Fatalf("effect %q has no %q knob", device.EffectName(code), canonical)
+	return device.ParamDef{}
+}
+
+func contains(values []string, want string) bool {
+	for _, v := range values {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}
+
+func containsText(values []string, want string) bool {
+	for _, v := range values {
+		if strings.Contains(v, want) {
+			return true
+		}
+	}
+	return false
+}

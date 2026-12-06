@@ -22,8 +22,10 @@ type Spec struct {
 	Tempo  uint16
 	Volume uint8
 	Amp    string // amp model name, or a real-hardware description to resolve
-	Cab    string // cab model name or description (optional)
-	FX     []FXSpec
+	// AmpParams are raw amp knob values keyed by the editor's parameter names.
+	AmpParams map[string]float32
+	Cab       string // cab model name or description (optional)
+	FX        []FXSpec
 }
 
 // slotIndex maps a module name to its physical block position.
@@ -153,7 +155,7 @@ func BuildPreset(s Spec) (Preset, []string, error) {
 	if err != nil {
 		return p, rejected, err
 	}
-	place(&p.Blocks[3], 3, ampCode, true, nil)
+	place(&p.Blocks[3], 3, ampCode, true, s.AmpParams)
 
 	if s.Cab != "" {
 		cabCode, err := resolveCab(s.Cab)
