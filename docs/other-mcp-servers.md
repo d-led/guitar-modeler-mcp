@@ -1,0 +1,128 @@
+# Working with other MCP servers
+
+This tool measures a take, designs a preset and moves presets between the devices
+it supports. Some jobs around that loop belong to other MCP servers. This page
+records which ones were actually tried, what they returned on our own sample
+files, and where each one fits — so the handoff in the
+[agent guide](https://github.com/d-led/guitar-modeler-mcp/blob/main/internal/docs/agent-guide.md)
+rests on evidence rather than on a server's own description.
+
+Probed 2026-12-07 on macOS, against `.audio-samples/ibanez-bridge-humbucker.flac`
+and `.audio-samples/shred.wav`.
+
+## Tried here, and what came back
+
+### `mshark1/audio-mcp` — MIT, Python, `uvx audio-mcp`, no keys, runs locally
+
+Started over stdio with `uvx` and answered in seconds. Its `audio_analyze` on the
+Ibanez bridge-humbucker DI reported peak −4.79 dBFS, true peak −4.79 dBTP, RMS
+−30.42 dBFS, LUFS −29.6, crest factor 25.62 dB, a −57 dBFS noise floor, a 1178 Hz
+spectral centroid, an 85% rolloff at 1482 Hz and tempo 119 BPM, plus one issue
+line: **"Almost no content above 13.0 kHz; could be a low-bitrate or upsampled
+source."**
+
+That issue line is the reason to run it before anything else: it says whether the
+reference can support high-band measurements at all. `audio_view` wrote a
+spectrogram PNG (396 KB) for a vision-capable model. `audio_compare` returned a
+metric table with a `change` per field and a plain-language summary — run on a
+file against itself it reported "No large differences in level, length,
+brightness or band balance", i.e. a null test.
+
+**Numbering trap, measured.** The same DI file through three analyzers:
+
+| Quantity | Ours | `audio-mcp` | `audio-analyzer-rs` |
+|---|---|---|---|
+| spectral flatness | 0.00097 | 0.021 | 0.0267 |
+| LUFS integrated | not reported | −29.6 | −26.6 |
+| true peak | not reported | −4.79 dBTP | −4.8 dBTP |
+| crest factor | not reported | 25.62 dB | 25.6 dB |
+| centroid | not reported | 1178 Hz | 1030 Hz |
+| dynamics | `loudness_range_db` 19.39 | `lufs_momentary_max` −22.45 | LRA 3.6 LU, loudness range 33.3 dB |
+
+Same-looking names, different definitions. Ours is the **power-domain**
+flatness over 100 Hz–10 kHz; √0.00097 = 0.031, which lands in their
+magnitude-domain range, so the gap is a convention (power vs magnitude, band
+limits), not a disagreement about the sound. The two loudness numbers disagree
+by 3 LU because one decodes to mono and the other sums stereo per BS.1770 — a
+3 LU error the moment the numbers are mixed. Never translate one into the other;
+re-measure the file with the tool whose vocabulary you will use.
+
+**Fits:** provenance and delivery checks before analysis, the null test after a
+bounce or a reamp ("is this the same take with only the gain moved?"), and a
+spectrogram for a model that can see one. Everything it measures about the tone
+itself, this tool already reports in device-oriented units.
+
+### `JuzzyDee/audio-analyzer-rs` — MIT, Rust, built from source in 25 s
+
+**Run here:** clone, `cargo build --release`, then `./target/release/cli <file>`
+and `./target/release/cli compare a b`. It decodes without FFmpeg or Python and
+analyses a 15 s file in about 50 ms. On our DI it reported spectral centroid
+1030 Hz, bandwidth 1595 Hz, rolloff 1677 Hz, seven producer-band energies as
+RMS, spectral contrast 10–40 dB per band, crest factor 25.6 dB, LRA 3.6 LU,
+LUFS −26.6, true peak −4.8 dBTP, tempo stability 0.861, percussive ratio 0.212
+and section boundaries; its `compare` printed a side-by-side table with a
+`~same` verdict per metric and the streaming-target gain (Spotify −14 LUFS: up
+12.6 dB).
+
+**Fits:** spectral contrast (peak-minus-valley per band, which neither this tool
+nor `audio-mcp` reports), streaming loudness targets, section boundaries, and the
+per-frame phase time series that shows *where* a stereo image collapses. Its key
+detection named "B major" on a blues lick — another reason to keep pitch-class
+verdicts out of a device design.
+
+### `tolutronics/audio-processing-mcp` — MIT, Python, Demucs
+
+Read, **not run**: it installs Torch and downloads Demucs weights. It exposes
+`generate_stems`, `isolate_instrument` (with `htdemucs_6s`: vocals, drums, bass,
+piano, guitar, other), `split_stems`, `create_loop`, `analyze_audio`,
+`separate_vocal_ranges`, `extract_vocal_harmonies`.
+
+**Fits:** one job only, but it is the one this tool cannot do — turning a full
+mix into a guitar stem, so that `analyze_audio` here has a single instrument to
+measure. Its own `analyze_audio` output (tempo, key, centroid, rolloff, RMS) is
+coarser than our profile and does not need to be used.
+
+### `chrissdks/ToneMakerMCP` — TypeScript, needs a TONE3000 secret key
+
+Read, **not run** (no key). Tools: `search_tone3000`, `get_tone3000_tone`,
+`search_tone3000_cabs`, `search_amplitube_gear`, `recommend_tone_chain`,
+`compare_tones`, `troubleshoot_tone`, `get_user_tone_profile`,
+`save_user_tone_profile`, `open_tone_explorer`. Its README states plainly that it
+**"does not listen to audio, match recordings, control a DAW, or generate preset
+files"**, and that preset generation was removed in 0.3.0.
+
+**Fits:** choosing a capture or a piece of gear (TONE3000 `.nam`, AmpliTube
+catalog). That is a different decision from a device preset: bring the gear it
+names back here as the amp/cab/fx description, and let `search_catalog`,
+`map_ingredients` and the device's design tool do the rest.
+
+### `daverage/tonesearch` — PolyForm Noncommercial, Python/Flask, needs a key and an AI provider
+
+Read, **not run** (no key; licence is non-commercial). Its MCP tools are
+`web_research`, `search_packs`, `lookup`, `list_pack_models`, `download_link`,
+`save_gear`, `rate_result`, plus a hosted endpoint. It researches the tone in
+plain words and ranks TONE3000 packs.
+
+**Fits:** the same capture-choice job as ToneMakerMCP, from a web-research angle.
+Note the licence before depending on it in any commercial setting.
+
+### `SoundCraft` DAW MCP server — the edit-and-bounce half
+
+Already documented in the `soundcraft-daw` skill: import, edit, automate, bounce.
+It has no loudness meter of its own, which is why the loop is: measure here,
+edit there, bounce, measure here again.
+
+## What this means for a mapping or a design
+
+1. **Provenance first.** Ask `audio-mcp`'s `audio_analyze` whether the reference
+   is lossy or upsampled. A low-bitrate file has no honest high end, so cab and
+   mic-distance measurements from it are noise.
+2. **One instrument.** If the reference is a mix, take a guitar stem out first,
+   then `analyze_audio` here.
+3. **One vocabulary.** All tone numbers that end up in a recipe or a design come
+   from this tool's profile, not from a foreign analyzer.
+4. **Compare with a null test.** `audio-mcp`'s `audio_compare` answers whether a
+   reamp or a bounce differs by more than level; this tool's profile says what
+   the difference is musically.
+5. **Captures are not presets.** A `.nam` capture is chosen by a TONE3000 server;
+   a device preset is written here. The recipe's `kind` + tags is the handoff.

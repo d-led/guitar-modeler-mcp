@@ -91,8 +91,10 @@ BOSS Waza Air (`.tsl` read/write, setup card, XSONIC AIRSTEP BW footswitch
 modes), Yamaha THR (`.thrl6p` read/write for the THR-II, setup cards) and Neural DSP Quad Cortex (catalog,
 translation, per-model parameters, a setup card plus a `.pb` reference archive,
 and `qcctl` live USB). See [Quad Cortex](docs/quad-cortex.md) for exactly what
-the Quad Cortex workflow can and cannot do; planned work lives in
-[docs/roadmap.md](docs/roadmap.md).
+the Quad Cortex workflow can and cannot do, and
+[other MCP servers](docs/other-mcp-servers.md) for which analysis and capture
+servers were tried, what they return, and where each one hands off to this tool;
+planned work lives in [docs/roadmap.md](docs/roadmap.md).
 
 ## Workflow
 

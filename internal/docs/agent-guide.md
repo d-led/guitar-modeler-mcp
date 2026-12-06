@@ -1136,24 +1136,46 @@ things it does not do, each with the next step:
 
 - **Separate an instrument from a mix.** A full mix has no single f0 or pickup
   comb, so `input: mix` reports tone, dynamics and effects only. Isolate the
-  guitar first with a stem-separation tool (one running htdemucs will do), then
-  analyze that stem. Do not infer pitch or pickup from the mix.
+  guitar first with a stem-separation server (a Demucs-backed one with
+  `htdemucs_6s` yields a guitar stem), then analyze that stem. Do not infer
+  pitch or pickup from the mix.
 - **Choose a capture or gear on another platform.** A `.nam` capture or an
   AmpliTube model is a different kind of choice from a device preset; a
-  TONE3000-oriented server answers *which capture*, not *which block on this
-  device*. Bring the description back here: the recipe's `kind` + tag
-  vocabulary is the handoff into `search_catalog`, `map_ingredients` and the
-  device's design tool. This tool writes no Fractal, Helix or NAM file.
+  TONE3000-oriented server (ToneMakerMCP, tonesearch — both need a TONE3000
+  key) answers *which capture*, not *which block on this device*. Bring the
+  description back here: the recipe's `kind` + tag vocabulary is the handoff
+  into `search_catalog`, `map_ingredients` and the device's design tool. This
+  tool writes no Fractal, Helix or NAM file.
+- **Check the reference itself.** A local, key-free server (`audio-mcp`, run
+  with `uvx audio-mcp`) reports true peak, LUFS, clipping and noise floor and
+  names provenance problems — on our own DI it said "almost no content above
+  13.0 kHz; could be a low-bitrate or upsampled source". Do that before
+  trusting any high-band measurement, and use its `audio_compare` for a null
+  test after a reamp or a bounce ("same take, only the gain moved?"). Its
+  `audio_view` renders a spectrogram for a model that can see one.
+  `audio-analyzer-rs` (Rust, no dependencies, builds in half a minute) adds
+  spectral contrast per band, streaming loudness targets and section boundaries
+  if the question is about the recording rather than the amp.
 - **Edit and bounce.** For a DAW (the SoundCraft MCP server, or any host), the
   loop is: analyze the take → apply the levels and knobs it names → bounce →
-  analyze the bounce. Compare the two profiles field by field, and only when
-  both were captured the same way (`input` kind, pickup): the same amp through
-  a DI and a close mic is not a like-for-like comparison.
-- **Convert a foreign number into ours.** Another analyzer's band energy,
-  crest factor or spectral contrast is comparable only if its window, reference
-  and weighting match; prefer re-running `analyze_audio` on the same file over
-  translating someone else's number, and if you must translate, say what you
-  mapped it from. Unmeasured entries stay unmeasured here rather than guessed.
+  null-test the bounce → analyze it again. Compare the two profiles field by
+  field, and only when both were captured the same way (`input` kind, pickup):
+  the same amp through a DI and a close mic is not a like-for-like comparison.
+
+**Never convert a foreign number into ours.** Measured on one DI file, our
+`spectral_flatness` is 0.00097 where `audio-mcp` reports 0.021 and
+`audio-analyzer-rs` 0.0267 — ours is the power-domain figure over 100 Hz–10 kHz
+and √0.00097 = 0.031 lands in their magnitude-domain range, so the gap is a
+convention. Those two also report LUFS −29.6 and −26.6 for the same file, three
+units apart, because one decodes to mono and the other sums stereo. Our
+`dynamics.loudness_range_db` (19.39 dB) is not their `crest_factor_db` (25.62
+dB), and their band energies are RMS while ours are dB relative. Re-measure the
+file with the tool whose vocabulary you will use, and keep every number that
+reaches a recipe or a design in this tool's units. Unmeasured entries stay
+unmeasured here rather than guessed.
+
+`docs/other-mcp-servers.md` in the repository records which of those servers
+were actually run, what they returned, and their licences.
 
 Scripting needs no MCP host: the CLI runs the same tools (`analyze`, `design`,
 `map`, `decode`, …). A host is only needed to reach another server's tools.
