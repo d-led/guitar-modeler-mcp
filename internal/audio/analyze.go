@@ -36,18 +36,9 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 	if err != nil {
 		return Profile{}, err
 	}
-
-	var track F0Track
-	var envelope harmonicEnvelope
-	if provenance.Input.Monophonic() {
-		track, err = TrackF0(ctx, s, cfg.Pitch)
-		if err != nil {
-			return Profile{}, err
-		}
-		envelope, err = measureHarmonics(ctx, s, track)
-		if err != nil {
-			return Profile{}, err
-		}
+	track, envelope, err := pitchAndHarmonics(ctx, s, provenance, cfg)
+	if err != nil {
+		return Profile{}, err
 	}
 	if err := ctx.Err(); err != nil {
 		return Profile{}, err
@@ -77,6 +68,23 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 		return Profile{}, err
 	}
 	return profile, nil
+}
+
+// pitchAndHarmonics returns the pitch track and harmonic envelope, or zero
+// values for a mix, where neither can be measured.
+func pitchAndHarmonics(ctx context.Context, s Signal, provenance Provenance, cfg Config) (F0Track, harmonicEnvelope, error) {
+	if !provenance.Input.Monophonic() {
+		return F0Track{}, harmonicEnvelope{}, nil
+	}
+	track, err := TrackF0(ctx, s, cfg.Pitch)
+	if err != nil {
+		return F0Track{}, harmonicEnvelope{}, err
+	}
+	envelope, err := measureHarmonics(ctx, s, track)
+	if err != nil {
+		return F0Track{}, harmonicEnvelope{}, err
+	}
+	return track, envelope, nil
 }
 
 // AnalyzeFile loads a WAV file and analyses it with the default settings. The

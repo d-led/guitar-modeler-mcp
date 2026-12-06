@@ -31,26 +31,23 @@ func TestParseInputKind(t *testing.T) {
 }
 
 func TestMixSkipsPitchAndPickup(t *testing.T) {
-	bass := harmonicTone(41.2, 2, testRate, func(h int) float64 { return 1 / float64(h) })
-	guitar := harmonicTone(207.65, 2, testRate, func(h int) float64 { return 1 / float64(h) })
-	samples := make([]float64, len(bass))
-	for i := range samples {
-		samples[i] = 0.7*bass[i] + 0.3*guitar[i]
-	}
+	profile := analyzeTestMix(t)
 
-	profile, err := Analyze(context.Background(), signalAt(testRate, samples), Provenance{Input: InputMix}, DefaultConfig)
-	if err != nil {
-		t.Fatalf("analyze mix: %v", err)
+	for _, check := range []struct {
+		name   string
+		failed bool
+	}{
+		{"class is unknown", profile.Instrument.Class != "unknown"},
+		{"f0 is named", profile.Instrument.F0MedianHz.Valid()},
+		{"pickup ratio is named", profile.Pickup.Ratio.Valid()},
+		{"pickup position is named", profile.Pickup.Position != PositionUnknown},
+	} {
+		if check.failed {
+			t.Fatalf("%s, want the mix to leave it unmeasured", check.name)
+		}
 	}
-
-	if profile.Instrument.Class != "unknown" {
-		t.Fatalf("class = %q, want unknown for a mix", profile.Instrument.Class)
-	}
-	if profile.Instrument.F0MedianHz.Valid() {
-		t.Fatalf("f0 = %+v, want unmeasured for a mix", profile.Instrument.F0MedianHz)
-	}
-	if profile.Pickup.Ratio.Valid() || profile.Pickup.Position != PositionUnknown {
-		t.Fatalf("pickup = %+v, want unmeasured for a mix", profile.Pickup)
+	if !contains(profile.Uncertain, "instrument.class") || !contains(profile.Uncertain, "pickup.position") {
+		t.Fatalf("uncertain = %v, want the skipped entries named", profile.Uncertain)
 	}
 
 	// Tone, dynamics and effects remain meaningful in a mix.
@@ -60,9 +57,22 @@ func TestMixSkipsPitchAndPickup(t *testing.T) {
 	if !profile.Dynamics.AttackMS.Valid() {
 		t.Fatal("attack must still be measured")
 	}
-	if !contains(profile.Uncertain, "instrument.class") || !contains(profile.Uncertain, "pickup.position") {
-		t.Fatalf("uncertain = %v, want the skipped entries named", profile.Uncertain)
+}
+
+// analyzeTestMix is a bass line with a guitar on top: no single f0.
+func analyzeTestMix(t *testing.T) Profile {
+	t.Helper()
+	bass := harmonicTone(41.2, 2, testRate, func(h int) float64 { return 1 / float64(h) })
+	guitar := harmonicTone(207.65, 2, testRate, func(h int) float64 { return 1 / float64(h) })
+	samples := make([]float64, len(bass))
+	for i := range samples {
+		samples[i] = 0.7*bass[i] + 0.3*guitar[i]
 	}
+	profile, err := Analyze(context.Background(), signalAt(testRate, samples), Provenance{Input: InputMix}, DefaultConfig)
+	if err != nil {
+		t.Fatalf("analyze mix: %v", err)
+	}
+	return profile
 }
 
 func TestEstimateWorkSkipsPitchForAMix(t *testing.T) {
