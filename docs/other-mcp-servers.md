@@ -38,6 +38,7 @@ brightness or band balance", i.e. a null test.
 | loudness range | 3.55 LU (EBU) | `lufs_momentary_max` −22.45 | LRA 3.6 LU |
 | crest factor | not reported | 25.62 dB | 25.6 dB |
 | centroid | not reported | 1178 Hz | 1030 Hz |
+| usable bandwidth | 9.48 kHz | not reported | not reported |
 | dynamics | `loudness_range_db` 19.39 | — | loudness range 33.3 dB |
 
 Same-looking names, different definitions. Ours is the **power-domain**
@@ -53,12 +54,11 @@ identical channels — feeding our own tool the dual-mono copy gives −26.59.
 `audio-mcp`'s momentary maximum and their crest factor are still not our
 fields: re-measure the file with the tool whose vocabulary you will use.
 
-**Fits:** provenance checks before analysis (its "almost no content above
-13.0 kHz" line names a lossy or upsampled source, which ours does not), the
-spectrogram for a model that can see one, and a second opinion on a null test —
-`compare_audio` here already answers whether a bounce matches its source. Levels
-and loudness are measured here too, so nothing about the tone itself needs this
-server.
+**Fits:** the verdict on provenance — its "almost no content above 13.0 kHz"
+line names a lossy or upsampled source, where ours only measures the edge
+(`tone.usable_bandwidth_hz`, 15.2 kHz on a codec-capped 44.1 kHz lesson take) —
+and the spectrogram for a model that can see one. Levels, loudness and the null
+test are measured here now, so nothing about the tone itself needs this server.
 
 ### `JuzzyDee/audio-analyzer-rs` — MIT, Rust, built from source in 25 s
 
@@ -124,8 +124,9 @@ edit there, bounce, measure here again.
 ## What this means for a mapping or a design
 
 1. **Provenance first.** Ask `audio-mcp`'s `audio_analyze` whether the reference
-   is lossy or upsampled. A low-bitrate file has no honest high end, so cab and
-   mic-distance measurements from it are noise.
+   is lossy or upsampled, and read `tone.usable_bandwidth_hz` here — a low-bitrate
+   file has no honest high end, so cab and mic-distance measurements from it are
+   noise.
 2. **One instrument.** If the reference is a mix, take a guitar stem out first,
    then `analyze_audio` here.
 3. **One vocabulary.** All tone numbers that end up in a recipe or a design come

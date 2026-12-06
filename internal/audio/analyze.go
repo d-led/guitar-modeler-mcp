@@ -80,6 +80,7 @@ func applySpectrum(p *Profile, spectrum Spectrum) {
 		p.Gain.SpectralFlatness = Measured(spectrum.Flatness(), 1)
 	}
 	p.Tone.CabLowCutHz, p.Tone.CabHighRolloffHz = EstimateCabCutoffs(spectrum)
+	p.Tone.UsableBandwidthHz = EstimateUsableBandwidth(spectrum)
 }
 
 // stereoFrom measures the stereo image and, for a single-instrument capture,

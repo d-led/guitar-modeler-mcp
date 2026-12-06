@@ -111,6 +111,10 @@ type Tone struct {
 	CabLowCutHz      Measurement    `json:"cab_low_cut_hz"`
 	CabHighRolloffHz Measurement    `json:"cab_high_rolloff_hz"`
 	MicDistanceM     Measurement    `json:"mic_distance_m"`
+	// UsableBandwidthHz is how far the recording itself extends. A capture
+	// capped by a lossy codec stops early, and the bands above the cap hold no
+	// information about the source.
+	UsableBandwidthHz Measurement `json:"usable_bandwidth_hz"`
 }
 
 // Dynamics is the amplitude envelope and the compression the chain applies.
@@ -215,6 +219,7 @@ var features = []feature{
 	{"tone.cab_low_cut_hz", 10, func(p Profile) Measurement { return p.Tone.CabLowCutHz }},
 	{"tone.cab_high_rolloff_hz", 100, func(p Profile) Measurement { return p.Tone.CabHighRolloffHz }},
 	{"tone.mic_distance_m", 0.01, func(p Profile) Measurement { return p.Tone.MicDistanceM }},
+	{"tone.usable_bandwidth_hz", 500, func(p Profile) Measurement { return p.Tone.UsableBandwidthHz }},
 
 	{"dynamics.attack_ms", 3, func(p Profile) Measurement { return p.Dynamics.AttackMS }},
 	{"dynamics.decay_db_s", 5, func(p Profile) Measurement { return p.Dynamics.DecayDBPerS }},

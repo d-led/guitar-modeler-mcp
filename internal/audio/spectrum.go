@@ -77,16 +77,19 @@ func accumulatePower(ctx context.Context, s Signal, frameLen int, window []float
 	return accumulated, frames, nil
 }
 
-// powerToDB converts power to dB relative to the strongest non-DC bin.
+// powerToDB converts power to dB relative to the strongest non-DC bin. A
+// signal that carries no power has no spectrum at all: the slice is nil rather
+// than a flat line at 0 dB, which would read as a full-band signal to every
+// reader of the bins.
 func powerToDB(power []float64, scale float64) []float64 {
 	strongest := 0.0
 	for k := 1; k < len(power) && scale > 0; k++ {
 		strongest = math.Max(strongest, power[k]/scale)
 	}
-	powerDB := make([]float64, len(power))
 	if strongest <= 0 {
-		return powerDB
+		return nil
 	}
+	powerDB := make([]float64, len(power))
 	for k, value := range power {
 		powerDB[k] = 10 * math.Log10(value/scale/strongest+1e-20)
 	}

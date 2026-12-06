@@ -1058,6 +1058,10 @@ design tool.
   recording has a fixed reflection comb. A DI or amp-sim sample has no such
   comb, so the distance stays unmeasured rather than guessed; when it is
   reported, read its confidence first — a weak comb is a hint, not a fact.
+  `tone.usable_bandwidth_hz` is how far the recording itself extends: read the
+  bands above it as the format's edge, not as the cabinet. A 44.1 kHz file that
+  a lossy codec capped stops near 15–16 kHz; a direct recording reaches the
+  sample rate's own limit, and a dark source legitimately ends earlier.
 - **Dynamics and time.** 10-90% attack, the decay rate in dB per second over
   the first 10 dB of the fall, the 50 ms-to-500 ms sustain ratio, loudness
   range, repeating-echo spacing with its feedback and wet mix, reverb RT60,
@@ -1165,17 +1169,18 @@ things it does not do, each with the next step:
   description back here: the recipe's `kind` + tag vocabulary is the handoff
   into `search_catalog`, `map_ingredients` and the device's design tool. This
   tool writes no Fractal, Helix or NAM file.
-- **Check the reference itself.** Our own delivery numbers (LUFS, true peak,
-  loudness range) answer whether a file is hot or clipping, but not whether it
-  is lossy or upsampled. A local, key-free server (`audio-mcp`, run with
-  `uvx audio-mcp`) reports that explicitly — on our own DI it said "almost no
-  content above 13.0 kHz; could be a low-bitrate or upsampled source". Do that
-  before trusting any high-band measurement. Its `audio_view` renders a
-  spectrogram for a model that can see one. `audio-analyzer-rs` (Rust, no
-  dependencies, builds in half a minute) adds spectral contrast per band and
-  section boundaries if the question is about the recording rather than the
-  amp. Both report their own loudness numbers and their own null test: keep
-  ours, and re-measure with the tool whose vocabulary you will use.
+- **Check the reference itself.** Our own measurements answer whether a file is
+  hot or clipping (LUFS, true peak) and how far it extends
+  (`tone.usable_bandwidth_hz`), but not whether that edge is a codec cap or the
+  source. A local, key-free server (`audio-mcp`, run with `uvx audio-mcp`) names
+  it — on our own DI it said "almost no content above 13.0 kHz; could be a
+  low-bitrate or upsampled source" — and its `audio_view` renders a spectrogram
+  for a model that can see one. Do that before trusting any high-band
+  measurement. `audio-analyzer-rs` (Rust, no dependencies, builds in half a
+  minute) adds spectral contrast per band and section boundaries if the question
+  is about the recording rather than the amp. Both report their own loudness
+  numbers and their own null test: keep ours, and re-measure with the tool whose
+  vocabulary you will use.
 - **Edit and bounce.** For a DAW (the SoundCraft MCP server, or any host), the
   loop is: analyze the take → apply the levels and knobs it names → bounce →
   null-test the bounce → analyze it again. Compare the two profiles field by

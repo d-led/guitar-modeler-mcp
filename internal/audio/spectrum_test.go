@@ -45,6 +45,18 @@ func TestSpectrumFlatnessSeparatesNoiseFromATone(t *testing.T) {
 	}
 }
 
+// Digital silence carries no bins at all: a flat line at 0 dB would read as a
+// full-band signal to flatness, the cab cutoffs and the bandwidth alike.
+func TestSilenceHasNoSpectrum(t *testing.T) {
+	spectrum := spectrumOf(t, signalAt(44100, make([]float64, 44100)), DefaultSpectrumFrame)
+	if !spectrum.empty() {
+		t.Fatalf("silence produced %d bins", len(spectrum.PowerDB))
+	}
+	if spectrum.Flatness() != 0 {
+		t.Fatalf("silence flatness = %v, want 0", spectrum.Flatness())
+	}
+}
+
 func TestOctaveBandsPutASineInItsBand(t *testing.T) {
 	spectrum := spectrumOf(t, signalAt(44100, sine(1000, 1, 44100)), DefaultSpectrumFrame)
 	bands := spectrum.OctaveBandsDB(OctaveBandCentersHz)
