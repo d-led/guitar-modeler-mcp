@@ -19,6 +19,7 @@ mindmap
       params
       presets
       variants
+    compare
     completion
       bash
       fish
@@ -61,6 +62,7 @@ mindmap
 | `guitar-modeler-mcp catalog params` | Describe a module's parameters: kinds, ranges, units and options |
 | `guitar-modeler-mcp catalog presets` | List factory presets for an effect module |
 | `guitar-modeler-mcp catalog variants` | List the other models in the same family as an effect |
+| `guitar-modeler-mcp compare` | Null-test two recordings: is this the same take with only the level moved? |
 | `guitar-modeler-mcp completion` | Generate the autocompletion script for the specified shell |
 | `guitar-modeler-mcp completion bash` | Generate the autocompletion script for bash |
 | `guitar-modeler-mcp completion fish` | Generate the autocompletion script for fish |
@@ -93,6 +95,7 @@ mindmap
 | --- | --- | --- |
 | `get_guide` | — | Return the agent guide: how the device's signal chain works, the parallel routing topologies and constraints, the effect categories, and the recommended workflow. Read this first when the task is unfamiliar. |
 | `analyze_audio` | `estimate_only`, `file`, `input`, `max_seconds`, `note`, `pickup`, `recipe`, `suggest` | Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics, time-based effects and the delivery level (integrated LUFS, true peak in dBTP, loudness range per EBU R128), in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player. Set suggest to get the front-panel knobs the profile implies (gain, bass, mid, treble, presence, mid_hz), each with the measurement behind it, the caveats that apply and, per device, which knobs that device has no control for — use those values instead of guessing knob positions. The loudness numbers are delivery levels against full scale: use them for a bounce or a streaming target, never as amp gain. |
+| `compare_audio` | `file_a`, `file_b`, `input`, `max_seconds`, `pickup` | Null-test two recordings of the same take, such as a reamp or a bounce against its source: analyze both with the same capture kind, compare every gain-invariant measurement against its own repeatability, and report the level difference in LU and dB. `same` is true only when nothing moved and no field is measured on one side alone; `differing` names the entries that did, so a tone change is not read as a level change. Compare takes recorded the same way (same input kind and pickup), or the difference is the capture, not the take. |
 | `describe_audio` | `file` | Report a recording's shape without measuring a tone on it: a 100 ms level timeline, where the performance stops (near-silence runs of 50 ms or more), the lags its envelope repeats at, and how hot the file is (integrated LUFS, true peak). Use it to choose the window to analyse and to tell a legato take from one with space; a stop's neighbours are where a reverb tail lives. The repeat lags are a hint, not a delay: two players and one echo look identical here, which is why only analyze_audio reports a delay, and only from three events. |
 | `get_fx_placement` | — | Return the effect-placement guidance: which effect categories go before vs after the amp, and how each routing topology's sections map onto the available slots (so you know how many effects fit where). |
 | `search_catalog` | `kind`, `query` | Fuzzy-search every amp, cab, mic and effect by device name, the real hardware it emulates (modeled_after), category or description. Works in both directions: "JCM800" finds "82 Lead 800 100W" and vice versa. Use kind to restrict to amp/cab/mic/fx. |

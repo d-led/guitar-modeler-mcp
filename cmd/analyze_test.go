@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tphakala/go-wav"
 	"github.com/tphakala/go-wav/pcm"
 )
 
@@ -17,27 +18,70 @@ import (
 // analyzer accepts.
 func writeToneWAV(t *testing.T) string {
 	t.Helper()
-	const rate, seconds, hz = 44100, 1.0, 110.0
-	samples := make([]float64, int(rate*seconds))
-	for i := range samples {
-		samples[i] = 0.5 * math.Sin(2*math.Pi*hz*float64(i)/rate)
-	}
+	return write16BitTone(t, 110, 0.5)
+}
+
+// write16BitTone writes one second of a mono tone as 16-bit PCM.
+func write16BitTone(t *testing.T, hz, amplitude float64) string {
+	t.Helper()
+	samples := toneSamples(hz, amplitude)
 	raw := make([]byte, len(samples)*2)
 	for i, sample := range samples {
 		binary.LittleEndian.PutUint16(raw[i*2:], uint16(int16(math.Round(sample*32767))))
 	}
 
+	path := filepath.Join(t.TempDir(), "tone.wav")
+	writeWAV(t, path, pcm.Config{SampleRate: 44100, Channels: 1, BitDepth: 16}, raw)
+	return path
+}
+
+// writeFloatToneAt writes one second of a mono tone as 32-bit float, the
+// format a DAW bounces to, so a level change is exact rather than limited by
+// the quantization floor.
+func writeFloatToneAt(t *testing.T, hz, amplitude float64) string {
+	t.Helper()
+	samples := toneSamples(hz, amplitude)
+	raw := make([]byte, len(samples)*4)
+	for i, sample := range samples {
+		binary.LittleEndian.PutUint32(raw[i*4:], math.Float32bits(float32(sample)))
+	}
+
+	path := filepath.Join(t.TempDir(), "tone-float.wav")
+	writeWAV(t, path, pcm.Config{SampleRate: 44100, Channels: 1, BitDepth: 32, Format: wav.SampleFormatFloat}, raw)
+	return path
+}
+
+// toneSamples is one second of a harmonic tone: a fundamental with its
+// harmonics falling at 1/h, so the shape measurements have something above the
+// noise floor to read.
+func toneSamples(hz, amplitude float64) []float64 {
+	const rate = 44100
+	samples := make([]float64, rate)
+	for h := 1; float64(h)*hz < rate/2; h++ {
+		for i := range samples {
+			samples[i] += math.Sin(2*math.Pi*hz*float64(h)*float64(i)/rate) / float64(h)
+		}
+	}
+	peak := 0.0
+	for _, sample := range samples {
+		peak = math.Max(peak, math.Abs(sample))
+	}
+	for i := range samples {
+		samples[i] *= amplitude / peak
+	}
+	return samples
+}
+
+// writeWAV encodes raw samples and fails the test on any error.
+func writeWAV(t *testing.T, path string, config pcm.Config, raw []byte) {
+	t.Helper()
 	var buffer bytes.Buffer
-	config := pcm.Config{SampleRate: rate, Channels: 1, BitDepth: 16}
 	if err := pcm.EncodeInterleaved(&buffer, config, raw); err != nil {
 		t.Fatalf("encode fixture: %v", err)
 	}
-
-	path := filepath.Join(t.TempDir(), "tone.wav")
 	if err := os.WriteFile(path, buffer.Bytes(), 0o600); err != nil {
 		t.Fatalf("write fixture: %v", err)
 	}
-	return path
 }
 
 // decodeOutput decodes a command's JSON answer into a generic map.

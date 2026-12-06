@@ -120,7 +120,7 @@ func TestIntegrationInitializeAndToolList(t *testing.T) {
 	}
 	for _, want := range []string{
 		"get_guide", "get_fx_placement", "search_catalog",
-		"analyze_audio",
+		"analyze_audio", "compare_audio",
 		"catalog_list_amps", "catalog_list_cabs", "catalog_list_mics", "catalog_list_fx",
 		"catalog_list_fx_categories", "catalog_list_fx_by_category",
 		"catalog_list_block_presets", "catalog_list_module_params", "catalog_list_variants",

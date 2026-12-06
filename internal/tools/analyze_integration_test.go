@@ -97,6 +97,26 @@ func TestIntegrationAnalyzeAudioRejectsUnknownInput(t *testing.T) {
 }
 
 // writeAnalysisFixture writes a 0.5 s 220 Hz mono WAV.
+func TestIntegrationCompareAudioNullTestsTheSameTake(t *testing.T) {
+	server := newIntegrationServer(t)
+	file := writeAnalysisFixture(t)
+
+	answer := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name":      "compare_audio",
+		"arguments": map[string]any{"file_a": file, "file_b": file, "input": "di"},
+	}))
+	var comparison struct {
+		Same     bool `json:"same"`
+		Compared int  `json:"compared"`
+	}
+	if err := json.Unmarshal([]byte(answer), &comparison); err != nil {
+		t.Fatalf("parse comparison: %v\n%s", err, answer)
+	}
+	if !comparison.Same || comparison.Compared == 0 {
+		t.Fatalf("a file did not null-test against itself: %s", answer)
+	}
+}
+
 func writeAnalysisFixture(t *testing.T) string {
 	t.Helper()
 	const (

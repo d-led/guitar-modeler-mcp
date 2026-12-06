@@ -75,6 +75,18 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 		},
 	})
 	s.Register(mcp.Tool{
+		Name:        "compare_audio",
+		Description: "Null-test two recordings of the same take, such as a reamp or a bounce against its source: analyze both with the same capture kind, compare every gain-invariant measurement against its own repeatability, and report the level difference in LU and dB. `same` is true only when nothing moved and no field is measured on one side alone; `differing` names the entries that did, so a tone change is not read as a level change. Compare takes recorded the same way (same input kind and pickup), or the difference is the capture, not the take.",
+		InputSchema: objectSchema(map[string]any{
+			"file_a":      stringSchema("Path to the first WAV, RF64 or FLAC file."),
+			"file_b":      stringSchema("Path to the second WAV, RF64 or FLAC file."),
+			"input":       stringSchema("Capture kind of both files: di, amp, mic, or mix."),
+			"pickup":      stringSchema("Optional pickup used in both files: bridge, middle or neck."),
+			"max_seconds": numberSchema("Refuse a file when its estimated analysis time exceeds this many seconds (default 90)."),
+		}),
+		Handler: compareAudio,
+	})
+	s.Register(mcp.Tool{
 		Name:        "describe_audio",
 		Description: "Report a recording's shape without measuring a tone on it: a 100 ms level timeline, where the performance stops (near-silence runs of 50 ms or more), the lags its envelope repeats at, and how hot the file is (integrated LUFS, true peak). Use it to choose the window to analyse and to tell a legato take from one with space; a stop's neighbours are where a reverb tail lives. The repeat lags are a hint, not a delay: two players and one echo look identical here, which is why only analyze_audio reports a delay, and only from three events.",
 		InputSchema: objectSchema(map[string]any{
@@ -88,4 +100,27 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 			return marshal(audio.Describe(signal))
 		},
 	})
+}
+
+// compareAudio analyzes two files with the same capture context and null-tests
+// them against each other.
+func compareAudio(ctx context.Context, args map[string]any) (string, error) {
+	kind, err := audio.ParseInputKind(argString(args, "input"))
+	if err != nil {
+		return "", err
+	}
+	provenance := audio.Provenance{Input: kind, PickupPosition: argString(args, "pickup")}
+	maxSeconds := float64(audio.DefaultMaxEstimatedSeconds)
+	if requested := argFloat(args, "max_seconds"); requested > 0 {
+		maxSeconds = requested
+	}
+	a, err := audio.AnalyzeFile(ctx, argString(args, "file_a"), provenance, maxSeconds)
+	if err != nil {
+		return "", err
+	}
+	b, err := audio.AnalyzeFile(ctx, argString(args, "file_b"), provenance, maxSeconds)
+	if err != nil {
+		return "", err
+	}
+	return marshal(audio.Compare(a, b))
 }

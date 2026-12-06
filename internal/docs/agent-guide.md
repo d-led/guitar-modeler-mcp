@@ -1106,6 +1106,14 @@ design tool.
   Its repeat lags are a hint, never a delay: two players and one echo look the
   same there, which is why only `analyze_audio` reports `delay_ms`, and only
   from three events.
+- `compare_audio` (CLI `compare a.wav b.wav`) null-tests two recordings of the
+  same take, such as a reamp or a bounce against its source. It analyzes both
+  with the same capture kind, compares every gain-invariant measurement against
+  its own repeatability, and reports the level difference in LU and dB. `same`
+  is true only when nothing moved and no entry is measured on one side alone;
+  `differing` names each entry that moved, with both values. Compare takes
+  recorded the same way: across capture kinds the difference is the microphone,
+  not the take.
 - Two players can hide behind one stereo file. `stereo.part_split_cents` is how
   far the two channels' median pitches are apart: past a semitone the sides
   carry different lines, so the profile adds `instrument.multi` to `uncertain`
@@ -1162,13 +1170,12 @@ things it does not do, each with the next step:
   is lossy or upsampled. A local, key-free server (`audio-mcp`, run with
   `uvx audio-mcp`) reports that explicitly — on our own DI it said "almost no
   content above 13.0 kHz; could be a low-bitrate or upsampled source". Do that
-  before trusting any high-band measurement, and use its `audio_compare` for a
-  null test after a reamp or a bounce ("same take, only the gain moved?"). Its
-  `audio_view` renders a spectrogram for a model that can see one.
-  `audio-analyzer-rs` (Rust, no dependencies, builds in half a minute) adds
-  spectral contrast per band and section boundaries if the question is about
-  the recording rather than the amp. Both report their own loudness numbers:
-  keep ours, and re-measure with the tool whose vocabulary you will use.
+  before trusting any high-band measurement. Its `audio_view` renders a
+  spectrogram for a model that can see one. `audio-analyzer-rs` (Rust, no
+  dependencies, builds in half a minute) adds spectral contrast per band and
+  section boundaries if the question is about the recording rather than the
+  amp. Both report their own loudness numbers and their own null test: keep
+  ours, and re-measure with the tool whose vocabulary you will use.
 - **Edit and bounce.** For a DAW (the SoundCraft MCP server, or any host), the
   loop is: analyze the take → apply the levels and knobs it names → bounce →
   null-test the bounce → analyze it again. Compare the two profiles field by

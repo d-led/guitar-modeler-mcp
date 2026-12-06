@@ -229,6 +229,7 @@ mindmap
       params
       presets
       variants
+    compare
     completion
       bash
       fish

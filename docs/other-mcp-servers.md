@@ -54,10 +54,11 @@ identical channels — feeding our own tool the dual-mono copy gives −26.59.
 fields: re-measure the file with the tool whose vocabulary you will use.
 
 **Fits:** provenance checks before analysis (its "almost no content above
-13.0 kHz" line names a lossy or upsampled source, which ours does not), the null
-test after a bounce or a reamp ("is this the same take with only the gain
-moved?"), and a spectrogram for a model that can see one. Levels and loudness
-are now measured here, so nothing about the tone itself needs this server.
+13.0 kHz" line names a lossy or upsampled source, which ours does not), the
+spectrogram for a model that can see one, and a second opinion on a null test —
+`compare_audio` here already answers whether a bounce matches its source. Levels
+and loudness are measured here too, so nothing about the tone itself needs this
+server.
 
 ### `JuzzyDee/audio-analyzer-rs` — MIT, Rust, built from source in 25 s
 
@@ -129,9 +130,10 @@ edit there, bounce, measure here again.
    then `analyze_audio` here.
 3. **One vocabulary.** All tone numbers that end up in a recipe or a design come
    from this tool's profile, not from a foreign analyzer.
-4. **Compare with a null test.** `audio-mcp`'s `audio_compare` answers whether a
-   reamp or a bounce differs by more than level; this tool's profile says what
-   the difference is musically.
+4. **Compare with a null test.** `compare_audio` (CLI `compare`) answers whether
+   a reamp or a bounce differs by more than level, and names the entries that
+   moved; this tool's profile says what a difference is musically. A foreign
+   server's compare is a different vocabulary — keep the numbers here.
 5. **Captures are not presets.** A `.nam` capture is chosen by a TONE3000 server;
    a device preset is written here. The recipe's `kind` + tags is the handoff.
 6. **Levels are ours too.** `loudness.integrated_lufs` and

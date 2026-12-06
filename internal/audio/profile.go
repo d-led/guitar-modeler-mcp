@@ -165,10 +165,13 @@ type Profile struct {
 
 // feature is one entry of the profile's fixed-order feature vector. The
 // accessor returns the whole measurement, so value and confidence always come
-// from the same field and the two views cannot drift apart.
+// from the same field and the two views cannot drift apart. Tolerance is how
+// far apart two measurements of this quantity may sit and still count as the
+// same take: the repeatability of the estimator, not a threshold of hearing.
 type feature struct {
-	name string
-	get  func(Profile) Measurement
+	name      string
+	tolerance float64
+	get       func(Profile) Measurement
 }
 
 // measurementValue is the vector view of a measurement: absent is NaN, so a
@@ -180,64 +183,64 @@ func measurementValue(m Measurement) float64 {
 	return m.Value
 }
 
-// features is the single source of truth for FeatureNames, Vector and
-// Confidences.
+// features is the single source of truth for FeatureNames, Vector,
+// Confidences and Compare.
 var features = []feature{
-	{"instrument.f0_median_hz", func(p Profile) Measurement { return p.Instrument.F0MedianHz }},
-	{"instrument.f0_min_hz", func(p Profile) Measurement { return p.Instrument.F0MinHz }},
-	{"instrument.f0_max_hz", func(p Profile) Measurement { return p.Instrument.F0MaxHz }},
-	{"instrument.tuning_cents", func(p Profile) Measurement { return p.Instrument.TuningCents }},
+	{"instrument.f0_median_hz", 5, func(p Profile) Measurement { return p.Instrument.F0MedianHz }},
+	{"instrument.f0_min_hz", 5, func(p Profile) Measurement { return p.Instrument.F0MinHz }},
+	{"instrument.f0_max_hz", 5, func(p Profile) Measurement { return p.Instrument.F0MaxHz }},
+	{"instrument.tuning_cents", 5, func(p Profile) Measurement { return p.Instrument.TuningCents }},
 
-	{"pickup.ratio", func(p Profile) Measurement { return p.Pickup.Ratio }},
-	{"pickup.resonance_hz", func(p Profile) Measurement { return p.Pickup.ResonanceHz }},
-	{"pickup.resonance_q", func(p Profile) Measurement { return p.Pickup.ResonanceQ }},
-	{"pickup.hum_db", func(p Profile) Measurement { return p.Pickup.HumDB }},
+	{"pickup.ratio", 0.005, func(p Profile) Measurement { return p.Pickup.Ratio }},
+	{"pickup.resonance_hz", 50, func(p Profile) Measurement { return p.Pickup.ResonanceHz }},
+	{"pickup.resonance_q", 0.3, func(p Profile) Measurement { return p.Pickup.ResonanceQ }},
+	{"pickup.hum_db", 3, func(p Profile) Measurement { return p.Pickup.HumDB }},
 
-	{"gain.harmonic_richness_db", func(p Profile) Measurement { return p.Gain.HarmonicRichnessDB }},
-	{"gain.harmonic_slope_db_oct", func(p Profile) Measurement { return p.Gain.HarmonicSlopeDBOct }},
-	{"gain.odd_even_db", func(p Profile) Measurement { return p.Gain.OddEvenDB }},
-	{"gain.spectral_flatness", func(p Profile) Measurement { return p.Gain.SpectralFlatness }},
+	{"gain.harmonic_richness_db", 0.5, func(p Profile) Measurement { return p.Gain.HarmonicRichnessDB }},
+	{"gain.harmonic_slope_db_oct", 0.5, func(p Profile) Measurement { return p.Gain.HarmonicSlopeDBOct }},
+	{"gain.odd_even_db", 0.5, func(p Profile) Measurement { return p.Gain.OddEvenDB }},
+	{"gain.spectral_flatness", 0.0005, func(p Profile) Measurement { return p.Gain.SpectralFlatness }},
 
-	{"tone.octave_band_63_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[0] }},
-	{"tone.octave_band_125_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[1] }},
-	{"tone.octave_band_250_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[2] }},
-	{"tone.octave_band_500_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[3] }},
-	{"tone.octave_band_1k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[4] }},
-	{"tone.octave_band_2k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[5] }},
-	{"tone.octave_band_4k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[6] }},
-	{"tone.octave_band_8k_hz_db", func(p Profile) Measurement { return p.Tone.OctaveBandsDB[7] }},
-	{"tone.peak_hz", func(p Profile) Measurement { return p.Tone.PeakHz }},
-	{"tone.peak_q", func(p Profile) Measurement { return p.Tone.PeakQ }},
-	{"tone.peak_db", func(p Profile) Measurement { return p.Tone.PeakDB }},
-	{"tone.cab_low_cut_hz", func(p Profile) Measurement { return p.Tone.CabLowCutHz }},
-	{"tone.cab_high_rolloff_hz", func(p Profile) Measurement { return p.Tone.CabHighRolloffHz }},
-	{"tone.mic_distance_m", func(p Profile) Measurement { return p.Tone.MicDistanceM }},
+	{"tone.octave_band_63_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[0] }},
+	{"tone.octave_band_125_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[1] }},
+	{"tone.octave_band_250_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[2] }},
+	{"tone.octave_band_500_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[3] }},
+	{"tone.octave_band_1k_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[4] }},
+	{"tone.octave_band_2k_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[5] }},
+	{"tone.octave_band_4k_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[6] }},
+	{"tone.octave_band_8k_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[7] }},
+	{"tone.peak_hz", 20, func(p Profile) Measurement { return p.Tone.PeakHz }},
+	{"tone.peak_q", 0.5, func(p Profile) Measurement { return p.Tone.PeakQ }},
+	{"tone.peak_db", 0.5, func(p Profile) Measurement { return p.Tone.PeakDB }},
+	{"tone.cab_low_cut_hz", 10, func(p Profile) Measurement { return p.Tone.CabLowCutHz }},
+	{"tone.cab_high_rolloff_hz", 100, func(p Profile) Measurement { return p.Tone.CabHighRolloffHz }},
+	{"tone.mic_distance_m", 0.01, func(p Profile) Measurement { return p.Tone.MicDistanceM }},
 
-	{"dynamics.attack_ms", func(p Profile) Measurement { return p.Dynamics.AttackMS }},
-	{"dynamics.decay_db_s", func(p Profile) Measurement { return p.Dynamics.DecayDBPerS }},
-	{"dynamics.loudness_range_db", func(p Profile) Measurement { return p.Dynamics.LoudnessRangeDB }},
-	{"dynamics.sustain_ratio", func(p Profile) Measurement { return p.Dynamics.SustainRatio }},
+	{"dynamics.attack_ms", 3, func(p Profile) Measurement { return p.Dynamics.AttackMS }},
+	{"dynamics.decay_db_s", 5, func(p Profile) Measurement { return p.Dynamics.DecayDBPerS }},
+	{"dynamics.loudness_range_db", 0.5, func(p Profile) Measurement { return p.Dynamics.LoudnessRangeDB }},
+	{"dynamics.sustain_ratio", 0.03, func(p Profile) Measurement { return p.Dynamics.SustainRatio }},
 
-	{"loudness.integrated_lufs", func(p Profile) Measurement { return p.Loudness.IntegratedLUFS }},
-	{"loudness.true_peak_dbtp", func(p Profile) Measurement { return p.Loudness.TruePeakDBTP }},
-	{"loudness.short_term_max_lufs", func(p Profile) Measurement { return p.Loudness.ShortTermMaxLUFS }},
-	{"loudness.range_lu", func(p Profile) Measurement { return p.Loudness.RangeLU }},
+	{"loudness.integrated_lufs", 0, func(p Profile) Measurement { return p.Loudness.IntegratedLUFS }},
+	{"loudness.true_peak_dbtp", 0, func(p Profile) Measurement { return p.Loudness.TruePeakDBTP }},
+	{"loudness.short_term_max_lufs", 0, func(p Profile) Measurement { return p.Loudness.ShortTermMaxLUFS }},
+	{"loudness.range_lu", 0, func(p Profile) Measurement { return p.Loudness.RangeLU }},
 
-	{"stereo.correlation", func(p Profile) Measurement { return p.Stereo.Correlation }},
-	{"stereo.width_db", func(p Profile) Measurement { return p.Stereo.WidthDB }},
-	{"stereo.low_width_db", func(p Profile) Measurement { return p.Stereo.LowWidthDB }},
-	{"stereo.mid_width_db", func(p Profile) Measurement { return p.Stereo.MidWidthDB }},
-	{"stereo.high_width_db", func(p Profile) Measurement { return p.Stereo.HighWidthDB }},
-	{"stereo.part_split_cents", func(p Profile) Measurement { return p.Stereo.PartSplitCents }},
+	{"stereo.correlation", 0.02, func(p Profile) Measurement { return p.Stereo.Correlation }},
+	{"stereo.width_db", 0.5, func(p Profile) Measurement { return p.Stereo.WidthDB }},
+	{"stereo.low_width_db", 0.5, func(p Profile) Measurement { return p.Stereo.LowWidthDB }},
+	{"stereo.mid_width_db", 0.5, func(p Profile) Measurement { return p.Stereo.MidWidthDB }},
+	{"stereo.high_width_db", 0.5, func(p Profile) Measurement { return p.Stereo.HighWidthDB }},
+	{"stereo.part_split_cents", 10, func(p Profile) Measurement { return p.Stereo.PartSplitCents }},
 
-	{"fx.delay_ms", func(p Profile) Measurement { return p.FX.DelayMS }},
-	{"fx.feedback_db", func(p Profile) Measurement { return p.FX.FeedbackDB }},
-	{"fx.wet_mix_db", func(p Profile) Measurement { return p.FX.WetMixDB }},
-	{"fx.reverb_rt60_s", func(p Profile) Measurement { return p.FX.ReverbRT60S }},
-	{"fx.reverb_damping", func(p Profile) Measurement { return p.FX.DampingRatio }},
-	{"fx.drr_db", func(p Profile) Measurement { return p.FX.DRRDB }},
-	{"fx.tremolo_rate_hz", func(p Profile) Measurement { return p.FX.TremoloRateHz }},
-	{"fx.tremolo_depth", func(p Profile) Measurement { return p.FX.TremoloDepth }},
+	{"fx.delay_ms", 5, func(p Profile) Measurement { return p.FX.DelayMS }},
+	{"fx.feedback_db", 0.5, func(p Profile) Measurement { return p.FX.FeedbackDB }},
+	{"fx.wet_mix_db", 0.5, func(p Profile) Measurement { return p.FX.WetMixDB }},
+	{"fx.reverb_rt60_s", 0.05, func(p Profile) Measurement { return p.FX.ReverbRT60S }},
+	{"fx.reverb_damping", 0.1, func(p Profile) Measurement { return p.FX.DampingRatio }},
+	{"fx.drr_db", 0.5, func(p Profile) Measurement { return p.FX.DRRDB }},
+	{"fx.tremolo_rate_hz", 0.2, func(p Profile) Measurement { return p.FX.TremoloRateHz }},
+	{"fx.tremolo_depth", 0.03, func(p Profile) Measurement { return p.FX.TremoloDepth }},
 }
 
 // FeatureNames returns the vector entry names in Vector order.
