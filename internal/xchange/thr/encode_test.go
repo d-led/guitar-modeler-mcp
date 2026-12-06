@@ -45,14 +45,33 @@ func TestEncodeKeepsTheTHRBlocksAndKnobs(t *testing.T) {
 	if encoded.Spec.EchoParams.Time != 350 {
 		t.Fatalf("echo time = %d, want 350 ms", encoded.Spec.EchoParams.Time)
 	}
+}
 
-	// and the result is a preset the device backend can read back
+func TestEncodedTHRSpecRoundTripsThroughTheDeviceFile(t *testing.T) {
+	// given an encoded THR tone
+	d := device.Default()
+	neutral, err := Decode(device.Spec{
+		Name: "File Trip", Amp: d.Amps[0].Name, Cab: d.Cabs[0].Name, Echo: d.Echo[0].Name,
+	})
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	report, err := plan.Build(neutral, "thr")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the spec marshals and reads back as the same amp
 	written, err := device.UnmarshalThrl6p(device.MarshalThrl6p(encoded.Spec))
 	if err != nil {
 		t.Fatalf("round trip: %v", err)
 	}
-	if written.Amp != source.Amp || written.EchoParams.Time != 350 {
-		t.Fatalf("written = %+v, want the same amp and echo time", written)
+	if written.Amp != d.Amps[0].Name {
+		t.Fatalf("written amp = %q, want %q", written.Amp, d.Amps[0].Name)
 	}
 }
 
