@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"sort"
 )
@@ -52,18 +53,20 @@ type F0Track struct {
 }
 
 // TrackF0 estimates the fundamental frame by frame and summarises the voiced
-// frames. A sample with fewer than two voiced frames has no median and its
-// fields are zero.
-func TrackF0(s Signal, cfg PitchConfig) F0Track {
+// frames. Cancellation is checked between frames.
+func TrackF0(ctx context.Context, s Signal, cfg PitchConfig) (F0Track, error) {
 	frameLen := int(cfg.FrameSeconds * float64(s.SampleRate))
 	hop := int(cfg.HopSeconds * float64(s.SampleRate))
 	if frameLen <= 0 || hop <= 0 {
-		return F0Track{}
+		return F0Track{}, nil
 	}
 
 	var track F0Track
 	track.FrameLen = frameLen
 	for start := 0; start+frameLen <= len(s.Samples); start += hop {
+		if err := ctx.Err(); err != nil {
+			return F0Track{}, err
+		}
 		track.Frames++
 		estimate, ok := EstimateF0(s.Samples[start:start+frameLen], s.SampleRate, cfg.MinHz, cfg.MaxHz)
 		if !ok {
@@ -73,7 +76,7 @@ func TrackF0(s Signal, cfg PitchConfig) F0Track {
 		track.frames = append(track.frames, framePitch{Start: start, PitchEstimate: estimate})
 	}
 	track.summarise()
-	return track
+	return track, nil
 }
 
 // summarise fills the median and range from the voiced frames.

@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"testing"
 )
@@ -76,7 +77,14 @@ func TestEstimatePickupOnASynthesisedGuitar(t *testing.T) {
 	signal := signalAt(44100, harmonicTone(110, 1, 44100, func(h int) float64 {
 		return math.Abs(math.Sin(math.Pi*float64(h)*rho)) / float64(h)
 	}))
-	position := EstimatePickup(signal, TrackF0(signal, DefaultPitchConfig))
+	track, err := TrackF0(context.Background(), signal, DefaultPitchConfig)
+	if err != nil {
+		t.Fatalf("track: %v", err)
+	}
+	position, err := EstimatePickup(context.Background(), signal, track)
+	if err != nil {
+		t.Fatalf("pickup: %v", err)
+	}
 
 	if position.Position != PositionNeck {
 		t.Fatalf("position = %q, want neck (ratio %.3f)", position.Position, position.Ratio.Value)

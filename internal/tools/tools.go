@@ -57,19 +57,33 @@ func (r *Registrar) Register(s *mcp.Server) {
 	})
 	s.Register(mcp.Tool{
 		Name:        "analyze_audio",
-		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player.",
+		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player.",
 		InputSchema: objectSchema(map[string]any{
-			"file":   stringSchema("Path to a WAV or RF64 file."),
-			"input":  stringSchema("Optional capture chain: di, amp or mic."),
-			"pickup": stringSchema("Optional pickup used: bridge, middle or neck."),
-			"note":   stringSchema("Optional free-form note about the sample."),
+			"file":          stringSchema("Path to a WAV or RF64 file."),
+			"input":         stringSchema("Optional capture chain: di, amp or mic."),
+			"pickup":        stringSchema("Optional pickup used: bridge, middle or neck."),
+			"note":          stringSchema("Optional free-form note about the sample."),
+			"max_seconds":   numberSchema("Refuse the sample when its estimated analysis time exceeds this many seconds (default 90)."),
+			"estimate_only": boolSchema("Return only the runtime estimate, without analysing."),
 		}),
-		Handler: func(_ context.Context, args map[string]any) (string, error) {
-			profile, err := audio.AnalyzeFile(argString(args, "file"), audio.Provenance{
+		Handler: func(ctx context.Context, args map[string]any) (string, error) {
+			path := argString(args, "file")
+			if argBool(args, "estimate_only", false) {
+				signal, err := audio.OpenWAV(path)
+				if err != nil {
+					return "", err
+				}
+				return marshal(audio.EstimateWork(signal, audio.DefaultConfig))
+			}
+			maxSeconds := float64(audio.DefaultMaxEstimatedSeconds)
+			if requested := argFloat(args, "max_seconds"); requested > 0 {
+				maxSeconds = requested
+			}
+			profile, err := audio.AnalyzeFile(ctx, path, audio.Provenance{
 				Input:          argString(args, "input"),
 				PickupPosition: argString(args, "pickup"),
 				Note:           argString(args, "note"),
-			})
+			}, maxSeconds)
 			if err != nil {
 				return "", err
 			}

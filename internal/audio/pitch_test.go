@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"testing"
 )
@@ -58,7 +59,10 @@ func TestEstimateF0FindsTheFundamentalOfAHarmonicTone(t *testing.T) {
 
 func TestTrackF0SummarisesVoicedFrames(t *testing.T) {
 	signal := Signal{SampleRate: 44100, Samples: sine(82.407, 0.5, 44100)}
-	track := TrackF0(signal, DefaultPitchConfig)
+	track, err := TrackF0(context.Background(), signal, DefaultPitchConfig)
+	if err != nil {
+		t.Fatalf("track: %v", err)
+	}
 
 	if track.Frames == 0 || track.Voiced == 0 {
 		t.Fatalf("frames=%d voiced=%d, want both positive", track.Frames, track.Voiced)
@@ -72,7 +76,10 @@ func TestTrackF0SummarisesVoicedFrames(t *testing.T) {
 }
 
 func TestTrackF0OnSilenceHasNoVoicedFrames(t *testing.T) {
-	track := TrackF0(Signal{SampleRate: 44100, Samples: make([]float64, 44100)}, DefaultPitchConfig)
+	track, err := TrackF0(context.Background(), Signal{SampleRate: 44100, Samples: make([]float64, 44100)}, DefaultPitchConfig)
+	if err != nil {
+		t.Fatalf("track: %v", err)
+	}
 	if track.Voiced != 0 {
 		t.Fatalf("voiced = %d, want 0", track.Voiced)
 	}

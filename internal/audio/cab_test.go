@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"testing"
 )
@@ -17,7 +18,10 @@ func TestEstimateCabCutoffsOnABandLimitedTone(t *testing.T) {
 			signal[i] += math.Sin(2*math.Pi*frequency*float64(i)/44100) / float64(h)
 		}
 	}
-	spectrum := SpectrumOf(signalAt(44100, signal), 8192)
+	spectrum, err := SpectrumOf(context.Background(), signalAt(44100, signal), 8192)
+	if err != nil {
+		t.Fatalf("spectrum: %v", err)
+	}
 	low, high := EstimateCabCutoffs(spectrum)
 
 	if !low.Valid() || !high.Valid() {

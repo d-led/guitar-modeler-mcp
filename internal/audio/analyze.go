@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"errors"
 	"math"
 )
@@ -16,24 +17,35 @@ var DefaultConfig = Config{Pitch: DefaultPitchConfig, SpectrumFrame: DefaultSpec
 
 // Analyze turns a monophonic guitar or bass sample into a Profile. Capture
 // metadata is the caller's to fill: the input type and the pickup switch are
-// facts about the recording, not measurements of it.
-func Analyze(s Signal, cfg Config) (Profile, error) {
+// facts about the recording, not measurements of it. Cancellation is checked
+// between the expensive stages.
+func Analyze(ctx context.Context, s Signal, cfg Config) (Profile, error) {
+	if err := ctx.Err(); err != nil {
+		return Profile{}, err
+	}
 	if s.SampleRate <= 0 {
 		return Profile{}, errors.New("audio: signal has no sample rate")
 	}
 	if len(s.Samples) == 0 {
 		return Profile{}, errors.New("audio: signal is empty")
 	}
-	if cfg.Pitch.FrameSeconds <= 0 || cfg.Pitch.HopSeconds <= 0 {
-		cfg.Pitch = DefaultPitchConfig
-	}
-	if cfg.SpectrumFrame <= 0 {
-		cfg.SpectrumFrame = DefaultSpectrumFrame
-	}
+	cfg = cfg.withDefaults()
 
-	track := TrackF0(s, cfg.Pitch)
-	spectrum := SpectrumOf(s, cfg.SpectrumFrame)
-	envelope := measureHarmonics(s, track)
+	track, err := TrackF0(ctx, s, cfg.Pitch)
+	if err != nil {
+		return Profile{}, err
+	}
+	spectrum, err := SpectrumOf(ctx, s, cfg.SpectrumFrame)
+	if err != nil {
+		return Profile{}, err
+	}
+	envelope, err := measureHarmonics(ctx, s, track)
+	if err != nil {
+		return Profile{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return Profile{}, err
+	}
 
 	profile := Profile{
 		Instrument: instrumentFrom(track, spectrum),
@@ -55,18 +67,33 @@ func Analyze(s Signal, cfg Config) (Profile, error) {
 	profile.FX.ReverbT30S, profile.FX.DRRDB = EstimateReverbTail(s)
 	profile.FX.TremoloRateHz, profile.FX.TremoloDepth = EstimateTremolo(s)
 	profile.Uncertain = uncertainOf(profile)
+	if err := ctx.Err(); err != nil {
+		return Profile{}, err
+	}
 	return profile, nil
 }
 
 // AnalyzeFile loads a WAV file and analyses it with the default settings. The
 // caller supplies the capture metadata, since it is a fact about the
-// recording rather than a measurement.
-func AnalyzeFile(path string, provenance Provenance) (Profile, error) {
+// recording rather than a measurement. A sample whose estimated runtime
+// exceeds maxEstimatedSeconds is refused with an *EstimateError instead of
+// being analysed; pass zero to disable the budget.
+func AnalyzeFile(ctx context.Context, path string, provenance Provenance, maxEstimatedSeconds float64) (Profile, error) {
 	signal, err := OpenWAV(path)
 	if err != nil {
 		return Profile{}, err
 	}
-	profile, err := Analyze(signal, DefaultConfig)
+	if err := ctx.Err(); err != nil {
+		return Profile{}, err
+	}
+
+	if maxEstimatedSeconds > 0 {
+		if work := EstimateWork(signal, DefaultConfig); work.EstimatedSeconds > maxEstimatedSeconds {
+			return Profile{}, &EstimateError{Work: work, Budget: maxEstimatedSeconds}
+		}
+	}
+
+	profile, err := Analyze(ctx, signal, DefaultConfig)
 	if err != nil {
 		return Profile{}, err
 	}

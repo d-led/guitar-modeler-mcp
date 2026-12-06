@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 )
 
@@ -21,15 +22,18 @@ type harmonicEnvelope struct {
 // measureHarmonics collects the median harmonic envelope of the voiced
 // frames. Frames quieter than the clarity floor are skipped so a noisy
 // estimate cannot smear the comb.
-func measureHarmonics(s Signal, track F0Track) harmonicEnvelope {
+func measureHarmonics(ctx context.Context, s Signal, track F0Track) (harmonicEnvelope, error) {
 	if track.FrameLen <= 0 {
-		return harmonicEnvelope{}
+		return harmonicEnvelope{}, nil
 	}
 	samples := make([][]float64, maxHarmonic)
 	used := 0
 	for _, frame := range track.frames {
 		if frame.Clarity < 0.85 {
 			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return harmonicEnvelope{}, err
 		}
 		end := frame.Start + track.FrameLen
 		if end > len(s.Samples) {
@@ -51,7 +55,7 @@ func measureHarmonics(s Signal, track F0Track) harmonicEnvelope {
 			envelope.Amplitudes[h] = median(values)
 		}
 	}
-	return envelope
+	return envelope, nil
 }
 
 // harmonicAmplitudes measures the first maxHarmonic harmonics at multiples of
@@ -192,8 +196,12 @@ func combFitR2(harmonics []int, amplitudes []float64, scale, rho float64) float6
 
 // EstimatePickup measures the pickup distance ratio and names the switch
 // position it implies.
-func EstimatePickup(s Signal, track F0Track) Pickup {
-	return pickupFromEnvelope(measureHarmonics(s, track))
+func EstimatePickup(ctx context.Context, s Signal, track F0Track) (Pickup, error) {
+	envelope, err := measureHarmonics(ctx, s, track)
+	if err != nil {
+		return Pickup{}, err
+	}
+	return pickupFromEnvelope(envelope), nil
 }
 
 // gainFromEnvelope describes the harmonic structure: how rich it is, how fast

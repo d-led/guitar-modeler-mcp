@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"math/rand"
 	"testing"
@@ -10,15 +11,15 @@ func TestSpectrumCentroidFollowsBrightness(t *testing.T) {
 	dark := harmonicTone(82.407, 1, 44100, func(h int) float64 { return 1 / math.Pow(float64(h), 2) })
 	bright := harmonicTone(82.407, 1, 44100, func(h int) float64 { return 1 / math.Sqrt(float64(h)) })
 
-	darkCentroid := SpectrumOf(signalAt(44100, dark), DefaultSpectrumFrame).CentroidHz()
-	brightCentroid := SpectrumOf(signalAt(44100, bright), DefaultSpectrumFrame).CentroidHz()
+	darkCentroid := spectrumOf(t, signalAt(44100, dark), DefaultSpectrumFrame).CentroidHz()
+	brightCentroid := spectrumOf(t, signalAt(44100, bright), DefaultSpectrumFrame).CentroidHz()
 	if brightCentroid <= darkCentroid {
 		t.Fatalf("bright centroid %.1f Hz is not above dark centroid %.1f Hz", brightCentroid, darkCentroid)
 	}
 }
 
 func TestSpectrumCentroidOfASineIsItsFrequency(t *testing.T) {
-	spectrum := SpectrumOf(signalAt(44100, sine(1000, 1, 44100)), DefaultSpectrumFrame)
+	spectrum := spectrumOf(t, signalAt(44100, sine(1000, 1, 44100)), DefaultSpectrumFrame)
 	if relative := math.Abs(spectrum.CentroidHz()-1000) / 1000; relative > 0.05 {
 		t.Fatalf("centroid = %.1f Hz, want 1000 Hz within 5%%", spectrum.CentroidHz())
 	}
@@ -31,8 +32,8 @@ func TestSpectrumFlatnessSeparatesNoiseFromATone(t *testing.T) {
 		noise[i] = source.Float64()*2 - 1
 	}
 
-	noiseFlatness := SpectrumOf(signalAt(44100, noise), DefaultSpectrumFrame).Flatness()
-	toneFlatness := SpectrumOf(signalAt(44100, sine(440, 1, 44100)), DefaultSpectrumFrame).Flatness()
+	noiseFlatness := spectrumOf(t, signalAt(44100, noise), DefaultSpectrumFrame).Flatness()
+	toneFlatness := spectrumOf(t, signalAt(44100, sine(440, 1, 44100)), DefaultSpectrumFrame).Flatness()
 	if noiseFlatness < 0.4 {
 		t.Fatalf("noise flatness = %.3f, want at least 0.4", noiseFlatness)
 	}
@@ -45,7 +46,7 @@ func TestSpectrumFlatnessSeparatesNoiseFromATone(t *testing.T) {
 }
 
 func TestOctaveBandsPutASineInItsBand(t *testing.T) {
-	spectrum := SpectrumOf(signalAt(44100, sine(1000, 1, 44100)), DefaultSpectrumFrame)
+	spectrum := spectrumOf(t, signalAt(44100, sine(1000, 1, 44100)), DefaultSpectrumFrame)
 	bands := spectrum.OctaveBandsDB(OctaveBandCentersHz)
 
 	strongest := 0
@@ -60,7 +61,7 @@ func TestOctaveBandsPutASineInItsBand(t *testing.T) {
 }
 
 func TestPeakFindsASineWithAQualityFactor(t *testing.T) {
-	spectrum := SpectrumOf(signalAt(44100, sine(1000, 1, 44100)), DefaultSpectrumFrame)
+	spectrum := spectrumOf(t, signalAt(44100, sine(1000, 1, 44100)), DefaultSpectrumFrame)
 	hz, q, shareDB, ok := spectrum.Peak()
 	if !ok {
 		t.Fatal("a sine must have a peak")
@@ -74,6 +75,17 @@ func TestPeakFindsASineWithAQualityFactor(t *testing.T) {
 	if shareDB > 0 {
 		t.Fatalf("share = %.1f dB, want at most 0", shareDB)
 	}
+}
+
+// spectrumOf is the test-friendly SpectrumOf: it fails instead of returning an
+// error.
+func spectrumOf(t *testing.T, signal Signal, frameLen int) Spectrum {
+	t.Helper()
+	spectrum, err := SpectrumOf(context.Background(), signal, frameLen)
+	if err != nil {
+		t.Fatalf("spectrum: %v", err)
+	}
+	return spectrum
 }
 
 // harmonicTone sums harmonics of f0 with the given amplitude law.

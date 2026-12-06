@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 
 	"gonum.org/v1/gonum/dsp/fourier"
@@ -20,23 +21,26 @@ type Spectrum struct {
 
 // SpectrumOf averages Hann-windowed power spectra over 50%-overlapping
 // frames. A signal shorter than one frame is analysed as a single frame.
-func SpectrumOf(s Signal, frameLen int) Spectrum {
+func SpectrumOf(ctx context.Context, s Signal, frameLen int) (Spectrum, error) {
 	frameLen = usableFrameLength(s, frameLen)
 	if frameLen < 2 {
-		return Spectrum{SampleRate: s.SampleRate}
+		return Spectrum{SampleRate: s.SampleRate}, nil
 	}
 
 	window := hann(frameLen)
-	accumulated, frames := accumulatePower(s, frameLen, window)
+	accumulated, frames, err := accumulatePower(ctx, s, frameLen, window)
+	if err != nil {
+		return Spectrum{}, err
+	}
 	binHz := float64(s.SampleRate) / float64(frameLen)
 	if frames == 0 {
-		return Spectrum{SampleRate: s.SampleRate, BinHz: binHz}
+		return Spectrum{SampleRate: s.SampleRate, BinHz: binHz}, nil
 	}
 	return Spectrum{
 		SampleRate: s.SampleRate,
 		BinHz:      binHz,
 		PowerDB:    powerToDB(accumulated, float64(frames)*sumSquared(window)),
-	}
+	}, nil
 }
 
 // usableFrameLength clamps the requested frame to what the signal can provide.
@@ -51,13 +55,16 @@ func usableFrameLength(s Signal, frameLen int) int {
 }
 
 // accumulatePower sums the power spectrum over 50%-overlapping frames.
-func accumulatePower(s Signal, frameLen int, window []float64) ([]float64, int) {
+func accumulatePower(ctx context.Context, s Signal, frameLen int, window []float64) ([]float64, int, error) {
 	transform := fourier.NewFFT(frameLen)
 	accumulated := make([]float64, frameLen/2+1)
 	frame := make([]float64, frameLen)
 	bins := make([]complex128, frameLen/2+1)
 	frames := 0
 	for start := 0; start+frameLen <= len(s.Samples); start += frameLen / 2 {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err
+		}
 		for i := range frame {
 			frame[i] = s.Samples[start+i] * window[i]
 		}
@@ -67,7 +74,7 @@ func accumulatePower(s Signal, frameLen int, window []float64) ([]float64, int) 
 		}
 		frames++
 	}
-	return accumulated, frames
+	return accumulated, frames, nil
 }
 
 // powerToDB converts power to dB relative to the strongest non-DC bin.

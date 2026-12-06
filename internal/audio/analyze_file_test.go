@@ -2,6 +2,7 @@ package audio
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"math"
 	"os"
@@ -14,7 +15,7 @@ import (
 func TestAnalyzeFileRecordsProvenance(t *testing.T) {
 	path := writeTestWAV(t, harmonicTone(110, 1, testRate, func(h int) float64 { return 1 / float64(h) }))
 
-	profile, err := AnalyzeFile(path, Provenance{Input: "di", PickupPosition: "bridge"})
+	profile, err := AnalyzeFile(context.Background(), path, Provenance{Input: "di", PickupPosition: "bridge"}, DefaultMaxEstimatedSeconds)
 	if err != nil {
 		t.Fatalf("analyze file: %v", err)
 	}
@@ -30,7 +31,7 @@ func TestAnalyzeFileRecordsProvenance(t *testing.T) {
 }
 
 func TestAnalyzeFileRejectsAMissingFile(t *testing.T) {
-	if _, err := AnalyzeFile(filepath.Join(t.TempDir(), "missing.wav"), Provenance{}); err == nil {
+	if _, err := AnalyzeFile(context.Background(), filepath.Join(t.TempDir(), "missing.wav"), Provenance{}, DefaultMaxEstimatedSeconds); err == nil {
 		t.Fatal("a missing file must fail")
 	}
 }
