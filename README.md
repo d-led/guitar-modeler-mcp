@@ -137,8 +137,8 @@ per-device backend supplies the model catalog and preset file format:
   `internal/cookbook` (cross-device ingredient mapping),
   `internal/xchange` (the device-neutral preset every whole-preset conversion
   goes through: a signal graph of blocks with physical-unit knob values, the
-  plan that says what does not travel, and the Gigboard, GP-200, THR and Waza
-  Air decoders/encoders),
+  plan that says what does not travel, and the Gigboard, GP-200, THR, Waza Air
+  and Quad Cortex decoders/encoders),
   `internal/cardchain` (HTML setup-card templates) and
   `internal/headrush/assets/data/blocks` (factory block definitions captured
   from the device backup, used as defaults for every effect module).
@@ -175,10 +175,11 @@ The CLI mirrors the MCP tools. The Gigboard-facing commands are `catalog`,
 `translate`, `search`, `fx-placement`, `design`, `report`, `decode`, `diff`,
 `level` and `setlist`; `map` converts a preset between the Gigboard and a
 Mooer, a Valeton GP-200, a Yamaha THR or a BOSS Waza Air (with a report of what
-did not travel), `serve` runs the MCP server, `mcp install` registers it, and
-`device list` shows every supported device. The other devices (Mooer, Waza Air,
-THR, Quad Cortex, GP-200) are reached through the MCP tools. A few
-representative calls:
+did not travel), or reads a `.mo`, `.prst`, `.thrl6p`, `.tsl` or Quad Cortex
+`.pb` back into a Gigboard `.rig`, `serve` runs the MCP server, `mcp install`
+registers it, and `device list` shows every supported device. The other devices
+(Mooer, Waza Air, THR, Quad Cortex, GP-200) are reached through the MCP tools. A
+few representative calls:
 
 ```sh
 # Translate real hardware into a Gigboard model
