@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	device "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
@@ -24,7 +25,7 @@ func TestEncodeKeepsTheTHRBlocksAndKnobs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Decode: %v", err)
 	}
-	report, err := plan.Build(neutral, "thr")
+	report, err := plan.Build(neutral, "thr", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -56,7 +57,7 @@ func TestEncodedTHRSpecRoundTripsThroughTheDeviceFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Decode: %v", err)
 	}
-	report, err := plan.Build(neutral, "thr")
+	report, err := plan.Build(neutral, "thr", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -99,7 +100,7 @@ func TestEncodeRefusesASecondEffectInOneFamily(t *testing.T) {
 		}
 	}
 
-	report, err := plan.Build(neutral, "thr")
+	report, err := plan.Build(neutral, "thr", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -132,7 +133,7 @@ func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
 		Name: "Gain", Canonical: "gain", Unit: xchange.UnitRaw, Value: 25,
 		Raw: xchange.RawValue{Value: 25, Min: 0, Max: 50, Curve: xchange.CurveLinear},
 	})
-	report, err := plan.Build(neutral, "thr")
+	report, err := plan.Build(neutral, "thr", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}

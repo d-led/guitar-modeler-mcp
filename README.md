@@ -133,9 +133,15 @@ per-device backend supplies the model catalog and preset file format:
   external `qcctl` helper).
 - **GP-200 backend** — `internal/gp200` (catalogs, the `.prst` preset file and
   setup cards).
+- The HeadRush adapter owns `internal/headrush/params` (capability keywords
+  derived from the editor's parameter names).
 - Shared pieces: `internal/device` (catalog model + name resolution),
-  `internal/params` (capability keywords derived from parameter names),
-  `internal/cookbook` (cross-device ingredient mapping),
+  `internal/devices` (the one registry of supported devices the CLI and
+  `device_list` both read),
+  `internal/cookbook` (the cross-device ingredient matcher: kinds, feature tags
+  and the mapping algorithm, with no device package in sight),
+  `internal/ingredients` (the adapter side that reduces each device's catalog to
+  those ingredients and is handed to the plan),
   `internal/xchange` (the device-neutral preset every whole-preset conversion
   goes through: a signal graph of blocks with physical-unit knob values — a
   knob travels when both ends measure it the same way, or as its linear dial
@@ -403,12 +409,12 @@ supplies its own catalog, file format and card. Roughly, in order:
    card only (see the legacy THR10/THR10C/THR10X).
 4. **Translation + search** — register the catalog in the fuzzy search and the
    translate tools so "JCM800" finds "82 Lead 800 100W" in both directions.
-5. **Capabilities** — add any new parameter names to `internal/params` so
+5. **Capabilities** — add any new parameter names to `internal/headrush/params` so
    capability search (`pitch shift`, `reverb`, …) keeps working.
-6. **Cross-device mapping** — add the model's blocks to `internal/cookbook`
-   (ingredient tags), then a decoder into `internal/xchange` and an encoder back
-   out, so `map_preset`, `map` and `map_ingredients` carry the preset through
-   the neutral form.
+6. **Cross-device mapping** — reduce the model's catalog to ingredients in
+   `internal/ingredients`, then add a decoder into `internal/xchange` and an
+   encoder back out, so `map_preset`, `map` and `map_ingredients` carry the
+   preset through the neutral form.
 7. **Setup card / report** — a template under the backend plus the shared
    `internal/cardchain` HTML shell.
 8. **Wire-up** — one MCP tool per capability (list / translate / design /

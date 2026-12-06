@@ -31,20 +31,10 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 	encoded := Encoded{Spec: device.Spec{Name: p.Name, Tempo: tempoOr(p.TempoBPM, 120)}}
 	taken := map[string]bool{}
 
-	for _, entry := range report.Entries {
-		block, known := blocks[entry.Block]
-		if !entry.Matched || entry.Target == "" {
-			encoded.Lost = append(encoded.Lost, fmt.Sprintf("%s: %s", entry.Block, reasonOf(entry)))
-			continue
-		}
-		if !known {
-			encoded.Lost = append(encoded.Lost, entry.Block+": the neutral preset has no such block")
-			continue
-		}
-		if err := encoded.place(entry, block, taken); err != nil {
-			encoded.Lost = append(encoded.Lost, fmt.Sprintf("%s: %v", entry.Block, err))
-		}
-	}
+	encoded.Lost = append(encoded.Lost, plan.Apply(report, blocks, func(entry plan.Entry, block xchange.Block) error {
+		return encoded.place(entry, block, taken)
+	})...)
+
 	if encoded.Spec.Amp == "" {
 		return Encoded{}, fmt.Errorf("no amp block could be placed on the GP-200")
 	}
@@ -93,13 +83,6 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 	default:
 		return fmt.Errorf("the GP-200 has no %s block", entry.Role)
 	}
-}
-
-func reasonOf(entry plan.Entry) string {
-	if entry.Reason != "" {
-		return entry.Reason
-	}
-	return "no target model"
 }
 
 func tempoOr(bpm, fallback float64) uint16 {

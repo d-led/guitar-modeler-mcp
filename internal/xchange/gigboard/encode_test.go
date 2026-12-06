@@ -10,6 +10,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/modspec"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
@@ -31,7 +32,7 @@ func TestEncodePlacesAGP200ToneOnTheGigboard(t *testing.T) {
 	}
 
 	// when it is planned and encoded for the Gigboard
-	report, err := plan.Build(neutral, "gigboard")
+	report, err := plan.Build(neutral, "gigboard", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -65,7 +66,7 @@ func TestEncodePlacesAGP200ToneOnTheGigboard(t *testing.T) {
 func TestEncodeKeepsTwoParallelPaths(t *testing.T) {
 	// given a two-path tone that fits SPS-1's sections
 	neutral := parallelTone()
-	report, err := plan.Build(neutral, "gigboard")
+	report, err := plan.Build(neutral, "gigboard", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -91,7 +92,7 @@ func TestEncodeKeepsTwoParallelPaths(t *testing.T) {
 func TestEncodeCollapsesAPathTheRigCannotExpress(t *testing.T) {
 	// given three parallel branches, which neither SPS-1 nor PS-1 can hold
 	neutral := threeBranchTone()
-	report, err := plan.Build(neutral, "gigboard")
+	report, err := plan.Build(neutral, "gigboard", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -118,7 +119,7 @@ func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
 		Name: "GainA", Canonical: "gain", Unit: xchange.UnitRaw, Value: 25,
 		Raw: xchange.RawValue{Value: 25, Min: 0, Max: 50, Curve: xchange.CurveLinear},
 	}}
-	report, err := plan.Build(neutral, "gigboard")
+	report, err := plan.Build(neutral, "gigboard", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -159,7 +160,7 @@ func TestEncodeCarriesAnOptionIndexOntoTheSameOption(t *testing.T) {
 		}
 	}
 
-	report, err := plan.Build(neutral, "gigboard")
+	report, err := plan.Build(neutral, "gigboard", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}

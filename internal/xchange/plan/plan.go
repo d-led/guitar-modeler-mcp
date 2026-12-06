@@ -33,14 +33,19 @@ type Report struct {
 	Coverage float64 `json:"coverage"`
 }
 
+// Catalogs resolves a device id to its block list. It is the port the plan
+// needs: the adapters know how each device reduces to ingredients, this package
+// only knows how to match them.
+type Catalogs func(device string) ([]cookbook.Ingredient, error)
+
 // Build matches every block of the neutral preset against the target device's
 // ingredients and records which of its knobs the target block can carry.
-func Build(p xchange.Preset, target string) (Report, error) {
-	source, err := cookbook.Ingredients(p.Source)
+func Build(p xchange.Preset, target string, catalogs Catalogs) (Report, error) {
+	source, err := catalogs(p.Source)
 	if err != nil {
 		return Report{}, fmt.Errorf("source %s: %w", p.Source, err)
 	}
-	ingredients, err := cookbook.Ingredients(target)
+	ingredients, err := catalogs(target)
 	if err != nil {
 		return Report{}, fmt.Errorf("target %s: %w", target, err)
 	}

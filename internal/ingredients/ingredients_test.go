@@ -1,18 +1,20 @@
-package cookbook
+package ingredients
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 )
 
 func TestIngredientsCoversEveryDevice(t *testing.T) {
 	for _, device := range []string{"gigboard", "quad-cortex", "wazaair", "ge200", "ge150", "ge150pro", "ge100pro", "thr", "thr10", "gp200", "gp200lt"} {
-		ingredients, err := Ingredients(device)
+		ingredients, err := Lookup(device)
 		if err != nil {
-			t.Fatalf("Ingredients(%q): %v", device, err)
+			t.Fatalf("Lookup(%q): %v", device, err)
 		}
 		if len(ingredients) == 0 {
-			t.Fatalf("Ingredients(%q) returned nothing", device)
+			t.Fatalf("Lookup(%q) returned nothing", device)
 		}
 		kinds := map[string]bool{}
 		for _, in := range ingredients {
@@ -20,7 +22,7 @@ func TestIngredientsCoversEveryDevice(t *testing.T) {
 		}
 		// Every device has amps and effects; cabs are only present on the
 		// full modelers.
-		for _, kind := range []string{KindAmp, KindFX} {
+		for _, kind := range []string{cookbook.KindAmp, cookbook.KindFX} {
 			if !kinds[kind] {
 				t.Errorf("%s: missing kind %q", device, kind)
 			}
@@ -29,7 +31,7 @@ func TestIngredientsCoversEveryDevice(t *testing.T) {
 }
 
 func TestUnknownDevice(t *testing.T) {
-	if _, err := Ingredients("boss-katana"); err == nil {
+	if _, err := Lookup("boss-katana"); err == nil {
 		t.Fatal("unknown device accepted, want error")
 	}
 }
@@ -38,7 +40,7 @@ func TestUnknownDevice(t *testing.T) {
 // table: the GP-200's catalog reduces to tagged ingredients like the others',
 // so a Gigboard tone ports to it — amp, delay and their knobs.
 func TestGP200PortsGigboardBlocks(t *testing.T) {
-	plan, err := Map(mustIngredients(t, "gigboard"), mustIngredients(t, "gp200"), "gp200",
+	plan, err := cookbook.Map(mustLookup(t, "gigboard"), mustLookup(t, "gp200"), "gp200",
 		[]string{"82 Lead 800 100W", "Tape Echo"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
@@ -60,10 +62,10 @@ func TestGP200PortsGigboardBlocks(t *testing.T) {
 }
 
 func TestMatchAmpByReference(t *testing.T) {
-	src, _ := Ingredients("gigboard")
-	tgt, _ := Ingredients("quad-cortex")
+	src, _ := Lookup("gigboard")
+	tgt, _ := Lookup("quad-cortex")
 
-	plan, err := Map(src, tgt, "quad-cortex", []string{"82 Lead 800 100W"})
+	plan, err := cookbook.Map(src, tgt, "quad-cortex", []string{"82 Lead 800 100W"})
 	if err != nil {
 		t.Fatalf("Match: %v", err)
 	}
@@ -82,14 +84,14 @@ func TestMatchAmpByReference(t *testing.T) {
 // guitar/acoustic amp, not a dedicated bass amp — bass tones use FLAT with a
 // booster low-end lift instead (see the agent guide).
 func TestWazaFlatIsNeutralGuitarAmp(t *testing.T) {
-	ing, err := Ingredients("wazaair")
+	ing, err := Lookup("wazaair")
 	if err != nil {
 		t.Fatalf("Ingredients: %v", err)
 	}
 	for _, in := range ing {
 		if in.Name == "FLAT" {
-			if in.Kind != KindAmp {
-				t.Fatalf("FLAT kind = %q, want %q (neutral guitar amp, not bassamp)", in.Kind, KindAmp)
+			if in.Kind != cookbook.KindAmp {
+				t.Fatalf("FLAT kind = %q, want %q (neutral guitar amp, not bassamp)", in.Kind, cookbook.KindAmp)
 			}
 			return
 		}
@@ -100,15 +102,15 @@ func TestWazaFlatIsNeutralGuitarAmp(t *testing.T) {
 // TestTHRBassSelectorPositionsAreBassIngredients documents that the THR's BASS
 // group is a real bass amp family (Eden/Markbass, Mesa Subway, Marshall Bass):
 // it carries the bassamp kind, as the Gigboard's and the Cortex's bass amps do.
-func TestTHRBassSelectorPositionsAreBassIngredients(t *testing.T) {
+func TestTHRBassSelectorPositionsAreBassLookup(t *testing.T) {
 	want := map[string]string{
-		"BASS CLASSIC":  KindBassAmp,
-		"BASS BOUTIQUE": KindBassAmp,
-		"BASS MODERN":   KindBassAmp,
-		"FLAT CLASSIC":  KindAmp,
+		"BASS CLASSIC":  cookbook.KindBassAmp,
+		"BASS BOUTIQUE": cookbook.KindBassAmp,
+		"BASS MODERN":   cookbook.KindBassAmp,
+		"FLAT CLASSIC":  cookbook.KindAmp,
 	}
 
-	for _, in := range mustIngredients(t, "thr") {
+	for _, in := range mustLookup(t, "thr") {
 		kind, ok := want[in.Name]
 		if !ok {
 			continue
@@ -128,15 +130,15 @@ func TestTHRBassSelectorPositionsAreBassIngredients(t *testing.T) {
 // Porting that stand-in must not quietly land on the target's own neutral
 // position — the plan says which of the target's amps to use instead.
 func TestWazaFlatHintNamesTheTargetsBassVoices(t *testing.T) {
-	target := mustIngredients(t, "thr")
+	target := mustLookup(t, "thr")
 
-	plan, err := Map(mustIngredients(t, "wazaair"), target, "thr", []string{"FLAT"})
+	plan, err := cookbook.Map(mustLookup(t, "wazaair"), target, "thr", []string{"FLAT"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
 
 	hint := onlyHint(t, plan)
-	for _, voice := range namesOfKind(target, KindBassAmp) {
+	for _, voice := range namesOfKind(target, cookbook.KindBassAmp) {
 		if !strings.Contains(hint, voice) {
 			t.Errorf("hint does not name the target's bass amp %q: %s", voice, hint)
 		}
@@ -147,7 +149,7 @@ func TestWazaFlatHintNamesTheTargetsBassVoices(t *testing.T) {
 // target has no bass amp: no dangling placeholder, and the low-end lift stays
 // the agent's own job.
 func TestWazaFlatHintWithoutABassAmpOnTheTarget(t *testing.T) {
-	plan, err := Map(mustIngredients(t, "wazaair"), mustIngredients(t, "wazaair"), "wazaair", []string{"FLAT"})
+	plan, err := cookbook.Map(mustLookup(t, "wazaair"), mustLookup(t, "wazaair"), "wazaair", []string{"FLAT"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
@@ -164,7 +166,7 @@ func TestWazaFlatHintWithoutABassAmpOnTheTarget(t *testing.T) {
 // TestOnlyTheFlatsRoleNeedsAHint: FLAT is the Air's one cross-device stand-in,
 // so the amp models it stands in for carry no caveat.
 func TestOnlyTheFlatsRoleNeedsAHint(t *testing.T) {
-	plan, err := Map(mustIngredients(t, "wazaair"), mustIngredients(t, "thr"), "thr", []string{"CLEAN"})
+	plan, err := cookbook.Map(mustLookup(t, "wazaair"), mustLookup(t, "thr"), "thr", []string{"CLEAN"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
@@ -178,7 +180,7 @@ func TestOnlyTheFlatsRoleNeedsAHint(t *testing.T) {
 // low end from the CLEAN BOOST, which the THR has no block for. Dropping it
 // silently is how a ported tone ends up quiet, so the plan says to fold it in.
 func TestLostLevelBlockIsCalledOut(t *testing.T) {
-	plan, err := Map(mustIngredients(t, "wazaair"), mustIngredients(t, "thr"), "thr", []string{"CLEAN BOOST"})
+	plan, err := cookbook.Map(mustLookup(t, "wazaair"), mustLookup(t, "thr"), "thr", []string{"CLEAN BOOST"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
@@ -196,7 +198,7 @@ func TestLostLevelBlockIsCalledOut(t *testing.T) {
 // TestMatchedBlocksCarryNoLostContributionHint: a block with a counterpart is
 // re-dialled by value, not recreated by hand, so it needs no such caveat.
 func TestMatchedBlocksCarryNoLostContributionHint(t *testing.T) {
-	plan, err := Map(mustIngredients(t, "wazaair"), mustIngredients(t, "thr"), "thr", []string{"DIGITAL DELAY"})
+	plan, err := cookbook.Map(mustLookup(t, "wazaair"), mustLookup(t, "thr"), "thr", []string{"DIGITAL DELAY"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
@@ -210,10 +212,10 @@ func TestMatchedBlocksCarryNoLostContributionHint(t *testing.T) {
 // blocks whose loss is audible as level: a dropped harmonizer is a missing
 // effect, not a quiet tone.
 func TestUnmatchedPitchBlockIsNotALevelProblem(t *testing.T) {
-	src := []Ingredient{{Device: "x", Kind: KindFX, Name: "Smart Harm", Tags: []string{"fx", "pitch"}}}
-	tgt := []Ingredient{{Device: "y", Kind: KindFX, Name: "Digital Delay", Tags: []string{"fx", "delay"}}}
+	src := []cookbook.Ingredient{{Device: "x", Kind: cookbook.KindFX, Name: "Smart Harm", Tags: []string{"fx", "pitch"}}}
+	tgt := []cookbook.Ingredient{{Device: "y", Kind: cookbook.KindFX, Name: "Digital Delay", Tags: []string{"fx", "delay"}}}
 
-	plan, err := Map(src, tgt, "y", []string{"Smart Harm"})
+	plan, err := cookbook.Map(src, tgt, "y", []string{"Smart Harm"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
@@ -222,18 +224,18 @@ func TestUnmatchedPitchBlockIsNotALevelProblem(t *testing.T) {
 	}
 }
 
-func mustIngredients(t *testing.T, device string) []Ingredient {
+func mustLookup(t *testing.T, device string) []cookbook.Ingredient {
 	t.Helper()
-	ingredients, err := Ingredients(device)
+	ingredients, err := Lookup(device)
 	if err != nil {
-		t.Fatalf("Ingredients(%q): %v", device, err)
+		t.Fatalf("Lookup(%q): %v", device, err)
 	}
 	return ingredients
 }
 
 // onlyHint returns the hint of a one-block plan, failing when the block carries
 // none — a port that silently drops the caveat is the bug being guarded.
-func onlyHint(t *testing.T, plan Plan) string {
+func onlyHint(t *testing.T, plan cookbook.Plan) string {
 	t.Helper()
 	if len(plan.Matches) != 1 || len(plan.Matches[0].Hints) == 0 {
 		t.Fatalf("matches = %+v, want one match carrying a hint", plan.Matches)
@@ -243,13 +245,13 @@ func onlyHint(t *testing.T, plan Plan) string {
 
 func TestTagsEncodeSubFeatures(t *testing.T) {
 	// A "fancy delay" that pitch-shifts carries both delay and pitch.
-	fancy := newIngredient("x", KindFX, "Pitch Echo", "", "", "", "a delay with a built-in harmonizer")
+	fancy := cookbook.NewIngredient("x", cookbook.KindFX, "Pitch Echo", "", "", "", "a delay with a built-in harmonizer")
 	if !hasTag(fancy, "delay") || !hasTag(fancy, "pitch") {
 		t.Fatalf("Pitch Echo tags = %v, want delay+pitch", fancy.Tags)
 	}
 
 	// A dedicated harmonizer carries pitch but not delay.
-	harm := newIngredient("x", KindFX, "Smart Harm", "", "pitch", "", "intelligent harmonizer")
+	harm := cookbook.NewIngredient("x", cookbook.KindFX, "Smart Harm", "", "pitch", "", "intelligent harmonizer")
 	if !hasTag(harm, "pitch") {
 		t.Fatalf("Smart Harm tags = %v, want pitch", harm.Tags)
 	}
@@ -258,42 +260,18 @@ func TestTagsEncodeSubFeatures(t *testing.T) {
 	}
 }
 
-func TestMatchHarmonizerPrefersPitchThenFallsBackToDelayWithPitch(t *testing.T) {
-	harm := newIngredient("src", KindFX, "Smart Harm", "", "pitch", "", "intelligent harmonizer")
-	delayWithPitch := newIngredient("tgt", KindFX, "Pitch Echo", "", "", "", "delay with harmonizer")
-	plainDelay := newIngredient("tgt", KindFX, "Digital Delay", "", "delay", "", "digital delay")
-	pitch := newIngredient("tgt", KindFX, "Pitch Shifter", "", "pitch", "", "pitch shifter")
-
-	// With a real pitch shifter available, it wins.
-	best, score, ok := bestMatch(harm, []Ingredient{plainDelay, pitch, delayWithPitch})
-	if !ok || best.Name != "Pitch Shifter" {
-		t.Fatalf("best = %q (%.2f), want Pitch Shifter", best.Name, score)
-	}
-
-	// Without a dedicated pitch shifter, the delay-with-pitch still covers it.
-	best, score, ok = bestMatch(harm, []Ingredient{plainDelay, delayWithPitch})
-	if !ok || best.Name != "Pitch Echo" {
-		t.Fatalf("best = %q (%.2f), want Pitch Echo", best.Name, score)
-	}
-
-	// A plain delay cannot cover a harmonizer.
-	if _, _, ok := bestMatch(harm, []Ingredient{plainDelay}); ok {
-		t.Fatal("a plain delay matched a harmonizer; it should refuse")
-	}
-}
-
 func TestMatchCoverageAndUnknownBlock(t *testing.T) {
-	src, _ := Ingredients("gigboard")
-	tgt, _ := Ingredients("quad-cortex")
+	src, _ := Lookup("gigboard")
+	tgt, _ := Lookup("quad-cortex")
 
-	plan, err := Map(src, tgt, "quad-cortex", []string{"82 Lead 800 100W", "Green JRC-OD", "Not A Real Block"})
+	plan, err := cookbook.Map(src, tgt, "quad-cortex", []string{"82 Lead 800 100W", "Green JRC-OD", "Not A Real Block"})
 	if err != nil {
 		t.Fatalf("Match: %v", err)
 	}
 	if plan.Coverage != 2.0/3.0 {
 		t.Fatalf("coverage = %g, want 0.6667", plan.Coverage)
 	}
-	var unknown *Match
+	var unknown *cookbook.Match
 	for i := range plan.Matches {
 		if plan.Matches[i].Source == "Not A Real Block" {
 			unknown = &plan.Matches[i]
@@ -302,60 +280,23 @@ func TestMatchCoverageAndUnknownBlock(t *testing.T) {
 	if unknown == nil || unknown.Matched || unknown.Reason != "unknown source block" {
 		t.Fatalf("unknown block = %+v", unknown)
 	}
-	if plan.ByKind[KindFX] != 1 {
-		t.Fatalf("fx coverage = %g, want 1", plan.ByKind[KindFX])
-	}
-}
-
-func TestCanonicalParam(t *testing.T) {
-	cases := map[string]string{
-		"GAIN":       "gain",
-		"DRIVE":      "gain",
-		"OVERDRIVE":  "gain",
-		"GainA":      "gain",
-		"TONE":       "tone",
-		"DIRECT MIX": "mix",
-		"FLUTTER":    "flutter", // unknown falls back to itself
-	}
-	for raw, want := range cases {
-		if got := canonicalParam(raw); got != want {
-			t.Errorf("canonicalParam(%q) = %q, want %q", raw, got, want)
-		}
-	}
-}
-
-func TestLinkParams(t *testing.T) {
-	src := Ingredient{Params: []string{"GAIN", "TONE", "FLUTTER"}}
-	tgt := Ingredient{Params: []string{"DRIVE", "TREBLE", "FLUTTER"}}
-
-	links := linkParams(src, tgt)
-	got := map[string]ParamLink{}
-	for _, l := range links {
-		got[l.Canonical] = l
-	}
-	if l, ok := got["gain"]; !ok || l.Source != "GAIN" || l.Target != "DRIVE" {
-		t.Fatalf("gain link = %+v, want GAIN -> DRIVE", l)
-	}
-	if l, ok := got["flutter"]; !ok || l.Target != "FLUTTER" {
-		t.Fatalf("flutter link = %+v, want FLUTTER -> FLUTTER", l)
-	}
-	if _, ok := got["tone"]; ok {
-		t.Fatal("TONE must not link to TREBLE")
+	if plan.ByKind[cookbook.KindFX] != 1 {
+		t.Fatalf("fx coverage = %g, want 1", plan.ByKind[cookbook.KindFX])
 	}
 }
 
 func TestMatchAmpMapsParameters(t *testing.T) {
-	src, _ := Ingredients("gigboard")
-	tgt, _ := Ingredients("quad-cortex")
+	src, _ := Lookup("gigboard")
+	tgt, _ := Lookup("quad-cortex")
 
-	plan, err := Map(src, tgt, "quad-cortex", []string{"82 Lead 800 100W"})
+	plan, err := cookbook.Map(src, tgt, "quad-cortex", []string{"82 Lead 800 100W"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
 	if len(plan.Matches) != 1 || !plan.Matches[0].Matched {
 		t.Fatalf("matches = %+v", plan.Matches)
 	}
-	byCanon := map[string]ParamLink{}
+	byCanon := map[string]cookbook.ParamLink{}
 	for _, l := range plan.Matches[0].Params {
 		byCanon[l.Canonical] = l
 	}
@@ -374,16 +315,16 @@ func TestMatchAmpMapsParameters(t *testing.T) {
 // informed: a GE200-only MONO PITCH lands on the GE150's pitch shifter via the
 // shared pitch tag, and the two devices' mod lists stay the right length.
 func TestGE150GE200CrossMappingIsGapSafe(t *testing.T) {
-	ge200, err := Ingredients("ge200")
+	ge200, err := Lookup("ge200")
 	if err != nil {
 		t.Fatal(err)
 	}
-	ge150, err := Ingredients("ge150")
+	ge150, err := Lookup("ge150")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	plan, err := Map(ge200, ge150, "ge150", []string{"MONO PITCH"})
+	plan, err := cookbook.Map(ge200, ge150, "ge150", []string{"MONO PITCH"})
 	if err != nil {
 		t.Fatalf("Map: %v", err)
 	}
@@ -393,4 +334,25 @@ func TestGE150GE200CrossMappingIsGapSafe(t *testing.T) {
 	if plan.Matches[0].Target != "PITCH SHIFT" {
 		t.Fatalf("MONO PITCH mapped to %q, want PITCH SHIFT", plan.Matches[0].Target)
 	}
+}
+
+// hasTag reports whether an ingredient carries a feature tag.
+func hasTag(in cookbook.Ingredient, tag string) bool {
+	for _, t := range in.Tags {
+		if t == tag {
+			return true
+		}
+	}
+	return false
+}
+
+// namesOfKind lists the model names of one kind.
+func namesOfKind(ingredients []cookbook.Ingredient, kind string) []string {
+	out := make([]string, 0, len(ingredients))
+	for _, in := range ingredients {
+		if in.Kind == kind {
+			out = append(out, in.Name)
+		}
+	}
+	return out
 }

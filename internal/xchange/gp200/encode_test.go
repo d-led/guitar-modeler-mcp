@@ -6,6 +6,7 @@ import (
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	device "github.com/d-led/guitar-modeler-mcp/internal/gp200"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
 )
@@ -15,7 +16,7 @@ func TestEncodeLaysAPlannedToneOntoTheGP200(t *testing.T) {
 	neutral := neutralTone()
 
 	// when it is planned and encoded
-	report, err := plan.Build(neutral, "gp200")
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -69,7 +70,7 @@ func TestEncodeCarriesCabKnobs(t *testing.T) {
 	}
 
 	// when it is planned and encoded
-	report, err := plan.Build(neutral, "gp200")
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -108,7 +109,7 @@ func TestEncodeReportsABlockTheDeviceCannotTake(t *testing.T) {
 		xchange.Edge{From: "amp2", To: "fx"},
 	)
 
-	report, err := plan.Build(neutral, "gp200")
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -130,7 +131,7 @@ func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
 		Name: "Gain", Canonical: "gain", Unit: xchange.UnitRaw, Value: 25,
 		Raw: xchange.RawValue{Value: 25, Min: 0, Max: 50, Curve: xchange.CurveLinear},
 	}}
-	report, err := plan.Build(neutral, "gp200")
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
 
@@ -18,7 +19,7 @@ func TestBuildMapsBlocksAndReportsWhatCannotTravel(t *testing.T) {
 	})
 
 	// when it is planned onto the GP-200
-	report, err := Build(preset, "gp200")
+	report, err := Build(preset, "gp200", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -51,7 +52,7 @@ func TestBuildMapsBlocksAndReportsWhatCannotTravel(t *testing.T) {
 }
 
 func TestBuildRefusesAnUnknownDevice(t *testing.T) {
-	if _, err := Build(gigboardTone(), "boss-katana"); err == nil {
+	if _, err := Build(gigboardTone(), "boss-katana", ingredients.Lookup); err == nil {
 		t.Fatal("expected an error for an unknown target device")
 	}
 }

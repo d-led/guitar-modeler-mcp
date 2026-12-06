@@ -28,20 +28,10 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 	e.Spec.Name = p.Name
 	taken := map[string]bool{}
 
-	for _, entry := range report.Entries {
-		block, known := blocks[entry.Block]
-		if !entry.Matched || entry.Target == "" {
-			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s", entry.Block, entry.ReasonText()))
-			continue
-		}
-		if !known {
-			e.Lost = append(e.Lost, entry.Block+": not in the neutral preset")
-			continue
-		}
-		if err := e.place(entry, block, taken); err != nil {
-			e.Lost = append(e.Lost, fmt.Sprintf("%s: %v", entry.Block, err))
-		}
-	}
+	e.Lost = append(e.Lost, plan.Apply(report, blocks, func(entry plan.Entry, block xchange.Block) error {
+		return e.place(entry, block, taken)
+	})...)
+
 	if e.Spec.Amp == "" {
 		return Encoded{}, fmt.Errorf("no amp block could be placed on the THR")
 	}

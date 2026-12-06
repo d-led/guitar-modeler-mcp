@@ -1,0 +1,91 @@
+package tools
+
+import (
+	"context"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/docs"
+	"github.com/d-led/guitar-modeler-mcp/internal/mcp"
+	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
+	"github.com/d-led/guitar-modeler-mcp/internal/voicing"
+)
+
+type catalogItem struct {
+	Index      int    `json:"index"`
+	ID         int    `json:"id,omitempty"`
+	Name       string `json:"name"`
+	InspiredBy string `json:"inspired_by,omitempty"`
+}
+
+func (r *Registrar) registerCommonTools(s *mcp.Server) {
+	s.Register(mcp.Tool{
+		Name:        "get_guide",
+		Description: "Return the agent guide: how the device's signal chain works, the parallel routing topologies and constraints, the effect categories, and the recommended workflow. Read this first when the task is unfamiliar.",
+		InputSchema: objectSchema(map[string]any{}),
+		Handler: func(_ context.Context, _ map[string]any) (string, error) {
+			return docs.Guide(), nil
+		},
+	})
+	s.Register(mcp.Tool{
+		Name:        "analyze_audio",
+		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player. Set suggest to get the front-panel knobs the profile implies (gain, bass, mid, treble, presence, mid_hz), each with the measurement behind it, the caveats that apply and, per device, which knobs that device has no control for — use those values instead of guessing knob positions.",
+		InputSchema: objectSchema(map[string]any{
+			"file":          stringSchema("Path to a WAV, RF64 or FLAC file."),
+			"input":         stringSchema("Capture kind: di, amp, mic, or mix. Expected audio is one instrument, single notes or a monophonic phrase; mix skips pitch and pickup."),
+			"pickup":        stringSchema("Optional pickup used: bridge, middle or neck."),
+			"note":          stringSchema("Optional free-form note about the sample."),
+			"max_seconds":   numberSchema("Refuse the sample when its estimated analysis time exceeds this many seconds (default 90)."),
+			"estimate_only": boolSchema("Return only the runtime estimate, without analysing."),
+			"recipe":        boolSchema("Return the device-independent recipe (gain class and ingredients) instead of the raw profile."),
+			"suggest":       boolSchema("Return the front-panel knobs the profile implies, with reasons, caveats and a per-device view."),
+		}),
+		Handler: func(ctx context.Context, args map[string]any) (string, error) {
+			path := argString(args, "file")
+			kind, err := audio.ParseInputKind(argString(args, "input"))
+			if err != nil {
+				return "", err
+			}
+			provenance := audio.Provenance{
+				Input:          kind,
+				PickupPosition: argString(args, "pickup"),
+				Note:           argString(args, "note"),
+			}
+			if argBool(args, "estimate_only", false) {
+				signal, err := audio.OpenAudio(path)
+				if err != nil {
+					return "", err
+				}
+				return marshal(audio.EstimateWork(signal, provenance, audio.DefaultConfig))
+			}
+			maxSeconds := float64(audio.DefaultMaxEstimatedSeconds)
+			if requested := argFloat(args, "max_seconds"); requested > 0 {
+				maxSeconds = requested
+			}
+			profile, err := audio.AnalyzeFile(ctx, path, provenance, maxSeconds)
+			if err != nil {
+				return "", err
+			}
+			if argBool(args, "recipe", false) {
+				return marshal(recipe.FromProfile(profile))
+			}
+			if argBool(args, "suggest", false) {
+				return marshal(voicing.Suggest(profile))
+			}
+			return marshal(profile)
+		},
+	})
+	s.Register(mcp.Tool{
+		Name:        "describe_audio",
+		Description: "Report a recording's shape without measuring a tone on it: a 100 ms level timeline, where the performance stops (near-silence runs of 50 ms or more), and the lags its envelope repeats at. Use it to choose the window to analyse and to tell a legato take from one with space; a stop's neighbours are where a reverb tail lives. The repeat lags are a hint, not a delay: two players and one echo look identical here, which is why only analyze_audio reports a delay, and only from three events.",
+		InputSchema: objectSchema(map[string]any{
+			"file": stringSchema("Path to a WAV, RF64 or FLAC file."),
+		}),
+		Handler: func(_ context.Context, args map[string]any) (string, error) {
+			signal, err := audio.OpenAudio(argString(args, "file"))
+			if err != nil {
+				return "", err
+			}
+			return marshal(audio.Describe(signal))
+		},
+	})
+}

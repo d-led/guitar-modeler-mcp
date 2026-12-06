@@ -14,6 +14,7 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	mo "github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
@@ -46,7 +47,7 @@ func GigboardToGP200(input, outDir string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, "gp200")
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}
@@ -101,7 +102,7 @@ func GigboardToTHR(input, outDir string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, xthr.Device)
+	report, err := plan.Build(neutral, xthr.Device, ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}
@@ -144,7 +145,7 @@ func GigboardToWaza(input, outDir string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, xwaza.Device)
+	report, err := plan.Build(neutral, xwaza.Device, ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}
@@ -235,7 +236,7 @@ func GigboardToMooer(input, outDir, model string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, d.Name)
+	report, err := plan.Build(neutral, d.Name, ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}
@@ -300,7 +301,7 @@ func (r Result) ReportText() string {
 // toGigboard plans the neutral preset for the HeadRush Gigboard, encodes it and
 // writes the .rig, so every source reaches that device one way.
 func toGigboard(neutral xchange.Preset, outDir string) (Result, error) {
-	report, err := plan.Build(neutral, gigboard.Device)
+	report, err := plan.Build(neutral, gigboard.Device, ingredients.Lookup)
 	if err != nil {
 		return Result{}, err
 	}

@@ -1,6 +1,10 @@
 package cmd
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
+)
 
 func TestInferDevice(t *testing.T) {
 	for _, tc := range []struct {
@@ -69,7 +73,7 @@ func TestParseFootswitchFlags(t *testing.T) {
 }
 
 func TestSupportedDevices(t *testing.T) {
-	byName := make(map[string]deviceInfo, 13)
+	byName := make(map[string]devices.Info, 13)
 	for _, d := range supportedDevices() {
 		byName[d.Name] = d
 	}

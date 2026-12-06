@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	device "github.com/d-led/guitar-modeler-mcp/internal/waza"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
@@ -68,7 +69,7 @@ func TestEncodeKeepsTheWazaBlocksAndKnobs(t *testing.T) {
 	}
 
 	// when it is planned and encoded back
-	report, err := plan.Build(neutral, "wazaair")
+	report, err := plan.Build(neutral, "wazaair", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -108,7 +109,7 @@ func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
 			Edges: []xchange.Edge{{From: "in", To: "amp"}, {From: "amp", To: "out"}},
 		},
 	}
-	report, err := plan.Build(neutral, "wazaair")
+	report, err := plan.Build(neutral, "wazaair", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}

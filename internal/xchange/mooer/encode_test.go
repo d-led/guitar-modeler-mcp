@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	device "github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
@@ -83,7 +84,7 @@ func TestEncodeRefusesASecondAmp(t *testing.T) {
 	last = c.Block(last, xchange.Block{Model: model.AmpName(3), Role: xchange.RoleAmp, Enabled: true})
 	last = c.Block(last, xchange.Block{Model: model.AmpName(5), Role: xchange.RoleAmp, Enabled: true})
 	neutral := xchange.Preset{Name: "Two Amps", Source: model.Name, Graph: c.Graph(last)}
-	report, err := plan.Build(neutral, model.Name)
+	report, err := plan.Build(neutral, model.Name, ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
 	}
@@ -129,7 +130,7 @@ func dialledPreset() device.Preset {
 
 // roundTrip plans the neutral preset for the model and encodes it.
 func roundTrip(model device.Model, neutral xchange.Preset) (Encoded, error) {
-	report, err := plan.Build(neutral, model.Name)
+	report, err := plan.Build(neutral, model.Name, ingredients.Lookup)
 	if err != nil {
 		return Encoded{}, err
 	}

@@ -122,9 +122,9 @@ type Ingredient struct {
 	Params []string
 }
 
-// newIngredient builds an ingredient, deriving feature tags from the primary
+// NewIngredient builds an ingredient, deriving feature tags from the primary
 // tag, the amp gain character and the keyword dictionary over name/ref/desc.
-func newIngredient(device, kind, name, ref, primary, gain, desc string) Ingredient {
+func NewIngredient(device, kind, name, ref, primary, gain, desc string) Ingredient {
 	tags := map[string]bool{}
 	add := func(ts ...string) {
 		for _, t := range ts {
@@ -284,4 +284,42 @@ func jaccard(a, b []string) float64 {
 		return 0
 	}
 	return float64(inter) / float64(union)
+}
+
+// primaryFX maps a device's own category/module name to the canonical primary
+// feature tag. Empty means "derive from the name via the keyword dictionary".
+func PrimaryFX(category string) string {
+	return primaryFXTags[strings.ToLower(strings.TrimSpace(category))]
+}
+
+var primaryFXTags = map[string]string{
+	"distortion":       "drive",
+	"od":               "drive",
+	"drive":            "drive",
+	"overdrive":        "drive",
+	"boost":            "boost",
+	"booster":          "boost",
+	"compressor":       "comp",
+	"comp":             "comp",
+	"gate":             "gate",
+	"ns":               "gate",
+	"noise suppressor": "gate",
+	"equalizer":        "eq",
+	"eq":               "eq",
+	"filter":           "filter",
+	"wah":              "wah",
+	"pitch":            "pitch",
+	"delay":            "delay",
+	"echo":             "delay",
+	"reverb":           "reverb",
+	"reverbs":          "reverb",
+	"modulation":       "mod",
+	"mod":              "mod",
+	// GP-200 fixed blocks: DST holds drives, DLY delays, RVB reverbs, NR
+	// the noise gates and VOL the volume block.
+	"dst": "drive",
+	"dly": "delay",
+	"rvb": "reverb",
+	"nr":  "gate",
+	"vol": "volume",
 }
