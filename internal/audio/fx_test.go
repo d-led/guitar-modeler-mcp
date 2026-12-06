@@ -2,6 +2,7 @@ package audio
 
 import (
 	"math"
+	"math/rand/v2"
 	"testing"
 )
 
@@ -195,5 +196,49 @@ func addScaled(destination, source []float64, offset int, gain float64) {
 			return
 		}
 		destination[offset+i] += gain * value
+	}
+}
+
+func TestEstimateReverbTailMeasuresATailThatMeetsTheNoiseFloor(t *testing.T) {
+	// A real recording stops falling at its own noise floor, ~30 dB down, and
+	// then the next note arrives. The tail still has to be measured.
+	s := signalAt(testRate, tailIntoFloor(testRate, 0.4, 0.5, 0.03))
+	rt60, drr := EstimateReverbTail(s)
+
+	if !rt60.Valid() {
+		t.Fatal("a tail that flattens at a noise floor must still yield an RT60")
+	}
+	if math.Abs(rt60.Value-0.5) > 0.2 {
+		t.Fatalf("RT60 = %.2f s, want about 0.5 s", rt60.Value)
+	}
+	if !drr.Valid() {
+		t.Fatalf("DRR = %+v, want a direct-to-tail ratio", drr)
+	}
+}
+
+// tailIntoFloor is a note that stops dead, a tail at the rt60 slope, and a
+// steady noise floor underneath both.
+func tailIntoFloor(sampleRate int, noteSeconds, rt60, floorLevel float64) []float64 {
+	length := int((noteSeconds + 2*rt60) * float64(sampleRate))
+	samples := make([]float64, length)
+	addScaled(samples, harmonicTone(220, noteSeconds, sampleRate, func(h int) float64 { return 1 / float64(h) }), 0, 1)
+
+	start := int(noteSeconds * float64(sampleRate))
+	tau := rt60 / 6.907755
+	source := rand.New(rand.NewPCG(3, 5))
+	for i := start; i < length; i++ {
+		elapsed := float64(i-start) / float64(sampleRate)
+		noise := (2*source.Float64() - 1) * floorLevel
+		samples[i] += 0.3*math.Exp(-elapsed/tau)*(2*source.Float64()-1) + noise
+	}
+	return samples
+}
+
+func TestEstimateDelayNeedsTwoRepeatsNotOne(t *testing.T) {
+	// One repeat is indistinguishable from a second player taking the next
+	// note, so a two-event train is not an echo.
+	delay, feedback, mix := EstimateDelay(signalAt(testRate, repeatingBursts(testRate, 0.3, 1, 0.5)))
+	if delay.Valid() || feedback.Valid() || mix.Valid() {
+		t.Fatalf("delay = %+v feedback = %+v mix = %+v for a single repeat, want unmeasured", delay, feedback, mix)
 	}
 }

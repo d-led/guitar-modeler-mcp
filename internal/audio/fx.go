@@ -2,6 +2,7 @@ package audio
 
 import (
 	"math"
+	"sort"
 )
 
 // envelopeStepSeconds is the resolution of the amplitude envelope used for
@@ -22,6 +23,12 @@ const minRepeatDropDB = 2
 // crosses it, so the echo structure is read from the louder repeats only.
 const minRepeatLevel = 0.1
 
+// minRepeatEvents is the shortest event train that counts as an echo: the dry
+// note plus two repeats, i.e. two equal gaps. One repeat is indistinguishable
+// from a second guitar playing the next note. A lot of the material this tool
+// is pointed at has more than one player in it.
+const minRepeatEvents = 3
+
 // EstimateDelay finds a repeating echo as separate amplitude events, each
 // quieter than the one before. A single note, a smooth decay, a tremolo or a
 // phrase played at one level has no such sequence. The returned feedback is
@@ -39,7 +46,7 @@ func EstimateDelay(s Signal) (delayMS, feedbackDB, wetMixDB Measurement) {
 	}
 
 	events := envelopeEvents(envelope, int(minRepeatGapSeconds/envelopeStepSeconds), minRepeatLevel*peak)
-	if len(events) < 2 || !decayingEvents(events) {
+	if len(events) < minRepeatEvents || !decayingEvents(events) {
 		return Measurement{}, Measurement{}, Measurement{}
 	}
 
@@ -198,54 +205,140 @@ const decayMinFitR2 = 0.7
 
 // EstimateReverbTail measures the decay of the note tail and the direct-to-
 // reverb ratio after an abrupt note-off. The decay is the time to fall 60 dB,
-// extrapolated from the fitted tail slope. A sample that decays smoothly, never
-// drops below 5% of its peak, or has no long fit has no reverb to measure and
-// reports empty measurements.
+// extrapolated from the fitted tail slope. A performance has gaps, not a single
+// tail, so every stop that is followed by a fall is tried and the first one
+// that fits is used. A sample that decays smoothly or has no stop at all has no
+// reverb to measure and reports empty measurements.
 func EstimateReverbTail(s Signal) (rt60, drr Measurement) {
-	envelope, noteOff, peak, ok := reverbNoteOff(s)
+	envelope, candidates, ok := reverbNoteOffs(s)
 	if !ok {
 		return Measurement{}, Measurement{}
 	}
-	slope, fit, ok := reverbDecay(envelope, noteOff, peak, s.SampleRate)
-	if !ok {
-		return Measurement{}, Measurement{}
+	for _, noteOff := range candidates {
+		slope, fit, ok := reverbDecay(envelope, noteOff, s.SampleRate)
+		if !ok {
+			continue
+		}
+		return Measured(-60/slope, fit), reverbDRR(envelope, noteOff, fit, s.SampleRate)
 	}
-	return Measured(-60/slope, fit), reverbDRR(envelope, noteOff, fit, s.SampleRate)
+	return Measurement{}, Measurement{}
 }
 
-// reverbNoteOff locates the abrupt note-off a reverb tail follows.
-func reverbNoteOff(s Signal) (envelope []float64, noteOff int, peak float64, ok bool) {
+// reverbStopLimit is how many of the sharpest stops are tried. The sharpest
+// drop in a performance is often followed by the next note before the tail can
+// fall, so the second or third stop is the one that shows the room.
+const reverbStopLimit = 6
+
+// reverbNoteOffs returns the abrupt stops a reverb tail can follow, sharpest
+// first, and the envelope they were found in.
+func reverbNoteOffs(s Signal) (envelope []float64, stops []int, ok bool) {
 	if s.SampleRate <= 0 || len(s.Samples) == 0 {
-		return nil, 0, 0, false
+		return nil, nil, false
 	}
 	window := maxInt(1, int(0.01*float64(s.SampleRate)))
 	envelope = movingRMS(s.Samples, window)
 	peak, peakIndex := peakOf(envelope)
 	if peak < 1e-3 {
-		return nil, 0, 0, false
+		return nil, nil, false
 	}
-	noteOff, dropDB := sharpestDrop(envelope, peakIndex, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
-	if noteOff < 0 || dropDB < noteOffMinDropDB {
-		return nil, 0, 0, false
+	stops = dropCandidates(envelope, peakIndex, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
+	for _, stop := range stops {
+		if stop+int(0.05*float64(s.SampleRate)) >= len(envelope) {
+			continue
+		}
+		return envelope, stops, true
 	}
-	if noteOff+int(0.05*float64(s.SampleRate)) >= len(envelope) {
-		return nil, 0, 0, false
-	}
-	return envelope, noteOff, peak, true
+	return nil, nil, false
 }
 
-// reverbDecay fits the tail and requires it to be long and clean.
-func reverbDecay(envelope []float64, noteOff int, peak float64, sampleRate int) (slope, fit float64, ok bool) {
-	floor := peak * 1e-3
-	slope, fit = decaySlopeDBPerSecond(envelope, noteOff, floor, sampleRate)
+// dropCandidates returns up to reverbStopLimit stops, spaced by at least the
+// drop window so two candidates do not describe the same event.
+func dropCandidates(envelope []float64, start, window int) []int {
+	type candidate struct {
+		index int
+		drop  float64
+	}
+	var found []candidate
+	step := maxInt(1, window/4)
+	for i := start + window; i+window < len(envelope); i += step {
+		before := meanRange(envelope, i-window, i)
+		after := meanRange(envelope, i, i+window)
+		if before <= 0 || after <= 0 {
+			continue
+		}
+		if drop := 20 * math.Log10(before/after); drop >= noteOffMinDropDB {
+			found = append(found, candidate{index: i, drop: drop})
+		}
+	}
+	sort.Slice(found, func(a, b int) bool { return found[a].drop > found[b].drop })
+
+	var stops []int
+	for _, c := range found {
+		if len(stops) >= reverbStopLimit {
+			break
+		}
+		spaced := true
+		for _, chosen := range stops {
+			if absInt(c.index-chosen) < window {
+				spaced = false
+				break
+			}
+		}
+		if spaced {
+			stops = append(stops, c.index)
+		}
+	}
+	return stops
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// reverbDecay fits the tail and requires it to be long and clean. The fit stops
+// where the tail meets the noise floor: a recording never falls 60 dB, and
+// fitting into its own floor ruins the line.
+func reverbDecay(envelope []float64, noteOff int, sampleRate int) (slope, fit float64, ok bool) {
+	end := tailEnd(envelope, noteOff, sampleRate)
+	if end <= noteOff {
+		return 0, 0, false
+	}
+	slope, fit = decaySlopeDBPerSecond(envelope[:end], noteOff, 0, sampleRate)
 	if slope >= 0 || fit < decayMinFitR2 {
 		return 0, 0, false
 	}
-	spanDB, spanOK := decaySpanDB(envelope, noteOff, floor)
+	spanDB, spanOK := decaySpanDB(envelope[:end], noteOff, 0)
 	if !spanOK || spanDB < reverbMinSpanDB {
 		return 0, 0, false
 	}
 	return slope, fit, true
+}
+
+// tailEnd is where the tail meets the recording's own noise floor: the first
+// smoothed window that sits within 6 dB of the quietest one after the note-off.
+// A fit that runs into the floor turns a real decay into a shallow line, and a
+// recording never falls the 60 dB a fixed floor would ask for.
+func tailEnd(envelope []float64, noteOff int, sampleRate int) int {
+	step := maxInt(1, int(0.02*float64(sampleRate)))
+	if noteOff < 0 || noteOff+2*step >= len(envelope) {
+		return len(envelope)
+	}
+	floor := math.Inf(1)
+	for i := noteOff; i+step <= len(envelope); i += step {
+		floor = math.Min(floor, meanRange(envelope, i, i+step))
+	}
+	if floor <= 0 {
+		return len(envelope)
+	}
+	for i := noteOff + step; i+step <= len(envelope); i += step {
+		if meanRange(envelope, i, i+step) <= 2*floor {
+			return i + step
+		}
+	}
+	return len(envelope)
 }
 
 // reverbDRR is the direct-to-tail level ratio in dB.

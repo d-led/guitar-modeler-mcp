@@ -1064,8 +1064,12 @@ design tool.
   `feedback_db` is the drop from one repeat to the next; `wet_mix_db` is the
   first repeat against the dry note. They are different settings, so the
   profile keeps them apart. `reverb_rt60_s` is the time the tail takes to fall
-  60 dB, extrapolated from a fitted slope after an abrupt note-off, so it is
-  reported only when the recording has a note that stops dead.
+  60 dB, extrapolated from a slope fitted after a stop that the recording
+  leaves room for: every sharp stop is tried, and the fit ends at the
+  recording's own noise floor rather than 60 dB down, so a legato take with no
+  stops at all reports nothing. `delay_ms` needs two repeats after the dry
+  note (a single repeat is indistinguishable from a second player), and its
+  `feedback_db` needs one more pair on top of that.
   `reverb_damping` is the high band's decay time over the low band's: near 1
   for a bright plate or hall, well below 1 when the top end dies first, as in a
   spring tank or a dark room.
