@@ -178,29 +178,6 @@ func (s Spectrum) Flatness() float64 {
 	return geometric / arithmetic
 }
 
-// SlopeDBPerOctave is the least-squares tilt of the 200 Hz to 6 kHz spectrum.
-func (s Spectrum) SlopeDBPerOctave() float64 {
-	var count, sumX, sumY, sumXX, sumXY float64
-	for bin := 1; bin < len(s.PowerDB); bin++ {
-		freq := s.FreqHz(bin)
-		if freq < 200 || freq > 6000 || s.PowerDB[bin] < -60 {
-			continue
-		}
-		x := math.Log2(freq)
-		y := s.PowerDB[bin]
-		count++
-		sumX += x
-		sumY += y
-		sumXX += x * x
-		sumXY += x * y
-	}
-	denominator := count*sumXX - sumX*sumX
-	if count < 2 || denominator == 0 {
-		return 0
-	}
-	return (count*sumXY - sumX*sumY) / denominator
-}
-
 // Peak returns the strongest non-DC bin's frequency, its quality factor and
 // its share of the total power in dB. ok is false for an empty spectrum or a
 // peak outside the audio band.

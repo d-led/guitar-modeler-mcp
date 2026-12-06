@@ -79,9 +79,6 @@ func EstimateSustain(s Signal) Measurement {
 		return Measurement{}
 	}
 	onset := firstAtLeast(envelope, 0.5*peak)
-	if onset < 0 {
-		return Measurement{}
-	}
 
 	early := onset + int(0.05*float64(s.SampleRate))
 	late := onset + int(0.5*float64(s.SampleRate))

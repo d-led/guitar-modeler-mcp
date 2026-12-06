@@ -135,40 +135,60 @@ const (
 // drops below 5% of its peak, or has no long fit has no reverb to measure and
 // reports empty measurements.
 func EstimateReverbTail(s Signal) (t30, drr Measurement) {
-	if s.SampleRate <= 0 || len(s.Samples) == 0 {
+	envelope, noteOff, peak, ok := reverbNoteOff(s)
+	if !ok {
 		return Measurement{}, Measurement{}
+	}
+	slope, fit, ok := reverbDecay(envelope, noteOff, peak, s.SampleRate)
+	if !ok {
+		return Measurement{}, Measurement{}
+	}
+	return Measured(-60/slope, fit), reverbDRR(envelope, noteOff, fit, s.SampleRate)
+}
+
+// reverbNoteOff locates the abrupt note-off a reverb tail follows.
+func reverbNoteOff(s Signal) (envelope []float64, noteOff int, peak float64, ok bool) {
+	if s.SampleRate <= 0 || len(s.Samples) == 0 {
+		return nil, 0, 0, false
 	}
 	window := maxInt(1, int(0.01*float64(s.SampleRate)))
-	envelope := movingRMS(s.Samples, window)
+	envelope = movingRMS(s.Samples, window)
 	peak, peakIndex := peakOf(envelope)
 	if peak < 1e-3 {
-		return Measurement{}, Measurement{}
+		return nil, 0, 0, false
 	}
-
 	noteOff, dropDB := sharpestDrop(envelope, peakIndex, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
 	if noteOff < 0 || dropDB < noteOffMinDropDB {
-		return Measurement{}, Measurement{}
+		return nil, 0, 0, false
 	}
 	if noteOff+int(0.05*float64(s.SampleRate)) >= len(envelope) {
-		return Measurement{}, Measurement{}
+		return nil, 0, 0, false
 	}
+	return envelope, noteOff, peak, true
+}
 
+// reverbDecay fits the tail and requires it to be long and clean.
+func reverbDecay(envelope []float64, noteOff int, peak float64, sampleRate int) (slope, fit float64, ok bool) {
 	floor := peak * 1e-3
-	slope, fit := decaySlopeDBPerSecond(envelope, noteOff, floor, s.SampleRate)
+	slope, fit = decaySlopeDBPerSecond(envelope, noteOff, floor, sampleRate)
 	if slope >= 0 || fit < reverbMinFitR2 {
-		return Measurement{}, Measurement{}
+		return 0, 0, false
 	}
-	if spanDB, ok := decaySpanDB(envelope, noteOff, floor); !ok || spanDB < reverbMinSpanDB {
-		return Measurement{}, Measurement{}
+	spanDB, spanOK := decaySpanDB(envelope, noteOff, floor)
+	if !spanOK || spanDB < reverbMinSpanDB {
+		return 0, 0, false
 	}
-	t30 = Measured(-60/slope, fit)
+	return slope, fit, true
+}
 
-	directLevel := meanRange(envelope, noteOff-int(0.1*float64(s.SampleRate)), noteOff)
-	tailLevel := meanRange(envelope, noteOff, noteOff+int(0.1*float64(s.SampleRate)))
-	if directLevel > 0 && tailLevel > 0 {
-		drr = Measured(20*math.Log10(directLevel/tailLevel), fit)
+// reverbDRR is the direct-to-tail level ratio in dB.
+func reverbDRR(envelope []float64, noteOff int, fit float64, sampleRate int) Measurement {
+	directLevel := meanRange(envelope, noteOff-int(0.1*float64(sampleRate)), noteOff)
+	tailLevel := meanRange(envelope, noteOff, noteOff+int(0.1*float64(sampleRate)))
+	if directLevel <= 0 || tailLevel <= 0 {
+		return Measurement{}
 	}
-	return t30, drr
+	return Measured(20*math.Log10(directLevel/tailLevel), fit)
 }
 
 // sharpestDrop finds the largest drop between adjacent windows after start and

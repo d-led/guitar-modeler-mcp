@@ -30,8 +30,17 @@ type harmonicEnvelope struct {
 // frames. Frames quieter than the clarity floor are skipped so a noisy
 // estimate cannot smear the comb.
 func measureHarmonics(ctx context.Context, s Signal, track F0Track) (harmonicEnvelope, error) {
+	samples, used, err := harmonicSamples(ctx, s, track)
+	if err != nil {
+		return harmonicEnvelope{}, err
+	}
+	return harmonicEnvelope{Amplitudes: medianAmplitudes(samples), Frames: used}, nil
+}
+
+// harmonicSamples collects one harmonic-amplitude slice per usable frame.
+func harmonicSamples(ctx context.Context, s Signal, track F0Track) ([][]float64, int, error) {
 	if track.FrameLen <= 0 {
-		return harmonicEnvelope{}, nil
+		return nil, 0, nil
 	}
 	samples := make([][]float64, maxHarmonic)
 	used := 0
@@ -40,7 +49,7 @@ func measureHarmonics(ctx context.Context, s Signal, track F0Track) (harmonicEnv
 			continue
 		}
 		if err := ctx.Err(); err != nil {
-			return harmonicEnvelope{}, err
+			return nil, 0, err
 		}
 		end := frame.Start + track.FrameLen
 		if end > len(s.Samples) {
@@ -54,15 +63,18 @@ func measureHarmonics(ctx context.Context, s Signal, track F0Track) (harmonicEnv
 		}
 		used++
 	}
+	return samples, used, nil
+}
 
-	envelope := harmonicEnvelope{Frames: used}
-	envelope.Amplitudes = make([]float64, len(samples))
+// medianAmplitudes is the median of each harmonic across the frames.
+func medianAmplitudes(samples [][]float64) []float64 {
+	envelope := make([]float64, len(samples))
 	for h, values := range samples {
 		if len(values) > 0 {
-			envelope.Amplitudes[h] = median(values)
+			envelope[h] = median(values)
 		}
 	}
-	return envelope, nil
+	return envelope
 }
 
 // harmonicAmplitudes measures the first maxHarmonic harmonics at multiples of
