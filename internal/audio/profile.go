@@ -115,7 +115,7 @@ type Tone struct {
 // Dynamics is the amplitude envelope and the compression the chain applies.
 type Dynamics struct {
 	AttackMS        Measurement `json:"attack_ms"`
-	DecayDBPerS     Measurement `json:"decay_db_s"`
+	DecayDBPerS     Measurement `json:"decay_db_s"` // level loss over the first 10 dB of the fall
 	LoudnessRangeDB Measurement `json:"loudness_range_db"`
 	SustainRatio    Measurement `json:"sustain_ratio"`
 }

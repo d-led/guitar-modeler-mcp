@@ -57,6 +57,7 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 		Stereo:     stereo,
 		Dynamics: Dynamics{
 			AttackMS:        EstimateAttack(s),
+			DecayDBPerS:     EstimateDecay(s),
 			LoudnessRangeDB: EstimateLoudnessRange(s),
 			SustainRatio:    EstimateSustain(s),
 		},

@@ -101,6 +101,58 @@ func EstimateSustain(s Signal) Measurement {
 	return Measured(lateLevel/earlyLevel, 1)
 }
 
+// decayRangeDB is the fall the decay rate is measured over. A string's fall is
+// close to exponential only near the top; further down the room bends the
+// curve, so the rate is quoted for this range.
+const decayRangeDB = 10
+
+// decayMinSpanDB is the smallest fall that counts as a decay. A note held at
+// one level has a slope, but no decay worth reporting.
+const decayMinSpanDB = 6
+
+// decayEnvelopeSeconds is the RMS window for the decay fit. It must span
+// several periods of the lowest string: a shorter window makes the envelope
+// ripple with the waveform, and no line fits that.
+const decayEnvelopeSeconds = 0.04
+
+// EstimateDecay returns how fast the note's level falls, in dB per second,
+// measured over the first decayRangeDB of the fall. The fit runs from the peak
+// and stops at an abrupt note-off, because what follows a note-off is reverb,
+// not string.
+func EstimateDecay(s Signal) Measurement {
+	if s.SampleRate <= 0 || len(s.Samples) == 0 {
+		return Measurement{}
+	}
+	envelope := movingRMS(s.Samples, maxInt(1, int(decayEnvelopeSeconds*float64(s.SampleRate))))
+	peak, peakIndex := peakOf(envelope)
+	if peak < 1e-3 {
+		return Measurement{}
+	}
+	floor := peak * math.Pow(10, -float64(decayRangeDB)/20)
+
+	note := envelope[:decayWindowEnd(envelope, peakIndex, s.SampleRate)]
+	spanDB, ok := decaySpanDB(note, peakIndex, floor)
+	if !ok || spanDB < decayMinSpanDB {
+		return Measurement{}
+	}
+	slope, fit := decaySlopeDBPerSecond(note, peakIndex, floor, s.SampleRate)
+	if slope >= 0 || fit < decayMinFitR2 {
+		return Measurement{}
+	}
+	return Measured(-slope, clamp01(fit))
+}
+
+// decayWindowEnd is where the string stops sounding: an abrupt note-off, or
+// the end of the sample.
+func decayWindowEnd(envelope []float64, peakIndex, sampleRate int) int {
+	window := maxInt(1, int(noteOffWindowSeconds*float64(sampleRate)))
+	noteOff, dropDB := sharpestDrop(envelope, peakIndex, window)
+	if noteOff > peakIndex && dropDB >= noteOffMinDropDB {
+		return noteOff
+	}
+	return len(envelope)
+}
+
 // movingRMS is the RMS of a trailing window, one value per sample.
 func movingRMS(samples []float64, window int) []float64 {
 	out := make([]float64, len(samples))

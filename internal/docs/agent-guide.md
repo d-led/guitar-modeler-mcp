@@ -1054,9 +1054,13 @@ design tool.
   recording has a fixed reflection comb. A DI or amp-sim sample has no such
   comb, so the distance stays unmeasured rather than guessed; when it is
   reported, read its confidence first — a weak comb is a hint, not a fact.
-- **Dynamics and time.** 10-90% attack, the 50 ms-to-500 ms sustain ratio,
-  loudness range, repeating-echo spacing with its feedback, reverb T30,
-  tremolo rate/depth, and mains hum.
+- **Dynamics and time.** 10-90% attack, the decay rate in dB per second over
+  the first 10 dB of the fall, the 50 ms-to-500 ms sustain ratio, loudness
+  range, repeating-echo spacing with its feedback, reverb T30, tremolo
+  rate/depth, and mains hum. A performance of several notes has no single
+  string decay, so `decay_db_s` stays unmeasured there; read it from a held
+  single note, and read it beside `sustain_ratio`: fast decay with a low
+  sustain ratio is the instrument and the amp sagging, not the player.
 - **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase),
   broadband side-to-mid width in dB, and the width of three bands (below
   250 Hz, 250 Hz to 2 kHz, above 2 kHz), when the file has two channels. A

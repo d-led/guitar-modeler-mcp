@@ -126,9 +126,12 @@ func repeatSpacingMS(events []envelopeEvent) float64 {
 const (
 	noteOffWindowSeconds = 0.02
 	noteOffMinDropDB     = 6
-	reverbMinFitR2       = 0.8
 	reverbMinSpanDB      = 15
 )
+
+// decayMinFitR2 is how clean a log-envelope fit must be before it may be
+// called a decay; a tremolo, a compressor or a swell does not fit a line.
+const decayMinFitR2 = 0.7
 
 // EstimateReverbTail measures the decay of the note tail and the direct-to-
 // reverb ratio after an abrupt note-off. A sample that decays smoothly, never
@@ -171,7 +174,7 @@ func reverbNoteOff(s Signal) (envelope []float64, noteOff int, peak float64, ok 
 func reverbDecay(envelope []float64, noteOff int, peak float64, sampleRate int) (slope, fit float64, ok bool) {
 	floor := peak * 1e-3
 	slope, fit = decaySlopeDBPerSecond(envelope, noteOff, floor, sampleRate)
-	if slope >= 0 || fit < reverbMinFitR2 {
+	if slope >= 0 || fit < decayMinFitR2 {
 		return 0, 0, false
 	}
 	spanDB, spanOK := decaySpanDB(envelope, noteOff, floor)
