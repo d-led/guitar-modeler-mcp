@@ -11,6 +11,7 @@ Usage:
   guitar-modeler-mcp [command]
 
 Available Commands:
+  analyze      Analyze a guitar or bass sample into a device-independent tone profile
   catalog      List the models available on the device
   completion   Generate the autocompletion script for the specified shell
   decode       Decode a .rig file into its signal chain and parameter values
