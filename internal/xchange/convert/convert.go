@@ -14,11 +14,13 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
+	xqc "github.com/d-led/guitar-modeler-mcp/internal/xchange/qc"
 	xthr "github.com/d-led/guitar-modeler-mcp/internal/xchange/thr"
 	xwaza "github.com/d-led/guitar-modeler-mcp/internal/xchange/waza"
 )
@@ -249,6 +251,48 @@ func WazaToGigboard(input, outDir string) (Result, error) {
 		return Result{}, fmt.Errorf("%s holds no patch", input)
 	}
 	neutral, err := xwaza.Decode(patches[0].Name, patches[0].ReadParams())
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, gigboard.Device)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := gigboard.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		return Result{}, err
+	}
+	file, err := builder.Build(encoded.Spec)
+	if err != nil {
+		return Result{}, err
+	}
+	path, err := file.Write(outDir)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: gigboard.Device,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// QCToGigboard reads a Quad Cortex .pb, plans it for the HeadRush Gigboard and
+// writes the target .rig. The serial is the unit's own 9-character id, empty
+// for a cloud file.
+func QCToGigboard(input, outDir, serial string) (Result, error) {
+	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return Result{}, err
+	}
+	preset, err := qcdevice.DecodePreset(serial, data)
+	if err != nil {
+		return Result{}, fmt.Errorf("parse %s: %w", input, err)
+	}
+	neutral, err := xqc.Decode(preset)
 	if err != nil {
 		return Result{}, err
 	}

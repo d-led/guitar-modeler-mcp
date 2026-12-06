@@ -14,28 +14,30 @@ import (
 
 func newMapCmd() *cobra.Command {
 	var (
-		from  string
-		to    string
-		out   string
-		model string
+		from   string
+		to     string
+		out    string
+		model  string
+		serial string
 	)
 	cmd := &cobra.Command{
 		Use:   "map <file>",
 		Short: "Map a preset from one device to another",
-		Long:  "Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared \"inspired by\" hardware. A .rig is written in the layout of the Mooer model named by --model, or as a Valeton GP-200 .prst with --to gp200, which also reports what did not travel; a .mo is read through the model its bytes identify.",
+		Long:  "Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared \"inspired by\" hardware. A .rig is written in the layout of the Mooer model named by --model, or as a Valeton GP-200 .prst, a Yamaha THR-II .thrl6p or a BOSS Waza Air .tsl with --to, each with a report of what did not travel; a .mo, .prst, .thrl6p, .tsl or .pb is read back into a Gigboard .rig.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			return runMap(args[0], from, to, out, model)
+			return runMap(args[0], from, to, out, model, serial)
 		},
 	}
-	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200, thr or wazaair; inferred from the file extension when omitted)")
+	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted)")
 	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer, gp200, thr or wazaair; the opposite of the source when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
 	cmd.Flags().StringVar(&model, "model", "ge150pro", "Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro)")
+	cmd.Flags().StringVar(&serial, "serial", "", "Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file")
 	return cmd
 }
 
-func runMap(path, from, to, out, model string) error {
+func runMap(path, from, to, out, model, serial string) error {
 	a, err := newApp()
 	if err != nil {
 		return err
@@ -44,7 +46,7 @@ func runMap(path, from, to, out, model string) error {
 	if err != nil {
 		return err
 	}
-	return dispatchMap(a, path, out, src, dst, model)
+	return dispatchMap(a, path, out, src, dst, model, serial)
 }
 
 func resolveMapDevices(path, from, to string) (string, string, error) {
@@ -66,7 +68,7 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 	return src, dst, nil
 }
 
-func dispatchMap(a *app, path, out, src, dst, model string) error {
+func dispatchMap(a *app, path, out, src, dst, model, serial string) error {
 	conversions := map[string]func() error{
 		presetmap.DeviceGigboard + "->" + presetmap.DeviceMooer: func() error {
 			return mapGigboardToMooer(a, path, out, src, dst, model)
@@ -91,6 +93,14 @@ func dispatchMap(a *app, path, out, src, dst, model string) error {
 		},
 		wazaDevice + "->" + presetmap.DeviceGigboard: func() error {
 			return printConversion(convert.WazaToGigboard, path, out)
+		},
+		qcDevice + "->" + presetmap.DeviceGigboard: func() error {
+			result, err := convert.QCToGigboard(path, out, serial)
+			if err != nil {
+				return err
+			}
+			fmt.Print(result.ReportText())
+			return nil
 		},
 	}
 	run, ok := conversions[src+"->"+dst]
@@ -169,6 +179,8 @@ func inferDevice(path string) string {
 		return thrDevice
 	case ".tsl":
 		return wazaDevice
+	case ".pb":
+		return qcDevice
 	default:
 		return presetmap.DeviceGigboard
 	}
@@ -182,6 +194,9 @@ const thrDevice = "thr"
 
 // wazaDevice is the CLI name of the BOSS Waza Air target.
 const wazaDevice = "wazaair"
+
+// qcDevice is the CLI name of the Quad Cortex source.
+const qcDevice = "quad-cortex"
 
 func sanitizeName(name string) string {
 	if name == "" {

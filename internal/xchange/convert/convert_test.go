@@ -10,6 +10,7 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
 )
@@ -91,6 +92,56 @@ func TestGP200PresetBecomesAGigboardRig(t *testing.T) {
 		t.Fatalf("amp = %q, want the Gigboard JCM800", amp)
 	}
 	if !strings.Contains(result.ReportText(), "Mapped gp200 -> gigboard") {
+		t.Fatalf("report = %q, want the mapping named", result.ReportText())
+	}
+}
+
+func TestQuadCortexPresetBecomesAGigboardRig(t *testing.T) {
+	// given a Cortex preset with a JCM800-style amp and a cab
+	dir := t.TempDir()
+	d := qcdevice.Default()
+	dump, err := qcdevice.BuildPreset(d.Catalog, qcdevice.DesignSpec{
+		Name: "QC Back",
+		Blocks: []qcdevice.BlockSpec{
+			{Model: d.Amps[0].Name},
+			{Model: d.Cabs[0].Name},
+		},
+	})
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+	data, err := qcdevice.EncodePreset("", dump)
+	if err != nil {
+		t.Fatalf("EncodePreset: %v", err)
+	}
+	input := filepath.Join(dir, "QC Back.pb")
+	if err := os.WriteFile(input, data, 0o600); err != nil {
+		t.Fatalf("write input: %v", err)
+	}
+
+	// when it is converted
+	result, err := QCToGigboard(input, dir, "")
+	if err != nil {
+		t.Fatalf("QCToGigboard: %v", err)
+	}
+
+	// then the written rig has a Gigboard amp and names the mapping
+	written, err := os.ReadFile(result.Path)
+	if err != nil {
+		t.Fatalf("read %s: %v", result.Path, err)
+	}
+	var file rig.RigFile
+	if err := json.Unmarshal(written, &file); err != nil {
+		t.Fatalf("parse the written rig: %v", err)
+	}
+	summary, err := rig.Describe(&file)
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	if summaryModuleString(summary, "Amp", "Type") == "" {
+		t.Fatal("the written rig has no amp")
+	}
+	if !strings.Contains(result.ReportText(), "Mapped quad-cortex -> gigboard") {
 		t.Fatalf("report = %q, want the mapping named", result.ReportText())
 	}
 }

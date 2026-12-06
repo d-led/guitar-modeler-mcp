@@ -445,16 +445,17 @@ Flags:
 ## `guitar-modeler-mcp map`
 
 ```text
-Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared "inspired by" hardware. A .rig is written in the layout of the Mooer model named by --model, or as a Valeton GP-200 .prst with --to gp200, which also reports what did not travel; a .mo is read through the model its bytes identify.
+Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared "inspired by" hardware. A .rig is written in the layout of the Mooer model named by --model, or as a Valeton GP-200 .prst, a Yamaha THR-II .thrl6p or a BOSS Waza Air .tsl with --to, each with a report of what did not travel; a .mo, .prst, .thrl6p, .tsl or .pb is read back into a Gigboard .rig.
 
 Usage:
   guitar-modeler-mcp map <file> [flags]
 
 Flags:
-      --from string    source device (gigboard, mooer, gp200, thr or wazaair; inferred from the file extension when omitted)
-  -h, --help           help for map
-      --model string   Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro) (default "ge150pro")
-      --out string     output directory (default ".")
-      --to string      target device (gigboard, mooer, gp200, thr or wazaair; the opposite of the source when omitted)
+      --from string     source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted)
+  -h, --help            help for map
+      --model string    Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro) (default "ge150pro")
+      --out string      output directory (default ".")
+      --serial string   Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
+      --to string       target device (gigboard, mooer, gp200, thr or wazaair; the opposite of the source when omitted)
 ```
 

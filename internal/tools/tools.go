@@ -442,12 +442,13 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst, target_device=thr a Yamaha THR-II .thrl6p, and target_device=wazaair a BOSS Waza Air .tsl. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst, .thrl6p or .tsl maps back to a Gigboard .rig. Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
+		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst, target_device=thr a Yamaha THR-II .thrl6p, and target_device=wazaair a BOSS Waza Air .tsl. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst, .thrl6p or .tsl maps back to a Gigboard .rig; a Quad Cortex .pb maps back to a Gigboard .rig when the unit's serial is given (empty for a cloud file). Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
 		InputSchema: objectSchema(map[string]any{
-			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst, .thrl6p or .tsl)."),
+			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst, .thrl6p, .tsl or .pb)."),
 			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),
-			"target_device": stringSchema("Device to write a .rig into: mooer (default), gp200, thr or wazaair. Ignored for .mo, .prst, .thrl6p and .tsl sources, which always map back to a Gigboard .rig."),
+			"target_device": stringSchema("Device to write a .rig into: mooer (default), gp200, thr or wazaair. Ignored for .mo, .prst, .thrl6p, .tsl and .pb sources, which always map back to a Gigboard .rig."),
 			"target_model":  stringSchema("Mooer model to write when the target is mooer: ge150pro (default), ge200, ge150 or ge100pro."),
+			"serial":        stringSchema("The Quad Cortex's 9-character serial, needed to decrypt a .pb; empty for a cloud file."),
 		}),
 		Handler: func(_ context.Context, args map[string]any) (string, error) {
 			return r.mapPreset(args)
@@ -2670,7 +2671,22 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 		outDir = filepath.Dir(input)
 	}
 	target := strings.ToLower(strings.TrimSpace(argString(args, "target_device")))
+	if strings.EqualFold(filepath.Ext(input), ".pb") {
+		if target != "" && target != "gigboard" {
+			return "", fmt.Errorf("a .pb maps back to a Gigboard .rig; target_device applies to a .rig source")
+		}
+		return qcConversionReport(input, outDir, argString(args, "serial"))
+	}
 	return r.mapPresetTo(input, outDir, target, argString(args, "target_model"))
+}
+
+// qcConversionReport runs the Cortex read-back and returns its report.
+func qcConversionReport(input, outDir, serial string) (string, error) {
+	result, err := convert.QCToGigboard(input, outDir, serial)
+	if err != nil {
+		return "", err
+	}
+	return result.ReportText(), nil
 }
 
 // mapPresetTo dispatches on the source file and the named target.
