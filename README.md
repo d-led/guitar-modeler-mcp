@@ -136,8 +136,10 @@ per-device backend supplies the model catalog and preset file format:
   `internal/params` (capability keywords derived from parameter names),
   `internal/cookbook` (cross-device ingredient mapping),
   `internal/xchange` (the device-neutral preset every whole-preset conversion
-  goes through: a signal graph of blocks with physical-unit knob values, the
-  plan that says what does not travel, and the Gigboard, GP-200, THR, Waza Air
+  goes through: a signal graph of blocks with physical-unit knob values — a
+  knob travels when both ends measure it the same way, or as its linear dial
+  position, and a tapered value is reported rather than scaled — the plan that
+  says what does not travel, and the Gigboard, GP-200, THR, Waza Air
   and Quad Cortex decoders/encoders),
   `internal/cardchain` (HTML setup-card templates) and
   `internal/headrush/assets/data/blocks` (factory block definitions captured
