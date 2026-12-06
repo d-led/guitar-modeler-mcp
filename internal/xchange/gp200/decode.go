@@ -32,21 +32,15 @@ func Decode(p device.Preset) (xchange.Preset, error) {
 }
 
 func graphOf(p device.Preset) xchange.Graph {
-	b := &builder{}
-	in := b.add(xchange.KindInput)
-	out := b.add(xchange.KindOutput)
-	last := in
+	c, last := xchange.NewChain()
 	for _, slot := range p.Routing {
 		block, ok := blockOf(p.Blocks[slot])
 		if !ok {
 			continue
 		}
-		id := b.addBlock(block)
-		b.link(last, id)
-		last = id
+		last = c.Block(last, block)
 	}
-	b.link(last, out)
-	return xchange.Graph{Input: in, Output: out, Nodes: b.nodes, Edges: b.edges}
+	return c.Graph(last)
 }
 
 func blockOf(blk device.Block) (xchange.Block, bool) {
@@ -118,29 +112,4 @@ func unitOf(def device.ParamDef) (xchange.Unit, float64) {
 		return xchange.UnitPercent, 1
 	}
 	return xchange.UnitRaw, 1
-}
-
-// builder accumulates nodes and edges along the single serial chain.
-type builder struct {
-	nodes []xchange.Node
-	edges []xchange.Edge
-	next  int
-}
-
-func (b *builder) add(kind xchange.Kind) string {
-	b.next++
-	id := fmt.Sprintf("n%d", b.next)
-	b.nodes = append(b.nodes, xchange.Node{ID: id, Kind: kind})
-	return id
-}
-
-func (b *builder) addBlock(block xchange.Block) string {
-	b.next++
-	id := fmt.Sprintf("n%d", b.next)
-	b.nodes = append(b.nodes, xchange.Node{ID: id, Kind: xchange.KindBlock, Block: &block})
-	return id
-}
-
-func (b *builder) link(from, to string) {
-	b.edges = append(b.edges, xchange.Edge{From: from, To: to})
 }

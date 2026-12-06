@@ -10,6 +10,7 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	mo "github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -312,4 +313,91 @@ func rigFixture(t *testing.T, dir string) string {
 		t.Fatalf("Write: %v", err)
 	}
 	return path
+}
+
+func TestGigboardToneBecomesAMooerPresetWithItsKnobs(t *testing.T) {
+	// given a Gigboard rig whose amp gain sits at 60
+	dir := t.TempDir()
+	path := writeGainRig(t, dir, 60)
+
+	// when it is converted to the GE200
+	result, err := GigboardToMooer(path, dir, "ge200")
+	if err != nil {
+		t.Fatalf("GigboardToMooer: %v", err)
+	}
+
+	// then the preset the device reads back carries that gain
+	detection, err := mo.DetectMOFile(result.Path)
+	if err != nil {
+		t.Fatalf("DetectMOFile: %v", err)
+	}
+	preset, err := mo.ReadMOFile(detection.Model, result.Path)
+	if err != nil {
+		t.Fatalf("ReadMOFile: %v", err)
+	}
+	if preset.Amp.Gain != 60 {
+		t.Fatalf("amp gain = %d, want 60; copied notes: %v", preset.Amp.Gain, result.Verbatim)
+	}
+}
+
+// writeGainRig writes a one-amp rig at a given gain.
+func writeGainRig(t *testing.T, dir string, gain float64) string {
+	t.Helper()
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		t.Fatalf("NewBuilder: %v", err)
+	}
+	file, err := builder.Build(rig.Spec{
+		Name: "Gain Tone",
+		Blocks: []rig.Block{
+			{Type: "Amp", Enabled: true, Params: map[string]any{"Type": "82 Lead 800 100W", "GainA": gain}},
+			{Type: "Cab", Enabled: true, Params: map[string]any{"CabType": "4x12 Green 25W"}},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	path, err := file.Write(dir)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	return path
+}
+
+func TestAMooerPresetKeepsTheGainOnTheWayBack(t *testing.T) {
+	// given a GE200 preset made from a Gigboard tone at gain 60
+	dir := t.TempDir()
+	source := writeGainRig(t, dir, 60)
+	preset, err := GigboardToMooer(source, dir, "ge200")
+	if err != nil {
+		t.Fatalf("GigboardToMooer: %v", err)
+	}
+
+	// when it is mapped back to a rig
+	back, err := MooerToGigboard(preset.Path, dir)
+	if err != nil {
+		t.Fatalf("MooerToGigboard: %v", err)
+	}
+
+	// then the amp gain is still 60
+	file, err := readRigFile(back.Path)
+	if err != nil {
+		t.Fatalf("readRigFile: %v", err)
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	for _, slot := range summary.Slots {
+		for _, m := range summary.Modules {
+			if m.Name != slot || !strings.HasPrefix(slot, "Amp") {
+				continue
+			}
+			if got := m.Params["GainA"]; got != 60.0 {
+				t.Fatalf("%s GainA = %v, want 60", slot, got)
+			}
+			return
+		}
+	}
+	t.Fatalf("no amp block in the mapped rig: %v", summary.Slots)
 }

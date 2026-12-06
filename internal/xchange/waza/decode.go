@@ -28,17 +28,15 @@ func Decode(name string, pr device.Params) (xchange.Preset, error) {
 }
 
 func graphOf(pr device.Params) xchange.Graph {
-	b := &builder{}
-	in := b.add(xchange.KindInput)
-	last := in
+	c, last := xchange.NewChain()
 	if pr.NSOn != nil && *pr.NSOn {
-		last = b.block(last, xchange.Block{
+		last = c.Block(last, xchange.Block{
 			Model: "Noise Gate", Role: xchange.RoleFX, Enabled: true,
 			Params: []xchange.Param{percent("Threshold", pr.NSThreshold), percent("Release", pr.NSRelease)},
 		})
 	}
 	if active(pr.BoosterOn, pr.BoosterType) {
-		last = b.block(last, xchange.Block{
+		last = c.Block(last, xchange.Block{
 			Model: pr.BoosterType, BasedOn: basedOn("booster", pr.BoosterType),
 			Role: xchange.RoleFX, Enabled: true,
 			Params: []xchange.Param{
@@ -49,7 +47,7 @@ func graphOf(pr device.Params) xchange.Graph {
 		})
 	}
 	if pr.AmpType != "" {
-		last = b.block(last, xchange.Block{
+		last = c.Block(last, xchange.Block{
 			Model: pr.AmpType, BasedOn: basedOn("amp", pr.AmpType),
 			Role: xchange.RoleAmp, Enabled: true,
 			Params: []xchange.Param{
@@ -59,10 +57,10 @@ func graphOf(pr device.Params) xchange.Graph {
 			},
 		})
 	}
-	last = b.effect(last, pr.ModType, active(pr.ModOn, pr.ModType), pr.ModParams)
-	last = b.effect(last, pr.FXType, active(pr.FXOn, pr.FXType), pr.FXParams)
+	last = effectFor(c, last, pr.ModType, active(pr.ModOn, pr.ModType), pr.ModParams)
+	last = effectFor(c, last, pr.FXType, active(pr.FXOn, pr.FXType), pr.FXParams)
 	if active(pr.DelayOn, pr.DelayType) {
-		last = b.block(last, xchange.Block{
+		last = c.Block(last, xchange.Block{
 			Model: pr.DelayType, BasedOn: basedOn("delay", pr.DelayType),
 			Role: xchange.RoleFX, Enabled: true,
 			Params: []xchange.Param{
@@ -73,7 +71,7 @@ func graphOf(pr device.Params) xchange.Graph {
 		})
 	}
 	if active(pr.ReverbOn, pr.ReverbType) {
-		last = b.block(last, xchange.Block{
+		last = c.Block(last, xchange.Block{
 			Model: pr.ReverbType, BasedOn: basedOn("reverb", pr.ReverbType),
 			Role: xchange.RoleFX, Enabled: true,
 			Params: []xchange.Param{
@@ -82,9 +80,26 @@ func graphOf(pr device.Params) xchange.Graph {
 			},
 		})
 	}
-	out := b.add(xchange.KindOutput)
-	b.link(last, out)
-	return xchange.Graph{Input: in, Output: out, Nodes: b.nodes, Edges: b.edges}
+	out := c.Graph(last)
+	return out
+}
+
+// effectFor appends an effect with the patch's own knob values, which the
+// catalog lists in the order the device shows them.
+func effectFor(c *xchange.Chain, from, model string, on bool, params map[string]float64) string {
+	if model == "" || !on {
+		return from
+	}
+	keys := make([]string, 0, len(params))
+	for key := range params {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	knobs := make([]xchange.Param, 0, len(keys))
+	for _, key := range keys {
+		knobs = append(knobs, percent(key, int(params[key])))
+	}
+	return c.Block(from, xchange.Block{Model: model, Role: xchange.RoleFX, Enabled: true, Params: knobs})
 }
 
 // active reports whether a block plays: a type must be set and, when the patch
@@ -144,48 +159,4 @@ func raw(name string, value int, low, high float64) xchange.Param {
 		Name: name, Canonical: cookbook.Canonical(name), Unit: xchange.UnitRaw,
 		Value: float64(value), Raw: xchange.RawValue{Value: float64(value), Min: low, Max: high, Curve: xchange.CurveLinear},
 	}
-}
-
-// builder accumulates nodes and edges along the single serial chain.
-type builder struct {
-	nodes []xchange.Node
-	edges []xchange.Edge
-	next  int
-}
-
-func (b *builder) add(kind xchange.Kind) string {
-	b.next++
-	id := fmt.Sprintf("n%d", b.next)
-	b.nodes = append(b.nodes, xchange.Node{ID: id, Kind: kind})
-	return id
-}
-
-func (b *builder) block(from string, block xchange.Block) string {
-	id := b.add(xchange.KindBlock)
-	b.nodes[len(b.nodes)-1].Block = &block
-	b.link(from, id)
-	return id
-}
-
-func (b *builder) effect(from, model string, on bool, params map[string]float64) string {
-	if model == "" || !on {
-		return from
-	}
-	keys := make([]string, 0, len(params))
-	for key := range params {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	knobs := make([]xchange.Param, 0, len(keys))
-	for _, key := range keys {
-		knobs = append(knobs, percent(key, int(params[key])))
-	}
-	if len(knobs) == 0 {
-		knobs = nil
-	}
-	return b.block(from, xchange.Block{Model: model, Role: xchange.RoleFX, Enabled: true, Params: knobs})
-}
-
-func (b *builder) link(from, to string) {
-	b.edges = append(b.edges, xchange.Edge{From: from, To: to})
 }

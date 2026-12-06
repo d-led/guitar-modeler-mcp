@@ -171,14 +171,20 @@ func fromWaza() []Ingredient {
 func fromMooer(m mooer.Model) []Ingredient {
 	var out []Ingredient
 	for _, a := range m.Amps {
-		out = append(out, newIngredient(m.Name, KindAmp, a.Name, a.InspiredBy, KindAmp, "", a.Name))
+		in := newIngredient(m.Name, KindAmp, a.Name, a.InspiredBy, KindAmp, "", a.Name)
+		in.Params = mooer.ModuleKnobs("amp")
+		out = append(out, in)
 	}
 	for _, c := range m.Cabs {
-		out = append(out, newIngredient(m.Name, KindCab, c.Name, c.InspiredBy, KindCab, "", c.Name))
+		in := newIngredient(m.Name, KindCab, c.Name, c.InspiredBy, KindCab, "", c.Name)
+		in.Params = mooer.ModuleKnobs("cab")
+		out = append(out, in)
 	}
 	for module, items := range m.Effects {
 		for _, f := range items {
-			out = append(out, newIngredient(m.Name, KindFX, f.Name, f.InspiredBy, primaryFX(module), "", f.Name))
+			in := newIngredient(m.Name, KindFX, f.Name, f.InspiredBy, primaryFX(module), "", f.Name)
+			in.Params = mooer.ModuleKnobs(module)
+			out = append(out, in)
 		}
 	}
 	return out

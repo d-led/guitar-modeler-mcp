@@ -1,0 +1,154 @@
+package mooer
+
+import (
+	"testing"
+
+	device "github.com/d-led/guitar-modeler-mcp/internal/mooer"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+)
+
+func TestTheKnobTableAgreesWithTheDevice(t *testing.T) {
+	// given every module the device declares
+	for _, module := range device.ModuleOrder {
+		// then the reader's knobs are exactly the module's own, in its order
+		want := device.ModuleKnobs(module)
+		got := moduleKnobs[module]
+		if len(got) != len(want) {
+			t.Fatalf("%s: %d knobs, want %d", module, len(got), len(want))
+		}
+		for i := range want {
+			if got[i].label != want[i] {
+				t.Fatalf("%s knob %d = %q, want %q", module, i, got[i].label, want[i])
+			}
+		}
+	}
+}
+
+func TestAmpKnobsAreTheAmountsTheDeviceStores(t *testing.T) {
+	// given a preset whose amp gain and treble were dialled in
+	p := device.New()
+	p.Amp.Gain, p.Amp.Treble = 70, 33
+	p.Amp.Enabled = true
+
+	// when its amp block is read
+	block, ok := blockOf(device.Models()[0], p, "amp")
+	if !ok {
+		t.Fatal("the amp module should carry a block")
+	}
+
+	// then the amounts come back as percent knobs with the stored number kept
+	gain := paramNamed(t, block.Params, "gain")
+	if gain.Unit != xchange.UnitPercent || gain.Value != 70 || gain.Raw.Value != 70 {
+		t.Fatalf("gain = %+v, want 70 percent", gain)
+	}
+	if treble := paramNamed(t, block.Params, "treble"); treble.Value != 33 {
+		t.Fatalf("treble = %v, want 33", treble.Value)
+	}
+}
+
+func TestADelayTimeIsMilliseconds(t *testing.T) {
+	// given a preset with a 420 ms delay
+	p := device.New()
+	p.Delay.TimeMS = 420
+	p.Delay.Enabled = true
+
+	// then its time knob is a millisecond value, not a percentage
+	block, ok := blockOf(device.Models()[0], p, "delay")
+	if !ok {
+		t.Fatal("the delay module should carry a block")
+	}
+	time := paramNamed(t, block.Params, "time")
+	if time.Unit != xchange.UnitMillisecond || time.Value != 420 {
+		t.Fatalf("time = %+v, want 420 ms", time)
+	}
+}
+
+func TestASelectorKeepsItsOptionIndex(t *testing.T) {
+	// given a cab whose mic selector is on its third option
+	p := device.New()
+	p.Cab.Mic = 2
+	p.Cab.Enabled = true
+
+	// then the mic knob is an option index, not an amount
+	block, ok := blockOf(device.Models()[0], p, "cab")
+	if !ok {
+		t.Fatal("the cab module should carry a block")
+	}
+	mic := paramNamed(t, block.Params, "mic")
+	if mic.Unit != xchange.UnitIndex || mic.Value != 2 {
+		t.Fatalf("mic = %+v, want option 2", mic)
+	}
+}
+
+func TestDecodeWalksTheChainInOrder(t *testing.T) {
+	// given a preset with an amp, a cab and a delay switched on
+	model := device.Models()[0]
+	p := device.New()
+	p.Name = "Order"
+	device.SetModule(&p, "amp", 0, true)
+	device.SetModule(&p, "cab", 0, true)
+	device.SetModule(&p, "delay", 0, true)
+
+	// when it is decoded
+	preset, err := Decode(model, p)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+
+	// then the blocks follow the device's chain and the preset names its model
+	if err := preset.Validate(); err != nil {
+		t.Fatalf("the decoded preset should be valid: %v", err)
+	}
+	if preset.Source != model.Name {
+		t.Fatalf("source = %q, want %q", preset.Source, model.Name)
+	}
+	want := []string{model.AmpName(0), model.CabName(0), model.EffectName("delay", 0)}
+	if got := modelsOf(preset.Blocks()); !equal(got, want) {
+		t.Fatalf("blocks = %v, want %v", got, want)
+	}
+}
+
+func TestAModuleWhoseModelIsUnknownIsNotABlock(t *testing.T) {
+	// given a preset whose modulation type is outside the catalog
+	model := device.Models()[0]
+	p := device.New()
+	p.Mod.Enabled = true
+	p.Mod.Type = 250
+
+	// then no modulation block is invented for it
+	if _, ok := blockOf(model, p, "mod"); ok {
+		t.Fatal("a module with no catalog model should not become a block")
+	}
+}
+
+// paramNamed returns the parameter with a canonical name.
+func paramNamed(t *testing.T, params []xchange.Param, canonical string) xchange.Param {
+	t.Helper()
+	for _, p := range params {
+		if p.Canonical == canonical {
+			return p
+		}
+	}
+	t.Fatalf("no %q knob in %v", canonical, params)
+	return xchange.Param{}
+}
+
+func modelsOf(blocks []xchange.Block) []string {
+	out := make([]string, 0, len(blocks))
+	for _, b := range blocks {
+		out = append(out, b.Model)
+	}
+	return out
+}
+
+func equal(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}

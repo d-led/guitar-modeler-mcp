@@ -122,7 +122,8 @@ per-device backend supplies the model catalog and preset file format:
   `internal/headrush/htmlreport` (report rendering) and
   `internal/headrush/setlist` (`.setlist` files).
 - **Mooer backend** — `internal/mooer` (per-model catalogs, the `.mo` format
-  and setup cards) and `internal/presetmap` (Gigboard ↔ Mooer model mapping).
+  and setup cards) and `internal/presetmap` (the direct Gigboard ↔ Mooer model
+  table the ingredient tools use).
 - **Waza Air backend** — `internal/waza` (amp/effect catalogs, the BOSS TONE
   STUDIO `.tsl` backup format and setup cards).
 - **THR backend** — `internal/thr` (amp/effect catalogs, the THR-II `.thrl6p`
@@ -139,7 +140,7 @@ per-device backend supplies the model catalog and preset file format:
   goes through: a signal graph of blocks with physical-unit knob values — a
   knob travels when both ends measure it the same way, or as its linear dial
   position, and a tapered value is reported rather than scaled — the plan that
-  says what does not travel, and the Gigboard, GP-200, THR, Waza Air
+  says what does not travel, and the Gigboard, Mooer, GP-200, THR, Waza Air
   and Quad Cortex decoders/encoders),
   `internal/cardchain` (HTML setup-card templates) and
   `internal/headrush/assets/data/blocks` (factory block definitions captured
@@ -405,8 +406,10 @@ supplies its own catalog, file format and card. Roughly, in order:
 5. **Capabilities** — add any new parameter names to `internal/params` so
    capability search (`pitch shift`, `reverb`, …) keeps working.
 6. **Cross-device mapping** — add the model's blocks to `internal/cookbook`
-   (ingredient tags) and, where a shared "inspired by" table exists,
-   `internal/presetmap`, so `map_ingredients` / `map_preset` cover it.
+   (ingredient tags), then a decoder into `internal/xchange` and an encoder back
+   out, so `map_preset` / `map` carry the preset through the neutral form.
+   Where a shared "inspired by" table exists, `internal/presetmap` still serves
+   the direct-model tools (`map_ingredients`).
 7. **Setup card / report** — a template under the backend plus the shared
    `internal/cardchain` HTML shell.
 8. **Wire-up** — one MCP tool per capability (list / translate / design /

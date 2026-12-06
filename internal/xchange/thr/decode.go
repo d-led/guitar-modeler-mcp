@@ -26,27 +26,23 @@ func Decode(spec device.Spec) (xchange.Preset, error) {
 }
 
 func graphOf(spec device.Spec) xchange.Graph {
-	b := &builder{}
-	in := b.add(xchange.KindInput)
-	last := in
+	c, last := xchange.NewChain()
 	if spec.NoiseGate {
-		last = b.block(last, gateBlock(spec.GateParams))
+		last = c.Block(last, gateBlock(spec.GateParams))
 	}
 	if spec.Compressor {
-		last = b.block(last, compBlock(spec.CompParams))
+		last = c.Block(last, compBlock(spec.CompParams))
 	}
 	if spec.Amp != "" {
-		last = b.block(last, ampBlock(spec))
+		last = c.Block(last, ampBlock(spec))
 	}
 	if spec.Cab != "" {
-		last = b.block(last, xchange.Block{Model: spec.Cab, Role: xchange.RoleCab, Enabled: true})
+		last = c.Block(last, xchange.Block{Model: spec.Cab, Role: xchange.RoleCab, Enabled: true})
 	}
-	last = b.fx(last, spec.Mod, modParams(spec.ModParams))
-	last = b.fx(last, spec.Echo, echoParams(spec.EchoParams))
-	last = b.fx(last, spec.Reverb, reverbParams(spec.ReverbParams))
-	out := b.add(xchange.KindOutput)
-	b.link(last, out)
-	return xchange.Graph{Input: in, Output: out, Nodes: b.nodes, Edges: b.edges}
+	last = c.Effect(last, spec.Mod, true, modParams(spec.ModParams))
+	last = c.Effect(last, spec.Echo, true, echoParams(spec.EchoParams))
+	last = c.Effect(last, spec.Reverb, true, reverbParams(spec.ReverbParams))
+	return c.Graph(last)
 }
 
 func ampBlock(spec device.Spec) xchange.Block {
@@ -130,37 +126,4 @@ func knob(name string, value int, unit xchange.Unit) xchange.Param {
 		Name: name, Canonical: cookbook.Canonical(name), Unit: unit, Value: float64(value),
 		Raw: xchange.RawValue{Value: float64(value), Min: 0, Max: 100, Curve: xchange.CurveLinear},
 	}
-}
-
-// builder accumulates nodes and edges along the single serial chain.
-type builder struct {
-	nodes []xchange.Node
-	edges []xchange.Edge
-	next  int
-}
-
-func (b *builder) add(kind xchange.Kind) string {
-	b.next++
-	id := fmt.Sprintf("n%d", b.next)
-	b.nodes = append(b.nodes, xchange.Node{ID: id, Kind: kind})
-	return id
-}
-
-func (b *builder) block(from string, block xchange.Block) string {
-	id := b.add(xchange.KindBlock)
-	b.nodes[len(b.nodes)-1].Block = &block
-	b.link(from, id)
-	return id
-}
-
-// fx places an effect only when the preset has one switched on.
-func (b *builder) fx(from, model string, params []xchange.Param) string {
-	if model == "" {
-		return from
-	}
-	return b.block(from, xchange.Block{Model: model, Role: xchange.RoleFX, Enabled: true, Params: params})
-}
-
-func (b *builder) link(from, to string) {
-	b.edges = append(b.edges, xchange.Edge{From: from, To: to})
 }

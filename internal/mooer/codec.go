@@ -45,6 +45,14 @@ func (recordCodec) Match(data []byte) bool {
 	return len(data) >= MOPresetOffset+PresetSize
 }
 
+// ReordersChain reports whether the device stores its own order for the module
+// chain, the way the GE200 does, so a reader has to follow the stored order
+// instead of the catalog's fixed one.
+func (m Model) ReordersChain() bool {
+	_, ok := m.layout().(ge200Codec)
+	return ok
+}
+
 // Detection is the result of DetectModel: the model a .mo file was encoded for
 // and the evidence behind the match.
 type Detection struct {

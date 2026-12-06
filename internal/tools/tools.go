@@ -24,7 +24,6 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/mcp"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/params"
-	"github.com/d-led/guitar-modeler-mcp/internal/presetmap"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
 	"github.com/d-led/guitar-modeler-mcp/internal/qcctl"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
@@ -442,7 +441,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst, target_device=thr a Yamaha THR-II .thrl6p, and target_device=wazaair a BOSS Waza Air .tsl. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst, .thrl6p or .tsl maps back to a Gigboard .rig; a Quad Cortex .pb maps back to a Gigboard .rig when the unit's serial is given (empty for a cloud file). Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
+		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro); with target_device=gp200 it writes a Valeton GP-200 .prst, target_device=thr a Yamaha THR-II .thrl6p, and target_device=wazaair a BOSS Waza Air .tsl. A .mo maps back to a Gigboard .rig through the model its bytes identify; a .prst, .thrl6p or .tsl maps back to a Gigboard .rig; a Quad Cortex .pb maps back to a Gigboard .rig when the unit's serial is given (empty for a cloud file). Every whole-preset conversion goes through the neutral form and returns a report of what did not travel: blocks with no counterpart, knobs the target has no knob for, and blocks the target had already filled. A knob value is copied when both sides measure it the same way, or as its dial position when the source value is unitless and the target knob is a percentage; anything else is reported rather than guessed. For other device pairs use map_ingredients to port the blocks.",
 		InputSchema: objectSchema(map[string]any{
 			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst, .thrl6p, .tsl or .pb)."),
 			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),
@@ -1971,13 +1970,8 @@ func mooerBankCardNote(m mooer.Model, bank int, scene mooerBankScene, scenes []m
 		bank, m.Display, scene.address, scene.spec.Name, strings.Join(others, " and "))
 }
 
-// Knob-value notes close a Mooer write with where the values came from: a design
-// applies the values it was given, where a preset mapped from another device
-// keeps the neutral 50s until someone dials it.
-const (
-	designedKnobNote = "Knob values were applied as given, on the shared 0-100 scale (50 = noon); the file stores them in the device's own units, which the setup card lists."
-	mappedKnobNote   = "Parameter values are neutral defaults (raw 0-100, 50 = noon); source knob positions are not copied across devices."
-)
+// designedKnobNote closes a Mooer write with where the knob values came from.
+const designedKnobNote = "Knob values were applied as given, on the shared 0-100 scale (50 = noon); the file stores them in the device's own units, which the setup card lists."
 
 // mooerWrite is one Mooer file-writing request: the preset, where it lands, what
 // its card's note says, what the summary closes with, and - for a preset that
@@ -2746,52 +2740,23 @@ func conversionReport(convertFn func(string, string) (convert.Result, error), in
 
 // mooerToGigboardRig maps a .mo back to a Gigboard rig through the model its
 // bytes identify: each Mooer model orders its catalog differently, so the
-// lookup tables must be the source model's.
+// decode must read the model the file was written for.
 func (r *Registrar) mooerToGigboardRig(input, outDir string) (string, error) {
-	detection, err := mooer.DetectMOFile(input)
-	if err != nil {
-		return "", err
-	}
-	p, err := mooer.ReadMOFile(detection.Model, input)
-	if err != nil {
-		return "", err
-	}
-	spec, err := presetmap.NewTable(r.cat, detection.Model).MooerToGigboard(p)
-	if err != nil {
-		return "", err
-	}
-	file, err := r.builder.Build(spec)
-	if err != nil {
-		return "", err
-	}
-	path, err := file.Write(outDir)
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("Mapped %s -> Gigboard rig: %s", detection.Model.Display, path), nil
+	return conversionReport(convert.MooerToGigboard, input, outDir)
 }
 
 // gigboardToMooerPreset maps a .rig to a Mooer preset in the named model's own
-// layout. The lookup tables are built for that model, so its catalog order is
-// the one the preset's model indexes refer to.
+// layout.
 func (r *Registrar) gigboardToMooerPreset(input, outDir, targetModel string) (string, error) {
 	m, err := mooerTarget(targetModel)
 	if err != nil {
 		return "", err
 	}
-	file, err := readRigFile(input)
+	result, err := convert.GigboardToMooer(input, outDir, m.Name)
 	if err != nil {
 		return "", err
 	}
-	p, err := presetmap.NewTable(r.cat, m).GigboardToMooer(file)
-	if err != nil {
-		return "", err
-	}
-	return r.writeMooerOutput(m, mooerWrite{
-		preset:  p,
-		outDir:  outDir,
-		closing: []string{mappedKnobNote, mooerBankHint(m)},
-	})
+	return result.ReportText() + mooerBankHint(m), nil
 }
 
 // mooerTarget resolves the Mooer model to write a mapped preset into.

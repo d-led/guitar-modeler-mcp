@@ -18,18 +18,6 @@ func TestInferDevice(t *testing.T) {
 	}
 }
 
-func TestSanitizeName(t *testing.T) {
-	if got := sanitizeName("Brown Sound"); got != "Brown Sound" {
-		t.Fatalf("sanitizeName kept %q", got)
-	}
-	if got := sanitizeName("a/b"); got != "a-b" {
-		t.Fatalf("sanitizeName = %q, want a-b", got)
-	}
-	if got := sanitizeName(""); got != "preset" {
-		t.Fatalf("sanitizeName(\"\") = %q, want preset", got)
-	}
-}
-
 func TestFirstArg(t *testing.T) {
 	if got := firstArg([]string{"one", "two"}); got != "one" {
 		t.Fatalf("firstArg = %q, want one", got)

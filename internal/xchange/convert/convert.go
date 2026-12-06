@@ -14,12 +14,14 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	mo "github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
+	xmooer "github.com/d-led/guitar-modeler-mcp/internal/xchange/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
 	xqc "github.com/d-led/guitar-modeler-mcp/internal/xchange/qc"
 	xthr "github.com/d-led/guitar-modeler-mcp/internal/xchange/thr"
@@ -201,6 +203,74 @@ func QCToGigboard(input, outDir, serial string) (Result, error) {
 		return Result{}, err
 	}
 	return toGigboard(neutral, outDir)
+}
+
+// MooerToGigboard reads a .mo, plans it for the HeadRush Gigboard and writes the
+// target .rig. The file's bytes name the Mooer model, whose own catalog an
+// effect index refers to.
+func MooerToGigboard(input, outDir string) (Result, error) {
+	detection, err := mo.DetectMOFile(input)
+	if err != nil {
+		return Result{}, err
+	}
+	preset, err := mo.ReadMOFile(detection.Model, input)
+	if err != nil {
+		return Result{}, fmt.Errorf("read %s: %w", input, err)
+	}
+	neutral, err := xmooer.Decode(detection.Model, preset)
+	if err != nil {
+		return Result{}, err
+	}
+	return toGigboard(neutral, outDir)
+}
+
+// GigboardToMooer reads a .rig, plans it for the named Mooer model and writes
+// the target .mo, returning the plan and what did not travel.
+func GigboardToMooer(input, outDir, model string) (Result, error) {
+	d, err := mooerModel(model)
+	if err != nil {
+		return Result{}, err
+	}
+	neutral, err := readGigboard(input)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, d.Name)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := xmooer.Encode(d, neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	preset, err := d.BuildPreset(encoded.Spec)
+	if err != nil {
+		return Result{}, err
+	}
+	path := filepath.Join(outDir, baseName(preset.Name)+d.FileExt)
+	if err := mo.WriteMOFile(d, path, preset); err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: d.Name,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// mooerModel resolves the Mooer device a conversion writes into: the named one,
+// or the default model the cross-device mapping was built around.
+func mooerModel(name string) (mo.Model, error) {
+	if strings.TrimSpace(name) == "" {
+		return mo.Default(), nil
+	}
+	d, ok := mo.ModelByName(name)
+	if !ok {
+		return mo.Model{}, fmt.Errorf("unknown Mooer model %q; see device_list", name)
+	}
+	if !d.FileExchange {
+		return mo.Model{}, fmt.Errorf("the %s does not exchange preset files", d.Display)
+	}
+	return d, nil
 }
 
 // ReportText renders the conversion for a user: what mapped to what, and what

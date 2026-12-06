@@ -312,7 +312,7 @@ func TestIntegrationMapPresetWritesTheRequestedMooerModel(t *testing.T) {
 			"target_model": "ge200",
 		},
 	}))
-	mustContain(t, out, "GE200")
+	mustContain(t, out, "Mapped gigboard -> ge200")
 	preset := singleGlob(t, filepath.Join(mooerDir, "*.mo"))[0]
 
 	detected := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
@@ -344,7 +344,7 @@ func TestIntegrationMapPresetReadsAMooerPresetWithItsOwnModel(t *testing.T) {
 	mustContain(t, resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
 		"name":      "map_preset",
 		"arguments": map[string]any{"input_file": preset, "output_dir": dir},
-	})), "Gigboard")
+	})), "Mapped ge200 -> gigboard")
 
 	rigFile := singleGlob(t, filepath.Join(dir, "*.rig"))[0]
 	decoded := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{

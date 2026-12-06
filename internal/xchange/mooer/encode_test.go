@@ -1,0 +1,156 @@
+package mooer
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	device "github.com/d-led/guitar-modeler-mcp/internal/mooer"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
+)
+
+func TestEncodeKeepsTheMooerBlocksAndKnobs(t *testing.T) {
+	// given a Mooer preset with an amp dialled in, a cab and a delay at 420 ms
+	model := device.Default()
+	p := device.New()
+	p.Name = "Round Trip"
+	device.SetModule(&p, "amp", 3, true)
+	p.Amp.Gain, p.Amp.Treble = 70, 33
+	device.SetModule(&p, "cab", 2, true)
+	device.SetModule(&p, "delay", 1, true)
+	p.Delay.TimeMS, p.Delay.Feedback = 420, 55
+	neutral, err := Decode(model, p)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+
+	// when it is planned and encoded back
+	encoded, err := roundTrip(model, neutral)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the modules and the knobs come back
+	if len(encoded.Spec.FX) != 1 || encoded.Spec.FX[0].Type != model.EffectName("delay", 1) {
+		t.Fatalf("effects = %+v, want the delay", encoded.Spec.FX)
+	}
+	preset := build(t, model, encoded)
+	if preset.Amp.Gain != 70 || preset.Amp.Treble != 33 {
+		t.Fatalf("amp gain/treble = %d/%d, want 70/33", preset.Amp.Gain, preset.Amp.Treble)
+	}
+	if preset.Delay.TimeMS != 420 || preset.Delay.Feedback != 55 {
+		t.Fatalf("delay = %d ms / feedback %d, want 420 / 55", preset.Delay.TimeMS, preset.Delay.Feedback)
+	}
+}
+
+func TestEncodeSurvivesTheDeviceFile(t *testing.T) {
+	// given an encoded tone
+	model := device.Default()
+	neutral, err := Decode(model, dialledPreset())
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	encoded, err := roundTrip(model, neutral)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// when it is written as the device's own .mo and read back
+	path := filepath.Join(t.TempDir(), "encoded.mo")
+	if err := device.WriteMOFile(model, path, build(t, model, encoded)); err != nil {
+		t.Fatalf("WriteMOFile: %v", err)
+	}
+	detection, err := device.DetectMOFile(path)
+	if err != nil {
+		t.Fatalf("DetectMOFile: %v", err)
+	}
+	back, err := device.ReadMOFile(detection.Model, path)
+	if err != nil {
+		t.Fatalf("ReadMOFile: %v", err)
+	}
+
+	// then the amp and its knobs are the ones that were encoded
+	if back.Name != "Encoded" || back.Amp.Gain != 70 {
+		t.Fatalf("read back %q gain %d, want Encoded / 70", back.Name, back.Amp.Gain)
+	}
+}
+
+func TestEncodeRefusesASecondAmp(t *testing.T) {
+	// given a neutral preset whose chain carries two amps
+	model := device.Default()
+	c, last := xchange.NewChain()
+	last = c.Block(last, xchange.Block{Model: model.AmpName(3), Role: xchange.RoleAmp, Enabled: true})
+	last = c.Block(last, xchange.Block{Model: model.AmpName(5), Role: xchange.RoleAmp, Enabled: true})
+	neutral := xchange.Preset{Name: "Two Amps", Source: model.Name, Graph: c.Graph(last)}
+	report, err := plan.Build(neutral, model.Name)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+
+	// when it is encoded
+	encoded, err := Encode(model, neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the second amp is reported, not silently overwritten
+	if !containsText(encoded.Lost, "has one amp") {
+		t.Fatalf("lost = %v, want the second amp named", encoded.Lost)
+	}
+}
+
+func TestEncodeRefusesAPlanForAnotherDevice(t *testing.T) {
+	// given a plan made for the GP-200
+	model := device.Default()
+	neutral, err := Decode(model, dialledPreset())
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	report := plan.Report{Target: "gp200"}
+
+	// then the Mooer encoder refuses it rather than guessing
+	if _, err := Encode(model, neutral, report); err == nil {
+		t.Fatal("expected an error for a plan targeting another device")
+	}
+}
+
+// dialledPreset is a Mooer tone with an amp, a cab and an overdrive, as the
+// device stores it.
+func dialledPreset() device.Preset {
+	p := device.New()
+	p.Name = "Encoded"
+	device.SetModule(&p, "amp", 3, true)
+	p.Amp.Gain = 70
+	device.SetModule(&p, "cab", 0, true)
+	device.SetModule(&p, "od", 2, true)
+	return p
+}
+
+// roundTrip plans the neutral preset for the model and encodes it.
+func roundTrip(model device.Model, neutral xchange.Preset) (Encoded, error) {
+	report, err := plan.Build(neutral, model.Name)
+	if err != nil {
+		return Encoded{}, err
+	}
+	return Encode(model, neutral, report)
+}
+
+// build resolves an encoded spec into the preset the device file carries.
+func build(t *testing.T, model device.Model, encoded Encoded) device.Preset {
+	t.Helper()
+	preset, err := model.BuildPreset(encoded.Spec)
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+	return preset
+}
+
+func containsText(values []string, want string) bool {
+	for _, v := range values {
+		if strings.Contains(v, want) {
+			return true
+		}
+	}
+	return false
+}

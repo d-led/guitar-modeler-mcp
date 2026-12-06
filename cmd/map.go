@@ -7,7 +7,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/presetmap"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
@@ -38,15 +37,11 @@ func newMapCmd() *cobra.Command {
 }
 
 func runMap(path, from, to, out, model, serial string) error {
-	a, err := newApp()
-	if err != nil {
-		return err
-	}
 	src, dst, err := resolveMapDevices(path, from, to)
 	if err != nil {
 		return err
 	}
-	return dispatchMap(a, path, out, src, dst, model, serial)
+	return dispatchMap(path, out, src, dst, model, serial)
 }
 
 func resolveMapDevices(path, from, to string) (string, string, error) {
@@ -68,13 +63,13 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 	return src, dst, nil
 }
 
-func dispatchMap(a *app, path, out, src, dst, model, serial string) error {
+func dispatchMap(path, out, src, dst, model, serial string) error {
 	conversions := map[string]func() error{
 		presetmap.DeviceGigboard + "->" + presetmap.DeviceMooer: func() error {
-			return mapGigboardToMooer(a, path, out, src, dst, model)
+			return printMooerConversion(path, out, model)
 		},
 		presetmap.DeviceMooer + "->" + presetmap.DeviceGigboard: func() error {
-			return mapMooerToGigboard(a, path, out, src, dst)
+			return printConversion(convert.MooerToGigboard, path, out)
 		},
 		presetmap.DeviceGigboard + "->" + gp200Device: func() error {
 			return printConversion(convert.GigboardToGP200, path, out)
@@ -120,52 +115,13 @@ func printConversion(convertFn func(string, string) (convert.Result, error), pat
 	return nil
 }
 
-func mapGigboardToMooer(a *app, path, out, src, dst, model string) error {
-	m, ok := mooer.ModelByName(model)
-	if !ok {
-		return fmt.Errorf("unknown Mooer model %q; see 'device list'", model)
-	}
-	if !m.FileExchange {
-		return fmt.Errorf("the %s does not exchange preset files", m.Display)
-	}
-	file, err := readRigFile(path)
+// printMooerConversion converts a .rig into the named Mooer model's own layout.
+func printMooerConversion(path, out, model string) error {
+	result, err := convert.GigboardToMooer(path, out, model)
 	if err != nil {
 		return err
 	}
-	p, err := presetmap.NewTable(a.cat, m).GigboardToMooer(file)
-	if err != nil {
-		return err
-	}
-	outPath := filepath.Join(out, sanitizeName(p.Name)+m.FileExt)
-	if err := mooer.WriteMOFile(m, outPath, p); err != nil {
-		return err
-	}
-	fmt.Printf("Mapped %s -> %s (%s): %s\n", src, dst, m.Display, outPath)
-	return nil
-}
-
-func mapMooerToGigboard(a *app, path, out, src, dst string) error {
-	detection, err := mooer.DetectMOFile(path)
-	if err != nil {
-		return err
-	}
-	p, err := mooer.ReadMOFile(detection.Model, path)
-	if err != nil {
-		return err
-	}
-	spec, err := presetmap.NewTable(a.cat, detection.Model).MooerToGigboard(p)
-	if err != nil {
-		return err
-	}
-	file, err := a.builder.Build(spec)
-	if err != nil {
-		return err
-	}
-	outPath, err := file.Write(out)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("Mapped %s (%s) -> %s: %s\n", src, detection.Model.Display, dst, outPath)
+	fmt.Print(result.ReportText())
 	return nil
 }
 
@@ -197,10 +153,3 @@ const wazaDevice = "wazaair"
 
 // qcDevice is the CLI name of the Quad Cortex source.
 const qcDevice = "quad-cortex"
-
-func sanitizeName(name string) string {
-	if name == "" {
-		return "preset"
-	}
-	return strings.ReplaceAll(name, "/", "-")
-}
