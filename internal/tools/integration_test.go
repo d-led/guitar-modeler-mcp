@@ -14,7 +14,6 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/mcp"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
-	"github.com/d-led/guitar-modeler-mcp/internal/presetmap"
 )
 
 // newIntegrationServer builds the fully wired server exactly as the CLI does.
@@ -26,7 +25,7 @@ func newIntegrationServer(t *testing.T) *mcp.Server {
 		t.Fatalf("NewBuilder: %v", err)
 	}
 	server := mcp.NewServer("guitar-modeler-mcp", "test")
-	NewRegistrar(cat, builder, design.NewDesigner(cat), presetmap.NewTable(cat, mooer.Default())).Register(server)
+	NewRegistrar(cat, builder, design.NewDesigner(cat)).Register(server)
 	return server
 }
 
@@ -176,6 +175,23 @@ func TestIntegrationCatalogAndTranslate(t *testing.T) {
 	}
 }
 
+// TestIntegrationDeviceListNamesEveryBackend guards device_list as the one
+// place callers learn device names: a backend whose tools exist but which the
+// list omits leaves the caller unable to name it.
+func TestIntegrationDeviceListNamesEveryBackend(t *testing.T) {
+	s := newIntegrationServer(t)
+
+	out := resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name":      "device_list",
+		"arguments": map[string]any{},
+	}))
+	for _, name := range []string{"gigboard", "ge150pro", "ge200", "ge150", "ge100pro", "wazaair", "thr", "gp200", "quad-cortex"} {
+		if !strings.Contains(out, `"`+name+`"`) {
+			t.Errorf("device_list does not name %q: %s", name, out)
+		}
+	}
+}
+
 func TestIntegrationMooerCatalogDesignAndCard(t *testing.T) {
 	s := newIntegrationServer(t)
 	dir := t.TempDir()
@@ -268,6 +284,74 @@ func TestIntegrationMooerDetect(t *testing.T) {
 		t.Fatalf("garbage file should be refused, got response: %v", resp)
 	}
 	mustContain(t, resultText(t, resp), "not a known Mooer .mo layout")
+}
+
+// TestIntegrationMapPresetWritesTheRequestedMooerModel guards target_model: a
+// Gigboard rig is written in the layout of the Mooer model the caller names,
+// not always the GE150 Pro Li.
+func TestIntegrationMapPresetWritesTheRequestedMooerModel(t *testing.T) {
+	s := newIntegrationServer(t)
+	rigDir := t.TempDir()
+	mooerDir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name": "design_rig",
+		"arguments": map[string]any{
+			"name":       "Map Source",
+			"amp":        "Marshall JCM800",
+			"output_dir": rigDir,
+		},
+	}))
+	rigFile := singleGlob(t, filepath.Join(rigDir, "*.rig"))[0]
+
+	out := resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
+		"name": "map_preset",
+		"arguments": map[string]any{
+			"input_file":   rigFile,
+			"output_dir":   mooerDir,
+			"target_model": "ge200",
+		},
+	}))
+	mustContain(t, out, "GE200")
+	preset := singleGlob(t, filepath.Join(mooerDir, "*.mo"))[0]
+
+	detected := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
+		"name":      "mooer_detect",
+		"arguments": map[string]any{"preset_file": preset},
+	}))
+	mustContain(t, detected, `"model": "ge200"`)
+}
+
+// TestIntegrationMapPresetReadsAMooerPresetWithItsOwnModel guards the return
+// trip: a GE200 .mo carries GE200 model indexes, so it must be read through the
+// GE200 catalog — through the GE150 Pro Li's, the amp would land on the wrong
+// model.
+func TestIntegrationMapPresetReadsAMooerPresetWithItsOwnModel(t *testing.T) {
+	s := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name": "mooer_design",
+		"arguments": map[string]any{
+			"model":      "ge200",
+			"name":       "Mapped",
+			"amp":        "Marshall JCM800",
+			"output_dir": dir,
+		},
+	}))
+	preset := singleGlob(t, filepath.Join(dir, "*.mo"))[0]
+
+	mustContain(t, resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
+		"name":      "map_preset",
+		"arguments": map[string]any{"input_file": preset, "output_dir": dir},
+	})), "Gigboard")
+
+	rigFile := singleGlob(t, filepath.Join(dir, "*.rig"))[0]
+	decoded := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
+		"name":      "rig_decode",
+		"arguments": map[string]any{"rig_file": rigFile},
+	}))
+	mustContain(t, decoded, "82 Lead 800")
 }
 
 // A GE100 Pro design goes through the knobs the device's own models carry: the

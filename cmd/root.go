@@ -10,8 +10,6 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/design"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
-	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
-	"github.com/d-led/guitar-modeler-mcp/internal/presetmap"
 )
 
 // version is the release version, stamped at build time via -ldflags
@@ -26,7 +24,6 @@ type app struct {
 	cat     *catalog.Catalog
 	builder *rig.Builder
 	design  *design.Designer
-	table   *presetmap.Table
 }
 
 func newApp() (*app, error) {
@@ -39,7 +36,6 @@ func newApp() (*app, error) {
 		cat:     cat,
 		builder: builder,
 		design:  design.NewDesigner(cat),
-		table:   presetmap.NewTable(cat, mooer.Default()),
 	}, nil
 }
 

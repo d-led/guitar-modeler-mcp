@@ -13,26 +13,28 @@ import (
 
 func newMapCmd() *cobra.Command {
 	var (
-		from string
-		to   string
-		out  string
+		from  string
+		to    string
+		out   string
+		model string
 	)
 	cmd := &cobra.Command{
 		Use:   "map <file>",
 		Short: "Map a preset from one device to another",
-		Long:  "Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared \"inspired by\" hardware.",
+		Long:  "Read a preset file for one device and write the equivalent preset for the other, translating amp, cab and effect models through their shared \"inspired by\" hardware. A .rig is written in the layout of the Mooer model named by --model; a .mo is read through the model its bytes identify.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			return runMap(args[0], from, to, out)
+			return runMap(args[0], from, to, out, model)
 		},
 	}
 	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard or mooer; inferred from the file extension when omitted)")
 	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard or mooer; the opposite of the source when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
+	cmd.Flags().StringVar(&model, "model", "ge150pro", "Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro)")
 	return cmd
 }
 
-func runMap(path, from, to, out string) error {
+func runMap(path, from, to, out, model string) error {
 	a, err := newApp()
 	if err != nil {
 		return err
@@ -41,7 +43,7 @@ func runMap(path, from, to, out string) error {
 	if err != nil {
 		return err
 	}
-	return dispatchMap(a, path, out, src, dst)
+	return dispatchMap(a, path, out, src, dst, model)
 }
 
 func resolveMapDevices(path, from, to string) (string, string, error) {
@@ -63,10 +65,10 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 	return src, dst, nil
 }
 
-func dispatchMap(a *app, path, out, src, dst string) error {
+func dispatchMap(a *app, path, out, src, dst, model string) error {
 	switch {
 	case src == presetmap.DeviceGigboard && dst == presetmap.DeviceMooer:
-		return mapGigboardToMooer(a, path, out, src, dst)
+		return mapGigboardToMooer(a, path, out, src, dst, model)
 	case src == presetmap.DeviceMooer && dst == presetmap.DeviceGigboard:
 		return mapMooerToGigboard(a, path, out, src, dst)
 	default:
@@ -74,29 +76,40 @@ func dispatchMap(a *app, path, out, src, dst string) error {
 	}
 }
 
-func mapGigboardToMooer(a *app, path, out, src, dst string) error {
+func mapGigboardToMooer(a *app, path, out, src, dst, model string) error {
+	m, ok := mooer.ModelByName(model)
+	if !ok {
+		return fmt.Errorf("unknown Mooer model %q; see 'device list'", model)
+	}
+	if !m.FileExchange {
+		return fmt.Errorf("the %s does not exchange preset files", m.Display)
+	}
 	file, err := readRigFile(path)
 	if err != nil {
 		return err
 	}
-	p, err := a.table.GigboardToMooer(file)
+	p, err := presetmap.NewTable(a.cat, m).GigboardToMooer(file)
 	if err != nil {
 		return err
 	}
-	outPath := filepath.Join(out, sanitizeName(p.Name)+".mo")
-	if err := mooer.WriteMOFile(mooer.Default(), outPath, p); err != nil {
+	outPath := filepath.Join(out, sanitizeName(p.Name)+m.FileExt)
+	if err := mooer.WriteMOFile(m, outPath, p); err != nil {
 		return err
 	}
-	fmt.Printf("Mapped %s -> %s: %s\n", src, dst, outPath)
+	fmt.Printf("Mapped %s -> %s (%s): %s\n", src, dst, m.Display, outPath)
 	return nil
 }
 
 func mapMooerToGigboard(a *app, path, out, src, dst string) error {
-	p, err := mooer.ReadMOFileAny(path)
+	detection, err := mooer.DetectMOFile(path)
 	if err != nil {
 		return err
 	}
-	spec, err := a.table.MooerToGigboard(p)
+	p, err := mooer.ReadMOFile(detection.Model, path)
+	if err != nil {
+		return err
+	}
+	spec, err := presetmap.NewTable(a.cat, detection.Model).MooerToGigboard(p)
 	if err != nil {
 		return err
 	}
@@ -108,7 +121,7 @@ func mapMooerToGigboard(a *app, path, out, src, dst string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Mapped %s -> %s: %s\n", src, dst, outPath)
+	fmt.Printf("Mapped %s (%s) -> %s: %s\n", src, detection.Model.Display, dst, outPath)
 	return nil
 }
 

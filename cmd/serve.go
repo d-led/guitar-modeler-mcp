@@ -34,6 +34,6 @@ func NewServer() (*mcp.Server, error) {
 		return nil, err
 	}
 	server := mcp.NewServer(serverName, effectiveVersion())
-	tools.NewRegistrar(a.cat, a.builder, a.design, a.table).Register(server)
+	tools.NewRegistrar(a.cat, a.builder, a.design).Register(server)
 	return server, nil
 }

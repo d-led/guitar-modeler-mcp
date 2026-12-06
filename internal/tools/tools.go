@@ -33,18 +33,16 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
 )
 
-// Registrar binds the catalog, rig builder, designer and cross-device mapping
-// table to the MCP server.
+// Registrar binds the catalog, rig builder and designer to the MCP server.
 type Registrar struct {
 	cat     *catalog.Catalog
 	builder *rig.Builder
 	design  *design.Designer
-	table   *presetmap.Table
 }
 
 // NewRegistrar creates a Registrar.
-func NewRegistrar(cat *catalog.Catalog, b *rig.Builder, d *design.Designer, tbl *presetmap.Table) *Registrar {
-	return &Registrar{cat: cat, builder: b, design: d, table: tbl}
+func NewRegistrar(cat *catalog.Catalog, b *rig.Builder, d *design.Designer) *Registrar {
+	return &Registrar{cat: cat, builder: b, design: d}
 }
 
 // Register adds all tools to the server.
@@ -443,10 +441,11 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a preset from one device to another. A .rig file maps to a Mooer preset (GE150 Pro Li) plus a printable setup card; a .mo file maps back to a Gigboard .rig.",
+		Description: "Map a whole preset between the Gigboard and a Mooer device. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; a .mo maps back to a Gigboard .rig through the model its bytes identify. The mapping is structural — which modules are present — and parameter values are the target's neutral defaults. For any other device pair use map_ingredients to port the blocks.",
 		InputSchema: objectSchema(map[string]any{
-			"input_file": stringSchema("Path to the source preset (.rig or .mo)."),
-			"output_dir": stringSchema("Directory to write the target into (default: the source file's directory)."),
+			"input_file":   stringSchema("Path to the source preset (.rig or .mo)."),
+			"output_dir":   stringSchema("Directory to write the target into (default: the source file's directory)."),
+			"target_model": stringSchema("Mooer model to write when the source is a .rig: ge150pro (default), ge200, ge150 or ge100pro."),
 		}),
 		Handler: func(_ context.Context, args map[string]any) (string, error) {
 			return r.mapPreset(args)
@@ -457,7 +456,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 		Name:        "map_ingredients",
 		Description: "Port a preset's blocks from one modeler to another by matching their \"ingredients\" (kind + feature tags such as drive, delay, pitch, tape) algorithmically — no agent guessing. Given the source device, target device and the source block names, it returns a mapping table with a score and reason per block, a per-block knob mapping (source/target/canonical parameter names), plus overall and per-kind coverage. Mismatches are listed, never silently dropped. A block whose on-device role does not travel carries a `hints` note (e.g. the Waza Air's FLAT, which stands in for the Air's missing bass amp: the hint names the target's own bass amps, so porting a bass tone does not land on the target's neutral position). Device names come from device_list.",
 		InputSchema: objectSchema(map[string]any{
-			"source_device": stringSchema("Source device name (gigboard, ge200, ge150pro, ge150, ge100pro, wazaair, thr, thr10, thr10c, thr10x, quad-cortex)."),
+			"source_device": stringSchema("Source device name (gigboard, ge200, ge150pro, ge150, ge100pro, wazaair, thr, thr10, thr10c, thr10x, gp200, gp200lt, quad-cortex)."),
 			"target_device": stringSchema("Target device name, same list as source_device."),
 			"blocks":        arraySchema("The source preset's block names, in signal order.", stringSchema("One block name.")),
 		}),
@@ -1698,6 +1697,8 @@ func deviceList() []deviceInfo {
 	for _, g := range gp200.Models() {
 		list = append(list, deviceInfo{Name: g.Name, Description: g.Display, FileExchange: g.FileExchange, FileExt: g.FileExt})
 	}
+	q := qc.Default()
+	list = append(list, deviceInfo{Name: q.Name, Description: q.Display, FileExchange: q.FileExchange, FileExt: q.FileExt})
 	return list
 }
 
@@ -2666,41 +2667,75 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 	if outDir == "" {
 		outDir = filepath.Dir(input)
 	}
-
 	if strings.EqualFold(filepath.Ext(input), ".mo") {
-		p, err := mooer.ReadMOFileAny(input)
-		if err != nil {
-			return "", err
-		}
-		spec, err := r.table.MooerToGigboard(p)
-		if err != nil {
-			return "", err
-		}
-		file, err := r.builder.Build(spec)
-		if err != nil {
-			return "", err
-		}
-		path, err := file.Write(outDir)
-		if err != nil {
-			return "", err
-		}
-		return fmt.Sprintf("Mapped Mooer -> Gigboard rig: %s", path), nil
+		return r.mooerToGigboardRig(input, outDir)
 	}
+	return r.gigboardToMooerPreset(input, outDir, argString(args, "target_model"))
+}
 
+// mooerToGigboardRig maps a .mo back to a Gigboard rig through the model its
+// bytes identify: each Mooer model orders its catalog differently, so the
+// lookup tables must be the source model's.
+func (r *Registrar) mooerToGigboardRig(input, outDir string) (string, error) {
+	detection, err := mooer.DetectMOFile(input)
+	if err != nil {
+		return "", err
+	}
+	p, err := mooer.ReadMOFile(detection.Model, input)
+	if err != nil {
+		return "", err
+	}
+	spec, err := presetmap.NewTable(r.cat, detection.Model).MooerToGigboard(p)
+	if err != nil {
+		return "", err
+	}
+	file, err := r.builder.Build(spec)
+	if err != nil {
+		return "", err
+	}
+	path, err := file.Write(outDir)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Mapped %s -> Gigboard rig: %s", detection.Model.Display, path), nil
+}
+
+// gigboardToMooerPreset maps a .rig to a Mooer preset in the named model's own
+// layout. The lookup tables are built for that model, so its catalog order is
+// the one the preset's model indexes refer to.
+func (r *Registrar) gigboardToMooerPreset(input, outDir, targetModel string) (string, error) {
+	m, err := mooerTarget(targetModel)
+	if err != nil {
+		return "", err
+	}
 	file, err := readRigFile(input)
 	if err != nil {
 		return "", err
 	}
-	p, err := r.table.GigboardToMooer(file)
+	p, err := presetmap.NewTable(r.cat, m).GigboardToMooer(file)
 	if err != nil {
 		return "", err
 	}
-	m, _ := mooer.ModelByName("ge150pro")
 	return r.writeMooerOutput(m, mooerWrite{
 		preset:  p,
 		outDir:  outDir,
 		closing: []string{mappedKnobNote, mooerBankHint(m)},
 	})
+}
+
+// mooerTarget resolves the Mooer model to write a mapped preset into.
+func mooerTarget(name string) (mooer.Model, error) {
+	if name == "" {
+		name = "ge150pro"
+	}
+	m, ok := mooer.ModelByName(name)
+	if !ok {
+		return mooer.Model{}, fmt.Errorf("unknown Mooer model %q; see device_list", name)
+	}
+	if !m.FileExchange {
+		return mooer.Model{}, fmt.Errorf("the %s does not exchange preset files", m.Display)
+	}
+	return m, nil
 }
 
 func (r *Registrar) wazaListAmps() (string, error) {
