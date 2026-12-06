@@ -6,7 +6,7 @@ import (
 )
 
 func TestIngredientsCoversEveryDevice(t *testing.T) {
-	for _, device := range []string{"gigboard", "quad-cortex", "wazaair", "ge200", "ge150", "ge150pro", "ge100pro", "thr", "thr10"} {
+	for _, device := range []string{"gigboard", "quad-cortex", "wazaair", "ge200", "ge150", "ge150pro", "ge100pro", "thr", "thr10", "gp200", "gp200lt"} {
 		ingredients, err := Ingredients(device)
 		if err != nil {
 			t.Fatalf("Ingredients(%q): %v", device, err)
@@ -31,6 +31,31 @@ func TestIngredientsCoversEveryDevice(t *testing.T) {
 func TestUnknownDevice(t *testing.T) {
 	if _, err := Ingredients("boss-katana"); err == nil {
 		t.Fatal("unknown device accepted, want error")
+	}
+}
+
+// TestGP200PortsGigboardBlocks guards the last device without an ingredient
+// table: the GP-200's catalog reduces to tagged ingredients like the others',
+// so a Gigboard tone ports to it — amp, delay and their knobs.
+func TestGP200PortsGigboardBlocks(t *testing.T) {
+	plan, err := Map(mustIngredients(t, "gigboard"), mustIngredients(t, "gp200"), "gp200",
+		[]string{"82 Lead 800 100W", "Tape Echo"})
+	if err != nil {
+		t.Fatalf("Map: %v", err)
+	}
+	if plan.Coverage != 1 {
+		t.Fatalf("coverage = %g, want 1: %+v", plan.Coverage, plan.Matches)
+	}
+	for _, m := range plan.Matches {
+		if len(m.Params) == 0 {
+			t.Errorf("%s mapped to %s without knob links", m.Source, m.Target)
+		}
+	}
+	if target := plan.Matches[0].Target; !strings.Contains(target, "800") {
+		t.Fatalf("JCM800 amp mapped to %q, want a GP-200 JCM800", target)
+	}
+	if target := plan.Matches[1].Target; !strings.Contains(target, "Tape") {
+		t.Fatalf("tape delay mapped to %q, want a GP-200 tape delay", target)
 	}
 }
 

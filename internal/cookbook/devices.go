@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/params"
@@ -25,6 +26,11 @@ func Ingredients(device string) ([]Ingredient, error) {
 		return fromQC(), nil
 	case "wazaair", "waza", "waza-air", "boss-waza-air":
 		return fromWaza(), nil
+	}
+	for _, m := range gp200.Models() {
+		if strings.EqualFold(m.Name, d) {
+			return fromGP200(), nil
+		}
 	}
 	for _, m := range mooer.Models() {
 		if strings.EqualFold(m.Name, d) {
@@ -193,6 +199,47 @@ func fromTHR(t thr.Device) []Ingredient {
 	return out
 }
 
+// fromGP200 reduces the GP-200's shared catalog to ingredients. Its eleven
+// blocks are fixed-function, so the module a model sits in carries the primary
+// feature tag (DST is drive, DLY is delay, …) the way a Mooer module does.
+func fromGP200() []Ingredient {
+	d := gp200.Default()
+	var out []Ingredient
+	for _, a := range gp200.Amps() {
+		out = append(out, gp200Ingredient(d.Name, KindAmp, KindAmp, a))
+	}
+	for _, c := range gp200.Cabs() {
+		out = append(out, gp200Ingredient(d.Name, KindCab, KindCab, c))
+	}
+	for _, e := range gp200.Effects() {
+		if strings.EqualFold(e.Module, "AMP") || strings.EqualFold(e.Module, "CAB") {
+			continue
+		}
+		out = append(out, gp200Ingredient(d.Name, KindFX, primaryFX(e.Module), e))
+	}
+	return out
+}
+
+func gp200Ingredient(device, kind, primary string, e gp200.Effect) Ingredient {
+	in := newIngredient(device, kind, e.Name, gp200.InspiredBy(e.Name), primary, "", e.Name+" "+e.Module)
+	in.Params = gp200ParamNames(e.Code)
+	return in
+}
+
+// gp200ParamNames returns the effect's parameter names in a stable order, or
+// nil when the catalog lists none.
+func gp200ParamNames(code uint32) []string {
+	defs := gp200.Params(code)
+	out := make([]string, 0, len(defs))
+	for _, d := range defs {
+		if d.Name != "" {
+			out = append(out, d.Name)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // primaryFX maps a device's own category/module name to the canonical primary
 // feature tag. Empty means "derive from the name via the keyword dictionary".
 func primaryFX(category string) string {
@@ -222,4 +269,11 @@ var primaryFXMap = map[string]string{
 	"reverbs":          "reverb",
 	"modulation":       "mod",
 	"mod":              "mod",
+	// GP-200 fixed blocks: DST holds drives, DLY delays, RVB reverbs, NR
+	// the noise gates and VOL the volume block.
+	"dst": "drive",
+	"dly": "delay",
+	"rvb": "reverb",
+	"nr":  "gate",
+	"vol": "volume",
 }
