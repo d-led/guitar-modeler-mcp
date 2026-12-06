@@ -35,7 +35,12 @@ func DecodeWAV(r io.Reader) (Signal, error) {
 	if err != nil {
 		return Signal{}, err
 	}
-	return Signal{SampleRate: info.SampleRate, Samples: mixToMono(values, info.Channels)}, nil
+	signal := Signal{SampleRate: info.SampleRate, Samples: mixToMono(values, info.Channels)}
+	if info.Channels >= 2 {
+		signal.Left = channelValues(values, info.Channels, 0)
+		signal.Right = channelValues(values, info.Channels, 1)
+	}
+	return signal, nil
 }
 
 // decodeFloats converts interleaved little-endian samples to full-scale
@@ -101,6 +106,16 @@ func mixToMono(values []float64, channels int) []float64 {
 			sum += values[frame*channels+channel]
 		}
 		out[frame] = sum / float64(channels)
+	}
+	return out
+}
+
+// channelValues deinterleaves one channel.
+func channelValues(values []float64, channels, index int) []float64 {
+	frames := len(values) / channels
+	out := make([]float64, frames)
+	for frame := 0; frame < frames; frame++ {
+		out[frame] = values[frame*channels+index]
 	}
 	return out
 }

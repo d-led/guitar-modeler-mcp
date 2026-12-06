@@ -5,12 +5,14 @@ import (
 	"time"
 )
 
-// Signal is a mono analysis signal. Analysis is mono because every descriptor
-// in a Profile describes one source; stereo width is measured separately, from
-// the channels before they are mixed.
+// Signal is a mono analysis signal. Left and Right keep the first two source
+// channels when the file is stereo, so stereo width can be measured; they are
+// nil for a mono source.
 type Signal struct {
 	SampleRate int
 	Samples    []float64
+	Left       []float64
+	Right      []float64
 }
 
 // Duration is the length of the signal.

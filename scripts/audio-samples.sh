@@ -104,6 +104,7 @@ print(
     f" delay={value(profile['fx'], 'delay_ms')} ms"
     f" hum={value(pickup, 'hum_db')} dB"
     f" mic={value(profile['tone'], 'mic_distance_m')} m"
+    f" width={value(profile['stereo'], 'width_db')} dB"
 )
 if profile.get("uncertain"):
     print("  uncertain:", ", ".join(profile["uncertain"]))

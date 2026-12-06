@@ -49,7 +49,7 @@ func DecodeFLAC(r io.Reader) (Signal, error) {
 	}
 	scale := 1 / float64(int64(1)<<(info.BitsPerSample-1))
 
-	var mono []float64
+	var channels [][]float64
 	for {
 		decoded, err := stream.ParseNext()
 		if errors.Is(err, io.EOF) {
@@ -58,29 +58,49 @@ func DecodeFLAC(r io.Reader) (Signal, error) {
 		if err != nil {
 			return Signal{}, fmt.Errorf("decode flac: %w", err)
 		}
-		mono = append(mono, mixFLACFrame(decoded, scale)...)
+		channels = appendFLACFrame(channels, decoded, scale)
 	}
-	return Signal{SampleRate: int(info.SampleRate), Samples: mono}, nil
+	signal := Signal{SampleRate: int(info.SampleRate), Samples: mixChannels(channels)}
+	if len(channels) >= 2 {
+		signal.Left, signal.Right = channels[0], channels[1]
+	}
+	return signal, nil
 }
 
-// mixFLACFrame averages one frame's channels into full-scale floats.
-func mixFLACFrame(decoded *frame.Frame, scale float64) []float64 {
-	channels := len(decoded.Subframes)
-	if channels == 0 {
+// appendFLACFrame appends one frame's channel samples, scaled to full range.
+func appendFLACFrame(channels [][]float64, decoded *frame.Frame, scale float64) [][]float64 {
+	count := len(decoded.Subframes)
+	if count == 0 {
+		return channels
+	}
+	for len(channels) < count {
+		channels = append(channels, nil)
+	}
+	samples := len(decoded.Subframes[0].Samples)
+	for _, subframe := range decoded.Subframes[1:] {
+		samples = minInt(samples, len(subframe.Samples))
+	}
+	for channel := 0; channel < count; channel++ {
+		for i := 0; i < samples; i++ {
+			channels[channel] = append(channels[channel], float64(decoded.Subframes[channel].Samples[i])*scale)
+		}
+	}
+	return channels
+}
+
+// mixChannels averages the channels into a mono signal.
+func mixChannels(channels [][]float64) []float64 {
+	if len(channels) == 0 {
 		return nil
 	}
-	count := len(decoded.Subframes[0].Samples)
-	for _, subframe := range decoded.Subframes[1:] {
-		count = minInt(count, len(subframe.Samples))
-	}
-
+	count := len(channels[0])
 	out := make([]float64, count)
 	for i := 0; i < count; i++ {
 		sum := 0.0
-		for channel := 0; channel < channels; channel++ {
-			sum += float64(decoded.Subframes[channel].Samples[i]) * scale
+		for _, channel := range channels {
+			sum += channel[i]
 		}
-		out[i] = sum / float64(channels)
+		out[i] = sum / float64(len(channels))
 	}
 	return out
 }

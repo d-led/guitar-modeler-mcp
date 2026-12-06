@@ -1057,6 +1057,9 @@ design tool.
 - **Dynamics and time.** 10-90% attack, the 50 ms-to-500 ms sustain ratio,
   loudness range, repeating-echo spacing with its feedback, reverb T30,
   tremolo rate/depth, and mains hum.
+- **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase)
+  and the side-to-mid width in dB, when the file has two channels. A mono
+  source leaves both unmeasured.
 - Every entry is a `{value, confidence}` measurement in Hz/dB/ms/seconds;
   unmeasured entries are omitted. Pass `input` (di/amp/mic) and `pickup` so
   the capture context travels with the profile: the same amp sounds different

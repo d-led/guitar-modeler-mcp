@@ -60,6 +60,7 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 	}
 	profile.Tone.CabLowCutHz, profile.Tone.CabHighRolloffHz = EstimateCabCutoffs(spectrum)
 	profile.Pickup.HumDB = EstimateHum(s)
+	profile.Stereo.Correlation, profile.Stereo.WidthDB = EstimateStereo(s)
 	profile.FX.DelayMS, profile.FX.FeedbackDB = EstimateDelay(s)
 	profile.FX.ReverbT30S, profile.FX.DRRDB = EstimateReverbTail(s)
 	profile.FX.TremoloRateHz, profile.FX.TremoloDepth = EstimateTremolo(s)
