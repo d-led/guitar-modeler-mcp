@@ -122,8 +122,8 @@ per-device backend supplies the model catalog and preset file format:
   `internal/headrush/htmlreport` (report rendering) and
   `internal/headrush/setlist` (`.setlist` files).
 - **Mooer backend** — `internal/mooer` (per-model catalogs, the `.mo` format
-  and setup cards) and `internal/presetmap` (the direct Gigboard ↔ Mooer model
-  table the ingredient tools use).
+  and setup cards); `internal/presetmap` holds the older direct Gigboard ↔
+  Mooer model table, which the neutral form has replaced.
 - **Waza Air backend** — `internal/waza` (amp/effect catalogs, the BOSS TONE
   STUDIO `.tsl` backup format and setup cards).
 - **THR backend** — `internal/thr` (amp/effect catalogs, the THR-II `.thrl6p`
@@ -407,9 +407,8 @@ supplies its own catalog, file format and card. Roughly, in order:
    capability search (`pitch shift`, `reverb`, …) keeps working.
 6. **Cross-device mapping** — add the model's blocks to `internal/cookbook`
    (ingredient tags), then a decoder into `internal/xchange` and an encoder back
-   out, so `map_preset` / `map` carry the preset through the neutral form.
-   Where a shared "inspired by" table exists, `internal/presetmap` still serves
-   the direct-model tools (`map_ingredients`).
+   out, so `map_preset`, `map` and `map_ingredients` carry the preset through
+   the neutral form.
 7. **Setup card / report** — a template under the backend plus the shared
    `internal/cardchain` HTML shell.
 8. **Wire-up** — one MCP tool per capability (list / translate / design /
