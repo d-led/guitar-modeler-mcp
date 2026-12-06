@@ -43,7 +43,9 @@ type LevelDelta struct {
 // entry was measured on both sides, all of them agree within their tolerance,
 // and none is measured on one side alone: a field the second recording cannot
 // show has not been proven unchanged. Entries unmeasured on both sides are out
-// of scope for the pair and are not counted either way.
+// of scope for the pair and are not counted either way. The verdict errs
+// towards "not proven the same": any entry past its tolerance is reported
+// rather than averaged away.
 func Compare(a, b Profile) Comparison {
 	comparison := Comparison{Level: levelDelta(a.Loudness, b.Loudness)}
 	for _, f := range features {

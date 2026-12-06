@@ -126,7 +126,9 @@ edit there, bounce, measure here again.
 1. **Provenance first.** Ask `audio-mcp`'s `audio_analyze` whether the reference
    is lossy or upsampled, and read `tone.usable_bandwidth_hz` here — a low-bitrate
    file has no honest high end, so cab and mic-distance measurements from it are
-   noise.
+   noise. A 64 kbps copy of our own sample also quadrupled the measured attack
+   and destroyed the comb behind `mic_distance_m`, so prefer the best copy that
+   exists, not the one that is easiest to download.
 2. **One instrument.** If the reference is a mix, take a guitar stem out first,
    then `analyze_audio` here.
 3. **One vocabulary.** All tone numbers that end up in a recipe or a design come

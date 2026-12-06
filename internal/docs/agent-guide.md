@@ -1117,7 +1117,11 @@ design tool.
   is true only when nothing moved and no entry is measured on one side alone;
   `differing` names each entry that moved, with both values. Compare takes
   recorded the same way: across capture kinds the difference is the microphone,
-  not the take.
+  not the take. A codec copy is not the same take either: on a 64 kbps AAC copy
+  of our own sample the level moved by 0.2 LU but the attack grew from 6 to
+  40 ms, the stereo correlation fell, the upper band dropped and the reflection
+  comb behind `mic_distance_m` vanished — read that list as the format, not as
+  the amp.
 - Two players can hide behind one stereo file. `stereo.part_split_cents` is how
   far the two channels' median pitches are apart: past a semitone the sides
   carry different lines, so the profile adds `instrument.multi` to `uncertain`
