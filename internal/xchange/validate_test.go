@@ -1,6 +1,7 @@
 package xchange
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -137,6 +138,15 @@ func TestValidateRejectsRoutingProblems(t *testing.T) {
 		{"mix level above unity", parallelPreset, func(t *testing.T, p *Preset) {
 			branchEdge(t, p, "split", "a-amp").Mix.Level = 1.5
 		}, "outside 0..1"},
+		{"mix pan past the right", parallelPreset, func(t *testing.T, p *Preset) {
+			branchEdge(t, p, "split", "b-amp").Mix.Pan = 1.2
+		}, "outside -1..1"},
+		{"negative mix delay", parallelPreset, func(t *testing.T, p *Preset) {
+			branchEdge(t, p, "split", "a-amp").Mix.DelayMS = -5
+		}, "is negative"},
+		{"non-finite mix level", parallelPreset, func(t *testing.T, p *Preset) {
+			branchEdge(t, p, "split", "a-amp").Mix.Level = math.NaN()
+		}, "not a finite number"},
 		{"split without two branches", parallelPreset, func(t *testing.T, p *Preset) {
 			dropEdge(t, p, "split", "b-amp")
 		}, "want at least 2"},
