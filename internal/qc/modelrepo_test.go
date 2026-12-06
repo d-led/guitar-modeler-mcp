@@ -232,7 +232,4 @@ func TestOptionHelpers(t *testing.T) {
 	if v, _ := p.OptionToValue(1); math.Abs(v-0.5) > 1e-9 {
 		t.Fatalf("OptionToValue(1) = %g, want 0.5", v)
 	}
-	if i, err := p.OptionName("vibrato"); err != nil || i != 1 {
-		t.Fatalf("OptionName(vibrato) = %d, %v; want 1", i, err)
-	}
 }

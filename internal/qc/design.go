@@ -2,6 +2,7 @@ package qc
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"strings"
 	"time"
@@ -194,38 +195,22 @@ func applyEncodedParam(m *ModelSpec, model *Model, seen map[int]bool, name strin
 }
 
 // encodeValue converts one setting to the wire's 0..1. A list parameter takes
-// an option index or option name; a continuous knob takes a screen value that
-// is normalised through the catalog's skew.
-func encodeValue(spec ParamSpec, value any) (float64, error) {
+// an option index; a continuous knob takes a screen value that is normalised
+// through the catalog's skew.
+func encodeValue(spec ParamSpec, value float64) (float64, error) {
 	if spec.padding {
 		return 0, fmt.Errorf("%s is a wire placeholder, not a knob", spec.Name)
 	}
 	if spec.isList() {
-		var idx int
-		switch v := value.(type) {
-		case int:
-			idx = v
-		case float64:
-			idx = int(v)
-		case string:
-			n, err := spec.OptionName(v)
-			if err != nil {
-				return 0, err
-			}
-			idx = n
-		default:
-			return 0, fmt.Errorf("%s: expected an option index or name, got %T", spec.Name, value)
+		if value != math.Trunc(value) {
+			return 0, fmt.Errorf("%s takes an option index, got %g", spec.Name, value)
 		}
-		return spec.OptionToValue(idx)
+		return spec.OptionToValue(int(value))
 	}
 	if spec.unmeasured {
 		return 0, fmt.Errorf("%s: bounds are unmeasured; put it in encoded_params as a 0..1 value", spec.Name)
 	}
-	number, ok := value.(float64)
-	if !ok {
-		return 0, fmt.Errorf("%s: expected a number, got %T", spec.Name, value)
-	}
-	return spec.Normalize(number)
+	return spec.Normalize(value)
 }
 
 // WritePresetWithCard renders and encrypts a preset for the given serial and

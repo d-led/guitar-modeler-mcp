@@ -2,6 +2,7 @@ package qc
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -150,4 +151,32 @@ func paramName(cat *Catalog, modelID int, index uint32) string {
 		return ""
 	}
 	return m.Params[index].Name
+}
+
+// A list parameter is selected by its option index, so a number between two
+// options names nothing and must not be truncated into a neighbouring one.
+func TestEncodeValueTakesOnlyWholeOptionIndices(t *testing.T) {
+	mode := ParamSpec{Name: "MODE", Min: 0, Max: 1, Steps: 2, StepNames: []string{"Chorus", "Vibrato"}}
+
+	if _, err := encodeValue(mode, 1.5); err == nil {
+		t.Fatal("encodeValue accepted 1.5 as an option index")
+	}
+	wire, err := encodeValue(mode, 1)
+	if err != nil {
+		t.Fatalf("encodeValue(index 1): %v", err)
+	}
+	if wire != 1 {
+		t.Fatalf("encodeValue(index 1) = %v, want the last option at wire 1", wire)
+	}
+}
+
+// A knob whose bounds nobody has measured cannot be converted from screen
+// units; the caller is told to use the device's own 0..1 line instead.
+func TestEncodeValueRefusesAnUnmeasuredKnob(t *testing.T) {
+	spec := ParamSpec{Name: "MYSTERY", unmeasured: true}
+
+	_, err := encodeValue(spec, 3)
+	if err == nil || !strings.Contains(err.Error(), "encoded_params") {
+		t.Fatalf("encodeValue on an unmeasured knob = %v, want a pointer to encoded_params", err)
+	}
 }

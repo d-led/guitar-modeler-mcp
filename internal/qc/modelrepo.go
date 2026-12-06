@@ -120,19 +120,6 @@ func (p ParamSpec) OptionToValue(option int) (float64, error) {
 	return float64(option) / float64(p.Steps-1), nil
 }
 
-// OptionName looks up a list parameter's option by name (case-insensitive).
-func (p ParamSpec) OptionName(name string) (int, error) {
-	if p.Steps <= 0 {
-		return 0, fmt.Errorf("%s is not a list parameter", p.Name)
-	}
-	for i, n := range p.StepNames {
-		if strings.EqualFold(n, name) {
-			return i, nil
-		}
-	}
-	return 0, fmt.Errorf("%s has no option %q (options: %s)", p.Name, name, strings.Join(p.StepNames, ", "))
-}
-
 // ValueToOption maps a wire value back to the option it selects. The value is
 // stored as option/(steps-1), so this rounds back to the nearest index.
 func (p ParamSpec) ValueToOption(wire float64) (int, error) {
