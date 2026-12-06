@@ -5,8 +5,6 @@
 package devices
 
 import (
-	"strings"
-
 	"github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
@@ -50,15 +48,4 @@ func All() []Info {
 	q := qc.Default()
 	list = append(list, Info{Name: q.Name, Description: q.Display, FileExchange: q.FileExchange, FileExt: q.FileExt})
 	return list
-}
-
-// ByName finds a device by its id, ignoring case.
-func ByName(name string) (Info, bool) {
-	want := strings.TrimSpace(name)
-	for _, info := range All() {
-		if strings.EqualFold(info.Name, want) {
-			return info, true
-		}
-	}
-	return Info{}, false
 }

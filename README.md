@@ -122,8 +122,7 @@ per-device backend supplies the model catalog and preset file format:
   `internal/headrush/htmlreport` (report rendering) and
   `internal/headrush/setlist` (`.setlist` files).
 - **Mooer backend** — `internal/mooer` (per-model catalogs, the `.mo` format
-  and setup cards); `internal/presetmap` holds the older direct Gigboard ↔
-  Mooer model table, which the neutral form has replaced.
+  and setup cards).
 - **Waza Air backend** — `internal/waza` (amp/effect catalogs, the BOSS TONE
   STUDIO `.tsl` backup format and setup cards).
 - **THR backend** — `internal/thr` (amp/effect catalogs, the THR-II `.thrl6p`

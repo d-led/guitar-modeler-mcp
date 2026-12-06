@@ -4,7 +4,7 @@ package mooer
 // that are obvious from the name or the owner's manual are annotated; anything
 // ambiguous is left out, matching the Gigboard catalog's "leave empty rather
 // than guess" policy. These strings are the Mooer half of the cross-device
-// "inspired by" lookup tables consumed by internal/presetmap.
+// "inspired by" lookup tables that name the hardware each model emulates.
 var (
 	ampInspiredBy = map[string]string{
 		"Deluxe Vib":      "Fender Deluxe Reverb",
