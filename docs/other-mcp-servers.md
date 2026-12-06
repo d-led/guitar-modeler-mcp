@@ -33,24 +33,31 @@ brightness or band balance", i.e. a null test.
 | Quantity | Ours | `audio-mcp` | `audio-analyzer-rs` |
 |---|---|---|---|
 | spectral flatness | 0.00097 | 0.021 | 0.0267 |
-| LUFS integrated | not reported | −29.6 | −26.6 |
-| true peak | not reported | −4.79 dBTP | −4.8 dBTP |
+| LUFS integrated | −29.60 | −29.6 | −26.6 |
+| true peak | −4.79 dBTP | −4.79 dBTP | −4.8 dBTP |
+| loudness range | 3.55 LU (EBU) | `lufs_momentary_max` −22.45 | LRA 3.6 LU |
 | crest factor | not reported | 25.62 dB | 25.6 dB |
 | centroid | not reported | 1178 Hz | 1030 Hz |
-| dynamics | `loudness_range_db` 19.39 | `lufs_momentary_max` −22.45 | LRA 3.6 LU, loudness range 33.3 dB |
+| dynamics | `loudness_range_db` 19.39 | — | loudness range 33.3 dB |
 
 Same-looking names, different definitions. Ours is the **power-domain**
 flatness over 100 Hz–10 kHz; √0.00097 = 0.031, which lands in their
 magnitude-domain range, so the gap is a convention (power vs magnitude, band
-limits), not a disagreement about the sound. The two loudness numbers disagree
-by 3 LU because one decodes to mono and the other sums stereo per BS.1770 — a
-3 LU error the moment the numbers are mixed. Never translate one into the other;
-re-measure the file with the tool whose vocabulary you will use.
+limits), not a disagreement about the sound. The loudness rows agree because
+all three gate and weight the same way: our −29.60 LUFS, −4.79 dBTP and
+3.55 LU land on `audio-mcp`'s −29.6 and on `audio-analyzer-rs`'s −4.8 dBTP and
+3.6 LU. The one remaining 3 LU gap is **channel count**, not disagreement: the
+file is mono, ours and `audio-mcp`'s count it as one channel, and
+`audio-analyzer-rs`'s −26.6 is what the same content reads folded to two
+identical channels — feeding our own tool the dual-mono copy gives −26.59.
+`audio-mcp`'s momentary maximum and their crest factor are still not our
+fields: re-measure the file with the tool whose vocabulary you will use.
 
-**Fits:** provenance and delivery checks before analysis, the null test after a
-bounce or a reamp ("is this the same take with only the gain moved?"), and a
-spectrogram for a model that can see one. Everything it measures about the tone
-itself, this tool already reports in device-oriented units.
+**Fits:** provenance checks before analysis (its "almost no content above
+13.0 kHz" line names a lossy or upsampled source, which ours does not), the null
+test after a bounce or a reamp ("is this the same take with only the gain
+moved?"), and a spectrogram for a model that can see one. Levels and loudness
+are now measured here, so nothing about the tone itself needs this server.
 
 ### `JuzzyDee/audio-analyzer-rs` — MIT, Rust, built from source in 25 s
 
@@ -65,10 +72,11 @@ and section boundaries; its `compare` printed a side-by-side table with a
 12.6 dB).
 
 **Fits:** spectral contrast (peak-minus-valley per band, which neither this tool
-nor `audio-mcp` reports), streaming loudness targets, section boundaries, and the
-per-frame phase time series that shows *where* a stereo image collapses. Its key
-detection named "B major" on a blues lick — another reason to keep pitch-class
-verdicts out of a device design.
+nor `audio-mcp` reports), section boundaries, and the per-frame phase time series
+that shows *where* a stereo image collapses. Its "streaming target: up 12.6 dB"
+is a subtraction you can now do from two of our own numbers. Its key detection
+named "B major" on a blues lick — another reason to keep pitch-class verdicts
+out of a device design.
 
 ### `tolutronics/audio-processing-mcp` — MIT, Python, Demucs
 
@@ -126,3 +134,8 @@ edit there, bounce, measure here again.
    the difference is musically.
 5. **Captures are not presets.** A `.nam` capture is chosen by a TONE3000 server;
    a device preset is written here. The recipe's `kind` + tags is the handoff.
+6. **Levels are ours too.** `loudness.integrated_lufs` and
+   `loudness.true_peak_dbtp` answer whether a take is hot and whether it will
+   clip once normalised, so a bounce or a streaming target no longer needs
+   another analyzer. Keep them out of the preset: they are delivery levels
+   against full scale, not amp gain.

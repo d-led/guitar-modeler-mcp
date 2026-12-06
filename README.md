@@ -298,9 +298,10 @@ Example agent workflow: list amps → translate the song's amp → `design_rig` 
 effects → read the report → tweak by re-running `design_rig` with parameter
 overrides or by decoding and fixing an existing file.
 
-The analysis measures a take; it does not separate stems, search `.nam`
-captures, or write presets for a platform it does not support. The agent guide
-says what to hand to another MCP server in each of those cases, and how to
+The analysis measures a take — the tone, the dynamics, the time-based effects and
+the delivery level (LUFS, true peak) — but it does not separate stems, search
+`.nam` captures, or write presets for a platform it does not support. The agent
+guide says what to hand to another MCP server in each of those cases, and how to
 compare two profiles honestly.
 
 Every tool call is logged to stderr as `mcp: tool called: <name>` — the name

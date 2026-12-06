@@ -58,6 +58,7 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 			LoudnessRangeDB: EstimateLoudnessRange(s),
 			SustainRatio:    EstimateSustain(s),
 		},
+		Loudness: EstimateLoudness(s),
 	}
 	applySpectrum(&profile, spectrum)
 	profile.Pickup.HumDB = EstimateHum(s)

@@ -52,6 +52,21 @@ func TestAnalyzeAGuitarSample(t *testing.T) {
 	}
 }
 
+func TestAnalyzeCarriesTheDeliveryLevel(t *testing.T) {
+	signal := signalAt(44100, sine(1000, 2, 44100))
+
+	profile, err := Analyze(context.Background(), signal, Provenance{}, DefaultConfig)
+	if err != nil {
+		t.Fatalf("analyze: %v", err)
+	}
+	if got := profile.Loudness.IntegratedLUFS.Value; math.Abs(got-(-3.01)) > 0.3 {
+		t.Fatalf("integrated loudness = %.2f LUFS, want about -3.01", got)
+	}
+	if got := profile.Loudness.TruePeakDBTP.Value; math.Abs(got-0) > 0.3 {
+		t.Fatalf("true peak = %.2f dBTP, want about 0", got)
+	}
+}
+
 func TestAnalyzeAsksForUnmeasuredContext(t *testing.T) {
 	signal := signalAt(44100, sine(440, 1, 44100))
 	profile, err := Analyze(context.Background(), signal, Provenance{}, DefaultConfig)

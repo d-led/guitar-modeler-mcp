@@ -28,7 +28,7 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 	})
 	s.Register(mcp.Tool{
 		Name:        "analyze_audio",
-		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player. Set suggest to get the front-panel knobs the profile implies (gain, bass, mid, treble, presence, mid_hz), each with the measurement behind it, the caveats that apply and, per device, which knobs that device has no control for — use those values instead of guessing knob positions.",
+		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics, time-based effects and the delivery level (integrated LUFS, true peak in dBTP, loudness range per EBU R128), in canonical units. The runtime is estimated first; a sample over max_seconds is refused instead of started. Set estimate_only to get just the estimate. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player. Set suggest to get the front-panel knobs the profile implies (gain, bass, mid, treble, presence, mid_hz), each with the measurement behind it, the caveats that apply and, per device, which knobs that device has no control for — use those values instead of guessing knob positions. The loudness numbers are delivery levels against full scale: use them for a bounce or a streaming target, never as amp gain.",
 		InputSchema: objectSchema(map[string]any{
 			"file":          stringSchema("Path to a WAV, RF64 or FLAC file."),
 			"input":         stringSchema("Capture kind: di, amp, mic, or mix. Expected audio is one instrument, single notes or a monophonic phrase; mix skips pitch and pickup."),
@@ -76,7 +76,7 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 	})
 	s.Register(mcp.Tool{
 		Name:        "describe_audio",
-		Description: "Report a recording's shape without measuring a tone on it: a 100 ms level timeline, where the performance stops (near-silence runs of 50 ms or more), and the lags its envelope repeats at. Use it to choose the window to analyse and to tell a legato take from one with space; a stop's neighbours are where a reverb tail lives. The repeat lags are a hint, not a delay: two players and one echo look identical here, which is why only analyze_audio reports a delay, and only from three events.",
+		Description: "Report a recording's shape without measuring a tone on it: a 100 ms level timeline, where the performance stops (near-silence runs of 50 ms or more), the lags its envelope repeats at, and how hot the file is (integrated LUFS, true peak). Use it to choose the window to analyse and to tell a legato take from one with space; a stop's neighbours are where a reverb tail lives. The repeat lags are a hint, not a delay: two players and one echo look identical here, which is why only analyze_audio reports a delay, and only from three events.",
 		InputSchema: objectSchema(map[string]any{
 			"file": stringSchema("Path to a WAV, RF64 or FLAC file."),
 		}),

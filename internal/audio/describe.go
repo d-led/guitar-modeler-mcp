@@ -6,12 +6,13 @@ import (
 )
 
 // Description is the coarse shape of a recording: where it plays, where it
-// stops, and what its envelope repeats at. It exists so a caller can choose a
-// window to analyse instead of guessing, and so "is this one take or two
-// players" can be answered without leaving the tool.
+// stops, what its envelope repeats at and how hot it is. It exists so a caller
+// can choose a window to analyse instead of guessing, and so "is this one take
+// or two players" can be answered without leaving the tool.
 type Description struct {
 	DurationSeconds float64      `json:"duration_seconds"`
 	PeakRMS         float64      `json:"peak_rms"`
+	Loudness        Loudness     `json:"loudness"`
 	Timeline        []TimelineAt `json:"timeline"`
 	Stops           []Stop       `json:"stops,omitempty"`
 	RepeatPeaks     []RepeatPeak `json:"repeat_peaks,omitempty"`
@@ -59,7 +60,7 @@ const (
 
 // Describe reports the recording's shape without measuring a tone on it.
 func Describe(s Signal) Description {
-	d := Description{DurationSeconds: s.Duration().Seconds()}
+	d := Description{DurationSeconds: s.Duration().Seconds(), Loudness: EstimateLoudness(s)}
 	levels := envelopeLevels(s, describeStepSeconds)
 	if len(levels) == 0 {
 		return d

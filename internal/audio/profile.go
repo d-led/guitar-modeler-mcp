@@ -1,7 +1,8 @@
 // Package audio turns an isolated guitar or bass recording into a
 // device-independent tone profile: the estimated source (instrument, pickup,
-// playing technique), the gain stage, the tone balance, the dynamics and the
-// time-based effects, in canonical units (Hz, dB, ms, seconds, ratios).
+// playing technique), the gain stage, the tone balance, the dynamics, the
+// time-based effects and the delivery level (LUFS, dBTP), in canonical units
+// (Hz, dB, ms, seconds, ratios).
 //
 // The profile is the left-hand side of a sound recipe. The cookbook maps
 // ingredient tags to a device, and the profile supplies those tags from audio
@@ -154,6 +155,7 @@ type Profile struct {
 	Gain       Gain       `json:"gain"`
 	Tone       Tone       `json:"tone"`
 	Dynamics   Dynamics   `json:"dynamics"`
+	Loudness   Loudness   `json:"loudness"`
 	Stereo     Stereo     `json:"stereo"`
 	FX         FX         `json:"fx"`
 	// Uncertain names the entries a caller should confirm with the player
@@ -215,6 +217,11 @@ var features = []feature{
 	{"dynamics.decay_db_s", func(p Profile) Measurement { return p.Dynamics.DecayDBPerS }},
 	{"dynamics.loudness_range_db", func(p Profile) Measurement { return p.Dynamics.LoudnessRangeDB }},
 	{"dynamics.sustain_ratio", func(p Profile) Measurement { return p.Dynamics.SustainRatio }},
+
+	{"loudness.integrated_lufs", func(p Profile) Measurement { return p.Loudness.IntegratedLUFS }},
+	{"loudness.true_peak_dbtp", func(p Profile) Measurement { return p.Loudness.TruePeakDBTP }},
+	{"loudness.short_term_max_lufs", func(p Profile) Measurement { return p.Loudness.ShortTermMaxLUFS }},
+	{"loudness.range_lu", func(p Profile) Measurement { return p.Loudness.RangeLU }},
 
 	{"stereo.correlation", func(p Profile) Measurement { return p.Stereo.Correlation }},
 	{"stereo.width_db", func(p Profile) Measurement { return p.Stereo.WidthDB }},

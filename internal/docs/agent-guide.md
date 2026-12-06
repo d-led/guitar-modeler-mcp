@@ -1083,6 +1083,15 @@ design tool.
   mono source leaves all of them unmeasured. Use the band split to tell a
   centred bass or kick from wide guitars: a mix can be mono below 250 Hz
   and wide above it.
+- **Delivery level.** Integrated loudness (LUFS), true peak (dBTP), the
+  loudest 3 s window and the loudness range (LU), per ITU-R BS.1770-4 and
+  EBU R128, K-weighted and gated. Unlike every other entry these are
+  absolute against digital full scale, and they answer "how hot is this take,
+  and will it clip once normalised" — for a streaming target or a bounce,
+  not for a preset. In particular `integrated_lufs` is a delivery level:
+  never read it as an amp gain, and never copy it into a knob. A mono file
+  counts as one channel, so it reads about 3 LU below the same signal in two
+  identical channels; compare only numbers measured the same way.
 - Every entry is a `{value, confidence}` measurement in Hz/dB/ms/seconds;
   unmeasured entries are omitted. Pass `input` (di/amp/mic) and `pickup` so
   the capture context travels with the profile: the same amp sounds different
@@ -1090,9 +1099,10 @@ design tool.
   with another recorded the same way.
 - `describe_audio` (CLI `analyze --describe`) reports the recording's shape
   without measuring a tone: a 100 ms level timeline, the runs of near-silence
-  (50 ms or more below a tenth of the peak), and the lags its envelope repeats
-  at. Use it to choose the window to analyse — the neighbours of a stop are
-  where a reverb tail lives — and to tell a legato take from one with space.
+  (50 ms or more below a tenth of the peak), the lags its envelope repeats
+  at, and the delivery level above. Use it to choose the window to analyse —
+  the neighbours of a stop are where a reverb tail lives — and to tell a
+  legato take from one with space.
   Its repeat lags are a hint, never a delay: two players and one echo look the
   same there, which is why only `analyze_audio` reports `delay_ms`, and only
   from three events.
@@ -1131,7 +1141,8 @@ design tool.
 The profile covers what a reference recording can be measured for — the eight
 octave bands, harmonic slope and odd/even balance, spectral flatness, attack,
 decay, sustain, loudness range, delay repeats with their feedback and wet mix,
-reverb time and damping, tremolo, stereo correlation and per-band width. Four
+reverb time and damping, tremolo, stereo correlation and per-band width, and
+the delivery level (LUFS, true peak) for a bounce or a streaming target. Four
 things it does not do, each with the next step:
 
 - **Separate an instrument from a mix.** A full mix has no single f0 or pickup
@@ -1146,16 +1157,18 @@ things it does not do, each with the next step:
   description back here: the recipe's `kind` + tag vocabulary is the handoff
   into `search_catalog`, `map_ingredients` and the device's design tool. This
   tool writes no Fractal, Helix or NAM file.
-- **Check the reference itself.** A local, key-free server (`audio-mcp`, run
-  with `uvx audio-mcp`) reports true peak, LUFS, clipping and noise floor and
-  names provenance problems — on our own DI it said "almost no content above
-  13.0 kHz; could be a low-bitrate or upsampled source". Do that before
-  trusting any high-band measurement, and use its `audio_compare` for a null
-  test after a reamp or a bounce ("same take, only the gain moved?"). Its
+- **Check the reference itself.** Our own delivery numbers (LUFS, true peak,
+  loudness range) answer whether a file is hot or clipping, but not whether it
+  is lossy or upsampled. A local, key-free server (`audio-mcp`, run with
+  `uvx audio-mcp`) reports that explicitly — on our own DI it said "almost no
+  content above 13.0 kHz; could be a low-bitrate or upsampled source". Do that
+  before trusting any high-band measurement, and use its `audio_compare` for a
+  null test after a reamp or a bounce ("same take, only the gain moved?"). Its
   `audio_view` renders a spectrogram for a model that can see one.
   `audio-analyzer-rs` (Rust, no dependencies, builds in half a minute) adds
-  spectral contrast per band, streaming loudness targets and section boundaries
-  if the question is about the recording rather than the amp.
+  spectral contrast per band and section boundaries if the question is about
+  the recording rather than the amp. Both report their own loudness numbers:
+  keep ours, and re-measure with the tool whose vocabulary you will use.
 - **Edit and bounce.** For a DAW (the SoundCraft MCP server, or any host), the
   loop is: analyze the take → apply the levels and knobs it names → bounce →
   null-test the bounce → analyze it again. Compare the two profiles field by

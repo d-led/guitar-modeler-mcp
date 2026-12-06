@@ -45,10 +45,18 @@ func EstimateWork(s Signal, provenance Provenance, cfg Config) Work {
 	operations += float64(work.PitchFrames) * float64(frameLen) * 12             // per-frame validation FFT
 	operations += float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12 // FFT and accumulate
 	operations += stereoOperations(work, s, cfg)
+	operations += loudnessOperations(s)
 	operations += float64(len(s.Samples)) * 8 // envelope, hum, delay, loudness
 
 	work.EstimatedSeconds = operations*estimateNanosPerOperation/1e9 + 0.02
 	return work
+}
+
+// loudnessOperations is the cost of the K-weighting pre-filter and the gating
+// blocks, which are linear passes over every channel. The true-peak
+// interpolation runs only at local maxima, a fraction of that.
+func loudnessOperations(s Signal) float64 {
+	return float64(len(s.channels())) * float64(len(s.Samples)) * 16
 }
 
 // stereoOperations is the cost of the mid and side spectra plus the per-channel
