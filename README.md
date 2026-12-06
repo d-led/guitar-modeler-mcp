@@ -225,7 +225,7 @@ guitar-modeler-mcp serve
 | Tool | Purpose |
 | --- | --- |
 | `get_guide` | Return the embedded agent guide (chain topology, routing constraints, categories, workflow) |
-| `analyze_audio` | Analyze a 5-30 s monophonic guitar/bass WAV into a device-independent tone profile; `input: "mix"` skips pitch and pickup for a band sample |
+| `analyze_audio` | Analyze a 5-30 s monophonic guitar/bass WAV into a device-independent tone profile; `recipe: true` returns named ingredients, `input: "mix"` skips pitch and pickup |
 | `get_fx_placement` | Where each effect category goes (pre/post amp) and the slot budget per chain layout |
 | `search_catalog` | Fuzzy-search amps/cabs/mics/effects by name or the real hardware they emulate (both directions) |
 | `catalog_list_amps` | List amps with the real hardware each emulates (`modeled_after`), a `gain` character (clean/edge of breakup/crunch/high gain/bass) and capabilities |

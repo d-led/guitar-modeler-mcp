@@ -4,6 +4,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 )
 
 func newAnalyzeCmd() *cobra.Command {
@@ -13,6 +14,7 @@ func newAnalyzeCmd() *cobra.Command {
 		note         string
 		maxSeconds   float64
 		estimateOnly bool
+		recipeOut    bool
 	)
 	cmd := &cobra.Command{
 		Use:   "analyze <file.wav>",
@@ -37,6 +39,9 @@ func newAnalyzeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if recipeOut {
+				return printJSON(recipe.FromProfile(profile))
+			}
 			return printJSON(profile)
 		},
 	}
@@ -45,5 +50,6 @@ func newAnalyzeCmd() *cobra.Command {
 	cmd.Flags().StringVar(&note, "note", "", "free-form note about the sample")
 	cmd.Flags().Float64Var(&maxSeconds, "max-seconds", audio.DefaultMaxEstimatedSeconds, "refuse a sample whose estimated analysis time exceeds this many seconds")
 	cmd.Flags().BoolVar(&estimateOnly, "estimate-only", false, "print the runtime estimate without analysing")
+	cmd.Flags().BoolVar(&recipeOut, "recipe", false, "print the device-independent recipe instead of the raw profile")
 	return cmd
 }

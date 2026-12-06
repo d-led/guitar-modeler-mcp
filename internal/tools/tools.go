@@ -27,6 +27,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/presetmap"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
 	"github.com/d-led/guitar-modeler-mcp/internal/qcctl"
+	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
 )
@@ -65,6 +66,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 			"note":          stringSchema("Optional free-form note about the sample."),
 			"max_seconds":   numberSchema("Refuse the sample when its estimated analysis time exceeds this many seconds (default 90)."),
 			"estimate_only": boolSchema("Return only the runtime estimate, without analysing."),
+			"recipe":        boolSchema("Return the device-independent recipe (gain class and ingredients) instead of the raw profile."),
 		}),
 		Handler: func(ctx context.Context, args map[string]any) (string, error) {
 			path := argString(args, "file")
@@ -91,6 +93,9 @@ func (r *Registrar) Register(s *mcp.Server) {
 			profile, err := audio.AnalyzeFile(ctx, path, provenance, maxSeconds)
 			if err != nil {
 				return "", err
+			}
+			if argBool(args, "recipe", false) {
+				return marshal(recipe.FromProfile(profile))
 			}
 			return marshal(profile)
 		},

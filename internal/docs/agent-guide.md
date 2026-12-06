@@ -1064,6 +1064,21 @@ design tool.
   gain. Use `search_catalog` and `catalog_list_module_params`, then the
   device's own design tool. The profile never contains device knob values —
   convert its units to the target's scale in the design call.
+- Ask for `recipe: true` (CLI `--recipe`) to get the **device-independent
+  recipe** instead of the raw profile: the gain class (clean, edge, crunch,
+  highgain), one amp or bass-amp ingredient, and the fuzz, delay, reverb and
+  tremolo ingredients the profile actually measured. The amp's gain class
+  carries the gain; a separate drive block is only added when the source
+  shows it, never as a copy of the amp's own gain. Every ingredient carries
+  the measurement that named it and a confidence, so you can explain it and
+  the player can disagree with a number. Ingredients use the cookbook's kind
+  + tag vocabulary (`amp`/`bassamp`/`fx` with `clean`/`edge`/`crunch`/
+  `highgain`/`fuzz`/`delay`/`reverb`/`tremolo`), so the next step is
+  `search_catalog` for each tag and the device's design tool. A reverb or
+  tremolo only appears when the signal shows a real note-off or gapless
+  periodic modulation; a plausible-looking alternative is to ask for a
+  cleaner sample. A recipe with no amp ingredient has an unmeasured gain;
+  ask for a better sample instead of guessing.
 
 ## Disclaimer
 
