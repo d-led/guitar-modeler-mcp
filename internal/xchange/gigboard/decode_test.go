@@ -1,0 +1,221 @@
+package gigboard
+
+import (
+	"math"
+	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+)
+
+func TestDecodeSerialRigBecomesOnePath(t *testing.T) {
+	// given a serial rig: amp → cab → tape echo
+	preset := decodeRig(t, rig.Spec{
+		Name:  "Neutral Serial",
+		Tempo: 110,
+		Blocks: []rig.Block{
+			ampBlock("65 Black SR"),
+			cabBlock("1x12 Black Panel Lux"),
+			{Type: "Tape Echo", Enabled: true, Params: map[string]any{"Delay": 420.0}},
+		},
+	})
+
+	// then the blocks keep their order and their models
+	if got := models(preset); !equal(got, []string{"65 Black SR", "1x12 Black Panel Lux", "Tape Echo"}) {
+		t.Fatalf("models = %v", got)
+	}
+	if preset.TempoBPM != 110 {
+		t.Fatalf("tempo = %g, want 110", preset.TempoBPM)
+	}
+	if hasKind(preset, xchange.KindSplit) || hasKind(preset, xchange.KindMix) {
+		t.Fatal("a serial rig must not decode to a split/mix graph")
+	}
+
+	// and the delay time is a physical value, not a bare number
+	delay := paramOfBlock(t, preset, "Tape Echo", "delay")
+	if delay.Unit != xchange.UnitMillisecond || delay.Value != 420 {
+		t.Fatalf("delay = %g %s, want 420 ms", delay.Value, delay.Unit)
+	}
+}
+
+func TestDecodeTwoPathRigKeepsTheBranches(t *testing.T) {
+	// given an SPS-1 rig: shared amp/cab, then two parallel paths
+	preset := decodeRig(t, rig.Spec{
+		Name:       "Two Path",
+		Routing:    rig.RoutingSPS,
+		Prefix:     []rig.Block{ampBlock("82 Lead 800 100W"), cabBlock("4x12 Green 25W")},
+		PathA:      []rig.Block{{Type: "Tape Echo", Enabled: true}},
+		PathB:      []rig.Block{{Type: "Eleven Reverb", Enabled: true}},
+		Para1Level: ptr(-8), Para1Pan: ptr(-100), ParaDelay: ptr(12),
+		Para2Level: ptr(-6), Para2Pan: ptr(100),
+	})
+
+	// then the split and the mix are in the graph, with a lane per branch
+	if !hasKind(preset, xchange.KindSplit) || !hasKind(preset, xchange.KindMix) {
+		t.Fatal("a two-path rig must decode to a split and a mix")
+	}
+	if got := lanes(preset); !equal(got, []string{"A", "B"}) {
+		t.Fatalf("lanes = %v, want A and B", got)
+	}
+
+	// and the mixer's dB levels became branch gains with the pans carried over
+	mixes := branchMixes(preset)
+	if len(mixes) != 2 {
+		t.Fatalf("branch mixes = %d, want 2", len(mixes))
+	}
+	if got, want := mixes[0].Level, math.Pow(10, -8.0/20); math.Abs(got-want) > 1e-9 {
+		t.Fatalf("branch A level = %g, want %g", got, want)
+	}
+	if mixes[0].Pan != -1 || mixes[0].DelayMS != 12 {
+		t.Fatalf("branch A mix = %+v, want pan -1 and 12 ms", mixes[0])
+	}
+	if mixes[1].Pan != 1 {
+		t.Fatalf("branch B pan = %g, want 1", mixes[1].Pan)
+	}
+}
+
+func TestDecodePS1UsesItsOwnSectionLayout(t *testing.T) {
+	// given a PS-1 rig: 3 slots of path A, 5 of path B, the rest shared
+	preset := decodeRig(t, rig.Spec{
+		Name:    "Input Split",
+		Routing: rig.RoutingPS,
+		PathA:   []rig.Block{ampBlock("65 Black SR"), cabBlock("1x12 Black Panel Lux"), {Type: "Tape Echo", Enabled: true}},
+		PathB: []rig.Block{
+			{Type: "Eleven Reverb", Enabled: true},
+			{Type: "BBD Delay", Enabled: true},
+		},
+		Suffix: []rig.Block{{Type: "AIR Reverb", Enabled: true}},
+	})
+
+	// then both branches exist and the suffix plays after the merge
+	if !hasKind(preset, xchange.KindSplit) {
+		t.Fatal("PS-1 must split at the input")
+	}
+	if got := models(preset); !equal(got, []string{
+		"65 Black SR", "1x12 Black Panel Lux", "Tape Echo",
+		"Eleven Reverb", "BBD Delay", "AIR Reverb",
+	}) {
+		t.Fatalf("models = %v", got)
+	}
+}
+
+func TestDecodeFallsBackToSerialWhenOnePathIsEmpty(t *testing.T) {
+	// given an SPS-1 rig with nothing in path B
+	preset := decodeRig(t, rig.Spec{
+		Name:    "One Sided",
+		Routing: rig.RoutingSPS,
+		Prefix:  []rig.Block{ampBlock("65 Black SR"), cabBlock("1x12 Black Panel Lux")},
+		PathA:   []rig.Block{{Type: "Tape Echo", Enabled: true}},
+	})
+
+	// then the chain is serial: a one-branch split is not a routing the IR allows
+	if hasKind(preset, xchange.KindSplit) {
+		t.Fatal("a single populated path must decode as a serial chain")
+	}
+	if got := models(preset); !equal(got, []string{"65 Black SR", "1x12 Black Panel Lux", "Tape Echo"}) {
+		t.Fatalf("models = %v", got)
+	}
+}
+
+func decodeRig(t *testing.T, spec rig.Spec) xchange.Preset {
+	t.Helper()
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		t.Fatalf("NewBuilder: %v", err)
+	}
+	file, err := builder.Build(spec)
+	if err != nil {
+		t.Fatalf("Build(%q): %v", spec.Name, err)
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	preset, err := Decode(summary)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	return preset
+}
+
+func ampBlock(model string) rig.Block {
+	return rig.Block{Type: "Amp", Enabled: true, Params: map[string]any{"Type": model}}
+}
+
+func cabBlock(model string) rig.Block {
+	return rig.Block{Type: "Cab", Enabled: true, Params: map[string]any{"CabType": model}}
+}
+
+func ptr(v float64) *float64 { return &v }
+
+// models lists the block models in the order the graph plays them.
+func models(p xchange.Preset) []string {
+	var out []string
+	for _, n := range p.Graph.Nodes {
+		if n.Kind == xchange.KindBlock && n.Block != nil {
+			out = append(out, n.Block.Model)
+		}
+	}
+	return out
+}
+
+func hasKind(p xchange.Preset, kind xchange.Kind) bool {
+	for _, n := range p.Graph.Nodes {
+		if n.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func lanes(p xchange.Preset) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, n := range p.Graph.Nodes {
+		if n.Lane != "" && !seen[n.Lane] {
+			seen[n.Lane] = true
+			out = append(out, n.Lane)
+		}
+	}
+	return out
+}
+
+func branchMixes(p xchange.Preset) []*xchange.Mix {
+	var out []*xchange.Mix
+	for _, e := range p.Graph.Edges {
+		if e.Mix != nil {
+			out = append(out, e.Mix)
+		}
+	}
+	return out
+}
+
+func paramOfBlock(t *testing.T, p xchange.Preset, model, canonical string) xchange.Param {
+	t.Helper()
+	for _, n := range p.Graph.Nodes {
+		if n.Block == nil || n.Block.Model != model {
+			continue
+		}
+		for _, param := range n.Block.Params {
+			if param.Canonical == canonical {
+				return param
+			}
+		}
+		t.Fatalf("block %q has no %q parameter: %+v", model, canonical, n.Block.Params)
+	}
+	t.Fatalf("block %q has no %q parameter", model, canonical)
+	return xchange.Param{}
+}
+
+func equal(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}

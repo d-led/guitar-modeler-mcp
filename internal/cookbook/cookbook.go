@@ -252,6 +252,11 @@ func canonicalParam(raw string) string {
 	return strings.ToLower(name)
 }
 
+// Canonical returns the shared knob name for a device's parameter label, so a
+// decoder can carry knob identity across devices ("GAIN", "DRIVE" and
+// "OVERDRIVE" all become "gain").
+func Canonical(raw string) string { return canonicalParam(raw) }
+
 // jaccard returns the Jaccard similarity of two token sets.
 func jaccard(a, b []string) float64 {
 	if len(a) == 0 && len(b) == 0 {

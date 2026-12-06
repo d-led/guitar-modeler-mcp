@@ -113,18 +113,19 @@ func describeParams(blk Block) []ParamDesc {
 			Value:   blk.Params[def.Index],
 			Default: defaults[def.Index],
 			Options: def.Options,
-			Unit:    paramUnit(def),
+			Unit:    ParamUnit(def),
 		})
 	}
 	return out
 }
 
-// paramUnit infers a parameter's display unit from its name and range, so the
+// ParamUnit infers a parameter's display unit from its name and range, so the
+// card and the neutral decoder agree on what a number means.
 // card reads like the editor's knobs. It returns "" for a dimensionless knob,
 // "?" when the parameter carries a physical quantity whose unit is ambiguous
 // (e.g. a 0..100 "Rate" or "Pre Delay" that could be Hz, ms or a percentage),
 // and the unit itself otherwise.
-func paramUnit(def ParamDef) string {
+func ParamUnit(def ParamDef) string {
 	name := strings.ToLower(def.Name)
 	switch {
 	case strings.Contains(name, "rate") || strings.Contains(name, "speed"):
