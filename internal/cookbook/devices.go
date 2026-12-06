@@ -174,6 +174,10 @@ func fromMooer(m mooer.Model) []Ingredient {
 
 func fromTHR(t thr.Device) []Ingredient {
 	var out []Ingredient
+	ampParams := []string{"Gain", "Master", "Bass", "Mid", "Treble"}
+	modParams := []string{"Speed", "Depth", "PreDelay", "Feedback", "Mix"}
+	echoParams := []string{"Time", "Feedback", "Bass", "Treble", "Mix"}
+	reverbParams := []string{"Level", "Decay", "PreDelay", "Tone", "Mix"}
 	for _, a := range t.Amps {
 		// The THR's BASS selector group is a real bass amp family (Eden/
 		// Markbass, Mesa Subway, Marshall Bass), so it carries the bassamp kind
@@ -182,25 +186,37 @@ func fromTHR(t thr.Device) []Ingredient {
 		if strings.EqualFold(a.Type, "BASS") {
 			kind = KindBassAmp
 		}
-		out = append(out, newIngredient(t.Name, kind, a.Name, a.InspiredBy, kind, "", a.Name+" "+a.Description))
+		in := newIngredient(t.Name, kind, a.Name, a.InspiredBy, kind, "", a.Name+" "+a.Description)
+		in.Params = ampParams
+		out = append(out, in)
 	}
 	for _, c := range t.Cabs {
 		out = append(out, newIngredient(t.Name, KindCab, c.Name, c.InspiredBy, KindCab, "", c.Name))
 	}
 	for _, f := range t.Modulation {
-		out = append(out, newIngredient(t.Name, KindFX, f.Name, f.InspiredBy, "mod", "", f.Name))
+		in := newIngredient(t.Name, KindFX, f.Name, f.InspiredBy, "mod", "", f.Name)
+		in.Params = modParams
+		out = append(out, in)
 	}
 	for _, f := range t.Echo {
-		out = append(out, newIngredient(t.Name, KindFX, f.Name, f.InspiredBy, "delay", "", f.Name))
+		in := newIngredient(t.Name, KindFX, f.Name, f.InspiredBy, "delay", "", f.Name)
+		in.Params = echoParams
+		out = append(out, in)
 	}
 	for _, f := range t.Reverb {
-		out = append(out, newIngredient(t.Name, KindFX, f.Name, f.InspiredBy, "reverb", "", f.Name))
+		in := newIngredient(t.Name, KindFX, f.Name, f.InspiredBy, "reverb", "", f.Name)
+		in.Params = reverbParams
+		out = append(out, in)
 	}
 	// The compressor and the noise gate are always in the chain, so they are
 	// ingredients like any effect even though the catalog has no list for
 	// them.
-	out = append(out, newIngredient(t.Name, KindFX, "Compressor", "", "comp", "", "compressor"))
-	out = append(out, newIngredient(t.Name, KindFX, "Noise Gate", "", "gate", "", "noise gate"))
+	comp := newIngredient(t.Name, KindFX, "Compressor", "", "comp", "", "compressor")
+	comp.Params = []string{"Sustain", "Level"}
+	out = append(out, comp)
+	gate := newIngredient(t.Name, KindFX, "Noise Gate", "", "gate", "", "noise gate")
+	gate.Params = []string{"Threshold", "Decay"}
+	out = append(out, gate)
 	return out
 }
 
