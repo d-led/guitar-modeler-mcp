@@ -163,7 +163,9 @@ func (e *Encoded) rigBlock(entry plan.Entry, block xchange.Block) rig.Block {
 	return out
 }
 
-// carry copies the knobs both devices measure the same way.
+// carry copies the knobs both devices measure the same way, or the option index
+// of a list knob onto the same option, or a unitless value as its dial position
+// on a percent knob.
 func (e *Encoded) carry(source xchange.Block, specName string, carried []string, out map[string]any) {
 	spec, ok := modspec.Get(specName)
 	if !ok {
@@ -180,36 +182,54 @@ func (e *Encoded) carry(source xchange.Block, specName string, carried []string,
 		if !ok {
 			continue
 		}
-		if key, ok := specKeyFor(spec, keys, canonical, param); ok {
-			out[key] = param.Value
+		if key, value, ok := specValue(spec, keys, canonical, param); ok {
+			out[key] = value
 			e.Verbatim = append(e.Verbatim, source.Model+"."+canonical)
 		}
 	}
 }
 
-func specKeyFor(spec modspec.Module, keys []string, canonical string, param xchange.Param) (string, bool) {
+func specValue(spec modspec.Module, keys []string, canonical string, param xchange.Param) (string, any, bool) {
 	for _, key := range keys {
-		if carriable(spec[key], key, canonical, param) {
-			return key, true
+		p := spec[key]
+		if cookbook.Canonical(key) != canonical {
+			continue
+		}
+		switch p.Kind {
+		case "range", "sync":
+			if value, ok := rangeValue(p, param); ok {
+				return key, value, true
+			}
+		case "set":
+			if index := int(param.Value); param.Unit == xchange.UnitIndex && index >= 0 && index < len(p.Values) {
+				return key, p.Values[index], true
+			}
 		}
 	}
-	return "", false
+	return "", nil, false
 }
 
-// carriable reports whether the rig knob behind key takes the source value as
-// it stands: same canonical name, same unit, value inside the knob's range.
-func carriable(p modspec.Param, key, canonical string, param xchange.Param) bool {
-	if cookbook.Canonical(key) != canonical || (p.Kind != "range" && p.Kind != "sync") {
-		return false
-	}
+// rangeValue converts a knob value to the rig's own scale: the same unit as it
+// stands, or a unitless source's dial position on a percent knob.
+func rangeValue(p modspec.Param, param xchange.Param) (float64, bool) {
 	if p.Min == nil || p.Max == nil {
-		return false
+		return 0, false
 	}
 	unit, scale := unitOf(p.Unit, *p.Min, *p.Max)
-	if unit != param.Unit || scale != 1 {
-		return false
+	if param.Unit == xchange.UnitRaw {
+		position, ok := param.Position()
+		if !ok || unit != xchange.UnitPercent {
+			return 0, false
+		}
+		return *p.Min + position*(*p.Max-*p.Min), true
 	}
-	return param.Value >= *p.Min && param.Value <= *p.Max
+	if unit != param.Unit || scale != 1 {
+		return 0, false
+	}
+	if param.Value < *p.Min || param.Value > *p.Max {
+		return 0, false
+	}
+	return param.Value, true
 }
 
 func paramByCanonical(block xchange.Block, canonical string) (xchange.Param, bool) {

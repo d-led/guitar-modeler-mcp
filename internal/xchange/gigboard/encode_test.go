@@ -5,8 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	device "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/modspec"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
@@ -107,6 +109,129 @@ func TestEncodeCollapsesAPathTheRigCannotExpress(t *testing.T) {
 	if !containsText(encoded.Lost, "collapsed") {
 		t.Fatalf("lost = %v, want the routing collapse named", encoded.Lost)
 	}
+}
+
+func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
+	// given a gain stored 25 on a 0..50 unitless scale
+	neutral := ampCabTone()
+	neutral.Graph.Nodes[1].Block.Params = []xchange.Param{{
+		Name: "GainA", Canonical: "gain", Unit: xchange.UnitRaw, Value: 25,
+		Raw: xchange.RawValue{Value: 25, Min: 0, Max: 50, Curve: xchange.CurveLinear},
+	}}
+	report, err := plan.Build(neutral, "gigboard")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+
+	// when it is encoded
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then it lands halfway up the rig's 0..100 gain knob
+	amp := specBlock(t, encoded.Spec, "Amp")
+	if got := amp.Params["GainA"]; got != float64(50) {
+		t.Fatalf("gain = %v, want 50 (half of 0..100)", got)
+	}
+}
+
+func TestEncodeCarriesAnOptionIndexOntoTheSameOption(t *testing.T) {
+	// given a Gigboard effect with a list knob set to its second option
+	name, key, values := setKnobEffect(t)
+	neutral := ampCabTone()
+	neutral.Graph.Nodes = append(neutral.Graph.Nodes, xchange.Node{
+		ID: "fx", Kind: xchange.KindBlock, Block: &xchange.Block{
+			Model: name, Role: xchange.RoleFX, Enabled: true,
+			Params: []xchange.Param{{
+				Name: key, Canonical: cookbook.Canonical(key), Unit: xchange.UnitIndex, Value: 1,
+				Raw: xchange.RawValue{Value: 1, Min: 0, Max: float64(len(values) - 1), Curve: xchange.CurveLinear},
+			}},
+		},
+	})
+	neutral.Graph.Edges = append(neutral.Graph.Edges,
+		xchange.Edge{From: "cab", To: "fx"},
+		xchange.Edge{From: "fx", To: "out"},
+	)
+	for i := range neutral.Graph.Edges {
+		if neutral.Graph.Edges[i].To == "out" && neutral.Graph.Edges[i].From == "cab" {
+			neutral.Graph.Edges[i].From = "fx"
+		}
+	}
+
+	report, err := plan.Build(neutral, "gigboard")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the rig stores the option's own name, not its index
+	fx := specBlock(t, encoded.Spec, name)
+	if got := fx.Params[key]; got != values[1] {
+		t.Fatalf("%s.%s = %v, want %q", name, key, got, values[1])
+	}
+}
+
+// ampCabTone is a serial tone with a Gigboard amp and cab.
+func ampCabTone() xchange.Preset {
+	return xchange.Preset{
+		Name:   "Tone",
+		Source: "gigboard",
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "82 Lead 800 100W", Role: xchange.RoleAmp, Enabled: true,
+				}},
+				{ID: "cab", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "4x12 Green 25W", Role: xchange.RoleCab, Enabled: true,
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{
+				{From: "in", To: "amp"}, {From: "amp", To: "cab"}, {From: "cab", To: "out"},
+			},
+		},
+	}
+}
+
+// specBlock returns the first rig block of the given type.
+func specBlock(t *testing.T, spec rig.Spec, blockType string) rig.Block {
+	t.Helper()
+	for _, b := range specBlocks(spec) {
+		if b.Type == blockType {
+			return b
+		}
+	}
+	t.Fatalf("no %q block in the spec", blockType)
+	return rig.Block{}
+}
+
+// setKnobEffect finds a catalog effect that has a list knob with options.
+func setKnobEffect(t *testing.T) (name, key string, values []string) {
+	t.Helper()
+	catalogFX := map[string]bool{}
+	for _, f := range catalog.New().FX() {
+		catalogFX[f.Name] = true
+	}
+	for _, module := range modspec.Modules() {
+		if !catalogFX[module] {
+			continue
+		}
+		spec, _ := modspec.Get(module)
+		for paramKey, p := range spec {
+			if p.Kind == "set" && len(p.Values) > 1 {
+				return module, paramKey, p.Values
+			}
+		}
+	}
+	t.Fatal("no catalog effect with a list knob")
+	return "", "", nil
 }
 
 func moduleParam(t *testing.T, s rig.Summary, module, key string) string {

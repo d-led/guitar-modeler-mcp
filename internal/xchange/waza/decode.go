@@ -139,10 +139,10 @@ func seconds(name string, value float64) xchange.Param {
 	}
 }
 
-func raw(name string, value int, min, max float64) xchange.Param {
+func raw(name string, value int, low, high float64) xchange.Param {
 	return xchange.Param{
 		Name: name, Canonical: cookbook.Canonical(name), Unit: xchange.UnitRaw,
-		Value: float64(value), Raw: xchange.RawValue{Value: float64(value), Min: min, Max: max, Curve: xchange.CurveLinear},
+		Value: float64(value), Raw: xchange.RawValue{Value: float64(value), Min: low, Max: high, Curve: xchange.CurveLinear},
 	}
 }
 

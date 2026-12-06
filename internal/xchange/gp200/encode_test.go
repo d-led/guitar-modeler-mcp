@@ -51,6 +51,50 @@ func TestEncodeLaysAPlannedToneOntoTheGP200(t *testing.T) {
 	}
 }
 
+func TestEncodeCarriesCabKnobs(t *testing.T) {
+	// given a GP-200 preset with one cab knob set
+	def := cabKnobDef(t)
+	value := float32((def.Min + def.Max) / 2)
+	cab := device.Cabs()[0]
+	preset, rejected, err := device.BuildPreset(device.Spec{
+		Name: "Cab Knobs", Amp: "UK 800", Cab: cab.Name,
+		CabParams: map[string]float32{def.Name: value},
+	})
+	if err != nil || len(rejected) > 0 {
+		t.Fatalf("BuildPreset: %v (rejected %v)", err, rejected)
+	}
+	neutral, err := Decode(preset)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+
+	// when it is planned and encoded
+	report, err := plan.Build(neutral, "gp200")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the cab knob travels with the cab
+	if got := encoded.Spec.CabParams[def.Name]; got != value {
+		t.Fatalf("cab %s = %v, want %v (all: %v)", def.Name, got, value, encoded.Spec.CabParams)
+	}
+}
+
+func cabKnobDef(t *testing.T) device.ParamDef {
+	t.Helper()
+	for _, def := range device.Params(device.Cabs()[0].Code) {
+		if def.Kind == "knob" && def.Min >= 0 && def.Max <= 100 && def.Step > 0 {
+			return def
+		}
+	}
+	t.Fatal("no percent cab knob found in the GP-200 catalog")
+	return device.ParamDef{}
+}
+
 func TestEncodeReportsABlockTheDeviceCannotTake(t *testing.T) {
 	// given a tone with a second amp, which the GP-200's single AMP block cannot hold
 	neutral := neutralTone()
@@ -76,6 +120,30 @@ func TestEncodeReportsABlockTheDeviceCannotTake(t *testing.T) {
 	// then the extra amp is reported, not silently overwritten
 	if !containsText(encoded.Lost, "one amp block") {
 		t.Fatalf("lost = %v, want the second amp named", encoded.Lost)
+	}
+}
+
+func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
+	// given a Gigboard gain stored 25 on a 0..50 unitless scale
+	neutral := neutralTone()
+	neutral.Graph.Nodes[1].Block.Params = []xchange.Param{{
+		Name: "Gain", Canonical: "gain", Unit: xchange.UnitRaw, Value: 25,
+		Raw: xchange.RawValue{Value: 25, Min: 0, Max: 50, Curve: xchange.CurveLinear},
+	}}
+	report, err := plan.Build(neutral, "gp200")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+
+	// when it is encoded
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then it lands halfway up the GP-200's percent gain knob
+	if got := encoded.Spec.AmpParams["Gain"]; got != float32(50) {
+		t.Fatalf("amp Gain = %v, want 50 (half of 0..100)", got)
 	}
 }
 

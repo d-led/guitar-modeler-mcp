@@ -24,7 +24,7 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 	if report.Target != Device {
 		return Encoded{}, fmt.Errorf("the plan targets %q, this encoder writes %q", report.Target, Device)
 	}
-	blocks := blocksByModel(p)
+	blocks := plan.BlocksByModel(p)
 	e := Encoded{Spec: device.Spec{Name: p.Name}}
 	taken := map[string]bool{}
 
@@ -67,7 +67,7 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 }
 
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
-	k := knobs(block, entry.Carried)
+	k := xchange.Carry(block, entry.Carried)
 	e.Spec.Amp = entry.Target
 	e.Spec.Gain = intOf(k, "gain")
 	e.Spec.Volume = intOf(k, "level")
@@ -91,13 +91,13 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 		return fmt.Errorf("the Waza Air's %s block is taken", family)
 	}
 	taken[family] = true
-	k := knobs(block, entry.Carried)
+	k := xchange.Carry(block, entry.Carried)
 	e.fillFamily(family, entry.Target, k)
 	e.noteVerbatim(block, k)
 	return nil
 }
 
-func (e *Encoded) fillFamily(family, target string, k map[string]knobValue) {
+func (e *Encoded) fillFamily(family, target string, k xchange.Knobs) {
 	on := true
 	switch family {
 	case "booster":
@@ -152,74 +152,31 @@ func familyOf(d device.Device, name string) string {
 	return ""
 }
 
-// knobValue keeps a copied knob's unit so a rounded value can only land on a
-// knob measured the same way.
-type knobValue struct {
-	value float64
-	unit  xchange.Unit
-}
-
-func knobs(block xchange.Block, carried []string) map[string]knobValue {
-	out := make(map[string]knobValue, len(carried))
-	for _, canonical := range carried {
-		for _, p := range block.Params {
-			if p.Canonical != canonical {
-				continue
-			}
-			switch p.Unit {
-			case xchange.UnitPercent, xchange.UnitMillisecond, xchange.UnitSecond, xchange.UnitRaw:
-				out[canonical] = knobValue{value: p.Value, unit: p.Unit}
-			}
-			break
-		}
-	}
-	return out
-}
-
-func intOf(k map[string]knobValue, canonical string) int {
-	if v, ok := k[canonical]; ok && v.unit != xchange.UnitSecond {
-		return int(math.Round(v.value))
+func intOf(k xchange.Knobs, canonical string) int {
+	knob, ok := k[canonical]
+	if ok && knob.Unit != xchange.UnitSecond {
+		return int(math.Round(knob.Value))
 	}
 	return 0
 }
 
-func floatOf(k map[string]knobValue, canonical string) float64 {
-	if v, ok := k[canonical]; ok && v.unit == xchange.UnitSecond {
-		return v.value
-	}
-	return 0
+func floatOf(k xchange.Knobs, canonical string) float64 {
+	value, _ := k.Measure(canonical, xchange.UnitSecond)
+	return value
 }
 
-func blockParams(k map[string]knobValue) map[string]float64 {
+func blockParams(k xchange.Knobs) map[string]float64 {
 	out := make(map[string]float64, len(k))
 	for canonical, v := range k {
-		out[canonical] = v.value
+		out[canonical] = v.Value
 	}
 	return out
 }
 
-func (e *Encoded) noteVerbatim(block xchange.Block, k map[string]knobValue) {
-	for canonical := range k {
-		e.Verbatim = append(e.Verbatim, block.Model+"."+canonical)
-	}
+func (e *Encoded) noteVerbatim(block xchange.Block, k xchange.Knobs) {
+	e.Verbatim = append(e.Verbatim, k.Names(block)...)
 }
 
 func reasonOf(entry plan.Entry) string {
-	if entry.Reason != "" {
-		return entry.Reason
-	}
-	return "no target model"
-}
-
-func blocksByModel(p xchange.Preset) map[string]xchange.Block {
-	out := make(map[string]xchange.Block, len(p.Graph.Nodes))
-	for _, n := range p.Graph.Nodes {
-		if n.Kind != xchange.KindBlock || n.Block == nil {
-			continue
-		}
-		if _, ok := out[n.Block.Model]; !ok {
-			out[n.Block.Model] = *n.Block
-		}
-	}
-	return out
+	return entry.ReasonText()
 }

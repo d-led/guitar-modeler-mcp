@@ -86,6 +86,45 @@ func TestEncodeKeepsTheWazaBlocksAndKnobs(t *testing.T) {
 	}
 }
 
+func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
+	// given a Waza tone whose gain sits 10 on a 0..40 unitless scale
+	amp := device.Default().Amps[0].Name
+	neutral := xchange.Preset{
+		Source: "wazaair",
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: amp, Role: xchange.RoleAmp, Enabled: true,
+					Params: []xchange.Param{{
+						Name: "Gain", Canonical: "gain", Unit: xchange.UnitRaw, Value: 10,
+						Raw: xchange.RawValue{Value: 10, Min: 0, Max: 40, Curve: xchange.CurveLinear},
+					}},
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{{From: "in", To: "amp"}, {From: "amp", To: "out"}},
+		},
+	}
+	report, err := plan.Build(neutral, "wazaair")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+
+	// when it is encoded
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then it lands a quarter of the way up the Waza's percent gain knob
+	if encoded.Spec.Gain != 25 {
+		t.Fatalf("gain = %d, want 25", encoded.Spec.Gain)
+	}
+}
+
 func TestEncodeReportsACabinetTheAirCannotTake(t *testing.T) {
 	// given a neutral tone with a cab block and a plan that matched it
 	amp := device.Default().Amps[0].Name

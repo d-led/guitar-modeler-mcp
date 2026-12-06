@@ -18,7 +18,7 @@ import (
 func TestGigboardRigBecomesAGP200Preset(t *testing.T) {
 	// given a Gigboard rig with a JCM800 amp, a cab and a Tube Screamer
 	dir := t.TempDir()
-	rigPath := writeRig(t, dir)
+	rigPath := rigFixture(t, dir)
 
 	// when it is converted
 	result, err := GigboardToGP200(rigPath, dir)
@@ -151,7 +151,7 @@ func TestGigboardRigBecomesAWazaPatch(t *testing.T) {
 	dir := t.TempDir()
 
 	// when it is converted to the Waza Air
-	result, err := GigboardToWaza(writeRig(t, dir), dir)
+	result, err := GigboardToWaza(rigFixture(t, dir), dir)
 	if err != nil {
 		t.Fatalf("GigboardToWaza: %v", err)
 	}
@@ -218,7 +218,7 @@ func TestGigboardRigBecomesATHRSound(t *testing.T) {
 	dir := t.TempDir()
 
 	// when it is converted to the THR
-	result, err := GigboardToTHR(writeRig(t, dir), dir)
+	result, err := GigboardToTHR(rigFixture(t, dir), dir)
 	if err != nil {
 		t.Fatalf("GigboardToTHR: %v", err)
 	}
@@ -290,7 +290,7 @@ func summaryModuleString(s rig.Summary, module, key string) string {
 	return ""
 }
 
-func writeRig(t *testing.T, dir string) string {
+func rigFixture(t *testing.T, dir string) string {
 	t.Helper()
 	builder, err := rig.NewBuilder(catalog.New())
 	if err != nil {

@@ -25,6 +25,8 @@ type Spec struct {
 	// AmpParams are raw amp knob values keyed by the editor's parameter names.
 	AmpParams map[string]float32
 	Cab       string // cab model name or description (optional)
+	// CabParams are raw cab knob values keyed by the editor's parameter names.
+	CabParams map[string]float32
 	FX        []FXSpec
 }
 
@@ -162,7 +164,7 @@ func BuildPreset(s Spec) (Preset, []string, error) {
 		if err != nil {
 			return p, rejected, err
 		}
-		place(&p.Blocks[5], 5, cabCode, true, nil)
+		rejected = append(rejected, place(&p.Blocks[5], 5, cabCode, true, s.CabParams)...)
 	}
 
 	for _, f := range s.FX {

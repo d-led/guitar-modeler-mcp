@@ -250,13 +250,13 @@ func numericParam(name string, value float64, spec modspec.Param) (xchange.Param
 	}, true
 }
 
-func indexParam(name string, min, max, value float64) xchange.Param {
+func indexParam(name string, low, high, value float64) xchange.Param {
 	return xchange.Param{
 		Name:      name,
 		Canonical: cookbook.Canonical(name),
 		Unit:      xchange.UnitIndex,
 		Value:     value,
-		Raw:       xchange.RawValue{Value: value, Min: min, Max: max, Curve: xchange.CurveLinear},
+		Raw:       xchange.RawValue{Value: value, Min: low, Max: high, Curve: xchange.CurveLinear},
 	}
 }
 
@@ -279,10 +279,10 @@ func optionIndex(values []string, want string) (float64, bool) {
 // unitOf maps the module spec's unit text to a canonical unit and the factor
 // that carries the stored value into it. A percent range wider than 0..100
 // stays raw rather than claiming a scale the IR would then reject.
-func unitOf(specUnit string, min, max float64) (xchange.Unit, float64) {
+func unitOf(specUnit string, low, high float64) (xchange.Unit, float64) {
 	switch strings.TrimSpace(specUnit) {
 	case "%":
-		if min >= 0 && max <= 100 {
+		if low >= 0 && high <= 100 {
 			return xchange.UnitPercent, 1
 		}
 		return xchange.UnitRaw, 1

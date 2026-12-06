@@ -71,6 +71,9 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 		}
 		taken["cab"] = true
 		e.Spec.Cab = entry.Target
+		params, verbatim := carriedValues(block, entry.Target, entry.Carried)
+		e.Spec.CabParams = params
+		e.Verbatim = append(e.Verbatim, verbatim...)
 		return nil
 	case xchange.RoleFX:
 		module, ok := moduleOf(entry.Target)
@@ -162,9 +165,17 @@ func paramByCanonical(block xchange.Block, canonical string) (xchange.Param, boo
 	return xchange.Param{}, false
 }
 
-// sameUnitValue copies a value only when the source unit is the one the target
-// knob is measured in, and the value sits inside the target's own range.
+// sameUnitValue copies a value when the source unit is the one the target knob
+// is measured in; a unitless source travels as its dial position on a percent
+// knob.
 func sameUnitValue(p xchange.Param, def device.ParamDef) (float64, bool) {
+	if p.Unit == xchange.UnitRaw {
+		position, ok := p.Position()
+		if !ok || !percentKnob(def) {
+			return 0, false
+		}
+		return def.Min + position*(def.Max-def.Min), true
+	}
 	if !unitAgrees(p, def) || p.Value < def.Min || p.Value > def.Max {
 		return 0, false
 	}

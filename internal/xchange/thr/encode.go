@@ -2,7 +2,6 @@ package thr
 
 import (
 	"fmt"
-	"math"
 
 	device "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
@@ -24,7 +23,7 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 	if report.Target != Device {
 		return Encoded{}, fmt.Errorf("the plan targets %q, this encoder writes %q", report.Target, Device)
 	}
-	blocks := blocksByModel(p)
+	blocks := plan.BlocksByModel(p)
 	e := Encoded{Spec: device.NewSpec()}
 	e.Spec.Name = p.Name
 	taken := map[string]bool{}
@@ -32,7 +31,7 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 	for _, entry := range report.Entries {
 		block, known := blocks[entry.Block]
 		if !entry.Matched || entry.Target == "" {
-			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s", entry.Block, reasonOf(entry)))
+			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s", entry.Block, entry.ReasonText()))
 			continue
 		}
 		if !known {
@@ -73,7 +72,7 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 }
 
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
-	k := knobs(block, entry.Carried)
+	k := xchange.Carry(block, entry.Carried)
 	e.Spec.Amp = entry.Target
 	e.Spec.AmpParams = device.AmpParams{
 		Gain:   percentOf(k, "gain"),
@@ -95,13 +94,13 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 		return fmt.Errorf("the THR's %s block is taken", family)
 	}
 	taken[family] = true
-	k := knobs(block, entry.Carried)
+	k := xchange.Carry(block, entry.Carried)
 	e.fillFamily(family, entry.Target, k)
 	e.noteVerbatim(block, k)
 	return nil
 }
 
-func (e *Encoded) fillFamily(family, target string, k map[string]knobValue) {
+func (e *Encoded) fillFamily(family, target string, k xchange.Knobs) {
 	switch family {
 	case "comp":
 		e.Spec.Compressor = true
@@ -158,66 +157,20 @@ func familyOf(d device.Device, name string) string {
 	return ""
 }
 
-func (e *Encoded) noteVerbatim(block xchange.Block, k map[string]knobValue) {
-	for canonical := range k {
-		e.Verbatim = append(e.Verbatim, block.Model+"."+canonical)
-	}
+func (e *Encoded) noteVerbatim(block xchange.Block, k xchange.Knobs) {
+	e.Verbatim = append(e.Verbatim, k.Names(block)...)
 }
 
-// knobValue is one copied knob, keeping its unit so a rounded value can only
-// land on a knob measured the same way.
-type knobValue struct {
-	value int
-	unit  xchange.Unit
-}
-
-func knobs(block xchange.Block, carried []string) map[string]knobValue {
-	out := make(map[string]knobValue, len(carried))
-	for _, canonical := range carried {
-		for _, p := range block.Params {
-			if p.Canonical != canonical {
-				continue
-			}
-			if p.Unit != xchange.UnitPercent && p.Unit != xchange.UnitMillisecond {
-				break
-			}
-			out[canonical] = knobValue{value: int(math.Round(p.Value)), unit: p.Unit}
-			break
-		}
-	}
-	return out
-}
-
-func percentOf(k map[string]knobValue, canonical string) int {
-	if v, ok := k[canonical]; ok && v.unit == xchange.UnitPercent {
-		return v.value
+func percentOf(k xchange.Knobs, canonical string) int {
+	if v, ok := k.Rounded(canonical, xchange.UnitPercent); ok {
+		return v
 	}
 	return device.Unset
 }
 
-func millisOf(k map[string]knobValue, canonical string) int {
-	if v, ok := k[canonical]; ok && v.unit == xchange.UnitMillisecond {
-		return v.value
+func millisOf(k xchange.Knobs, canonical string) int {
+	if v, ok := k.Rounded(canonical, xchange.UnitMillisecond); ok {
+		return v
 	}
 	return device.Unset
-}
-
-func reasonOf(entry plan.Entry) string {
-	if entry.Reason != "" {
-		return entry.Reason
-	}
-	return "no target model"
-}
-
-func blocksByModel(p xchange.Preset) map[string]xchange.Block {
-	out := make(map[string]xchange.Block, len(p.Graph.Nodes))
-	for _, n := range p.Graph.Nodes {
-		if n.Kind != xchange.KindBlock || n.Block == nil {
-			continue
-		}
-		if _, ok := out[n.Block.Model]; !ok {
-			out[n.Block.Model] = *n.Block
-		}
-	}
-	return out
 }

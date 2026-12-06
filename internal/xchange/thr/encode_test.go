@@ -120,6 +120,58 @@ func TestEncodeRefusesAPlanForAnotherDevice(t *testing.T) {
 	}
 }
 
+func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
+	// given a THR tone whose gain sits 25 on a 0..50 unitless scale
+	d := device.Default()
+	neutral, err := Decode(device.Spec{Name: "Dial", Amp: d.Amps[0].Name, Cab: d.Cabs[0].Name})
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	amp := ampBlockOf(t, &neutral)
+	amp.Params = replaceParam(amp.Params, xchange.Param{
+		Name: "Gain", Canonical: "gain", Unit: xchange.UnitRaw, Value: 25,
+		Raw: xchange.RawValue{Value: 25, Min: 0, Max: 50, Curve: xchange.CurveLinear},
+	})
+	report, err := plan.Build(neutral, "thr")
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+
+	// when it is encoded
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then it lands halfway up the THR's percent gain knob
+	if encoded.Spec.AmpParams.Gain != 50 {
+		t.Fatalf("gain = %d, want 50", encoded.Spec.AmpParams.Gain)
+	}
+}
+
+// ampBlockOf returns the amp block of a neutral preset.
+func ampBlockOf(t *testing.T, p *xchange.Preset) *xchange.Block {
+	t.Helper()
+	for i := range p.Graph.Nodes {
+		block := p.Graph.Nodes[i].Block
+		if block != nil && block.Role == xchange.RoleAmp {
+			return block
+		}
+	}
+	t.Fatal("no amp block in the preset")
+	return nil
+}
+
+func replaceParam(params []xchange.Param, replacement xchange.Param) []xchange.Param {
+	for i := range params {
+		if params[i].Canonical == replacement.Canonical {
+			params[i] = replacement
+			return params
+		}
+	}
+	return append(params, replacement)
+}
+
 func neutralGigboard() xchange.Preset {
 	return xchange.Preset{
 		Source: "gigboard",

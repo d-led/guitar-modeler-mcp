@@ -17,6 +17,7 @@ import (
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
@@ -39,15 +40,7 @@ type Result struct {
 // GigboardToGP200 reads a .rig, plans it for the Valeton GP-200 and writes the
 // target .prst, returning the plan and what did not travel.
 func GigboardToGP200(input, outDir string) (Result, error) {
-	file, err := readRigFile(input)
-	if err != nil {
-		return Result{}, err
-	}
-	summary, err := rig.Describe(file)
-	if err != nil {
-		return Result{}, fmt.Errorf("describe %s: %w", input, err)
-	}
-	neutral, err := gigboard.Decode(summary)
+	neutral, err := readGigboard(input)
 	if err != nil {
 		return Result{}, err
 	}
@@ -96,48 +89,13 @@ func GP200ToGigboard(input, outDir string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, "gigboard")
-	if err != nil {
-		return Result{}, err
-	}
-	encoded, err := gigboard.Encode(neutral, report)
-	if err != nil {
-		return Result{}, err
-	}
-	builder, err := rig.NewBuilder(catalog.New())
-	if err != nil {
-		return Result{}, err
-	}
-	file, err := builder.Build(encoded.Spec)
-	if err != nil {
-		return Result{}, err
-	}
-	path, err := file.Write(outDir)
-	if err != nil {
-		return Result{}, err
-	}
-	return Result{
-		Path:     path,
-		Source:   neutral.Source,
-		Target:   gigboard.Device,
-		Plan:     report,
-		Lost:     encoded.Lost,
-		Verbatim: encoded.Verbatim,
-	}, nil
+	return toGigboard(neutral, outDir)
 }
 
 // GigboardToTHR reads a .rig, plans it for the Yamaha THR-II and writes the
 // target .thrl6p, returning the plan and what did not travel.
 func GigboardToTHR(input, outDir string) (Result, error) {
-	file, err := readRigFile(input)
-	if err != nil {
-		return Result{}, err
-	}
-	summary, err := rig.Describe(file)
-	if err != nil {
-		return Result{}, fmt.Errorf("describe %s: %w", input, err)
-	}
-	neutral, err := gigboard.Decode(summary)
+	neutral, err := readGigboard(input)
 	if err != nil {
 		return Result{}, err
 	}
@@ -174,44 +132,13 @@ func THRToGigboard(input, outDir string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, gigboard.Device)
-	if err != nil {
-		return Result{}, err
-	}
-	encoded, err := gigboard.Encode(neutral, report)
-	if err != nil {
-		return Result{}, err
-	}
-	builder, err := rig.NewBuilder(catalog.New())
-	if err != nil {
-		return Result{}, err
-	}
-	file, err := builder.Build(encoded.Spec)
-	if err != nil {
-		return Result{}, err
-	}
-	path, err := file.Write(outDir)
-	if err != nil {
-		return Result{}, err
-	}
-	return Result{
-		Path: path, Source: neutral.Source, Target: gigboard.Device,
-		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
-	}, nil
+	return toGigboard(neutral, outDir)
 }
 
 // GigboardToWaza reads a .rig, plans it for the BOSS Waza Air and writes the
 // target .tsl, returning the plan and what did not travel.
 func GigboardToWaza(input, outDir string) (Result, error) {
-	file, err := readRigFile(input)
-	if err != nil {
-		return Result{}, err
-	}
-	summary, err := rig.Describe(file)
-	if err != nil {
-		return Result{}, fmt.Errorf("describe %s: %w", input, err)
-	}
-	neutral, err := gigboard.Decode(summary)
+	neutral, err := readGigboard(input)
 	if err != nil {
 		return Result{}, err
 	}
@@ -254,30 +181,7 @@ func WazaToGigboard(input, outDir string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, gigboard.Device)
-	if err != nil {
-		return Result{}, err
-	}
-	encoded, err := gigboard.Encode(neutral, report)
-	if err != nil {
-		return Result{}, err
-	}
-	builder, err := rig.NewBuilder(catalog.New())
-	if err != nil {
-		return Result{}, err
-	}
-	file, err := builder.Build(encoded.Spec)
-	if err != nil {
-		return Result{}, err
-	}
-	path, err := file.Write(outDir)
-	if err != nil {
-		return Result{}, err
-	}
-	return Result{
-		Path: path, Source: neutral.Source, Target: gigboard.Device,
-		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
-	}, nil
+	return toGigboard(neutral, outDir)
 }
 
 // QCToGigboard reads a Quad Cortex .pb, plans it for the HeadRush Gigboard and
@@ -296,30 +200,7 @@ func QCToGigboard(input, outDir, serial string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	report, err := plan.Build(neutral, gigboard.Device)
-	if err != nil {
-		return Result{}, err
-	}
-	encoded, err := gigboard.Encode(neutral, report)
-	if err != nil {
-		return Result{}, err
-	}
-	builder, err := rig.NewBuilder(catalog.New())
-	if err != nil {
-		return Result{}, err
-	}
-	file, err := builder.Build(encoded.Spec)
-	if err != nil {
-		return Result{}, err
-	}
-	path, err := file.Write(outDir)
-	if err != nil {
-		return Result{}, err
-	}
-	return Result{
-		Path: path, Source: neutral.Source, Target: gigboard.Device,
-		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
-	}, nil
+	return toGigboard(neutral, outDir)
 }
 
 // ReportText renders the conversion for a user: what mapped to what, and what
@@ -344,6 +225,53 @@ func (r Result) ReportText() string {
 		fmt.Fprintf(&b, "copied at its value: %s\n", verbatim)
 	}
 	return b.String()
+}
+
+// toGigboard plans the neutral preset for the HeadRush Gigboard, encodes it and
+// writes the .rig, so every source reaches that device one way.
+func toGigboard(neutral xchange.Preset, outDir string) (Result, error) {
+	report, err := plan.Build(neutral, gigboard.Device)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := gigboard.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	path, err := writeRig(encoded, outDir)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: gigboard.Device,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// readGigboard reads a .rig into the neutral form.
+func readGigboard(input string) (xchange.Preset, error) {
+	file, err := readRigFile(input)
+	if err != nil {
+		return xchange.Preset{}, err
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("describe %s: %w", input, err)
+	}
+	return gigboard.Decode(summary)
+}
+
+// writeRig builds a .rig from an encoded tone and writes it into outDir.
+func writeRig(encoded gigboard.Encoded, outDir string) (string, error) {
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		return "", err
+	}
+	file, err := builder.Build(encoded.Spec)
+	if err != nil {
+		return "", err
+	}
+	return file.Write(outDir)
 }
 
 func readRigFile(path string) (*rig.RigFile, error) {

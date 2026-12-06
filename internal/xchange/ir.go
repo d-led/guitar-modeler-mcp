@@ -22,6 +22,8 @@
 //     target device's routing.
 package xchange
 
+import "math"
+
 // Role is what a block is for on the device.
 type Role string
 
@@ -198,6 +200,19 @@ type RawValue struct {
 	Min   float64 `json:"min"`
 	Max   float64 `json:"max"`
 	Curve Curve   `json:"curve"`
+}
+
+// Position reports where the knob sits on its own dial, 0..1, so a value with
+// no shared unit can still travel as "the same place on the knob". It is false
+// for a tapered scale: without the taper's exponent the position cannot be
+// computed honestly.
+func (p Param) Position() (float64, bool) {
+	r := p.Raw
+	if r.Curve != CurveLinear || r.Max <= r.Min {
+		return 0, false
+	}
+	position := (r.Value - r.Min) / (r.Max - r.Min)
+	return math.Min(1, math.Max(0, position)), true
 }
 
 // Blocks returns the block nodes in the order the graph plays them: depth
