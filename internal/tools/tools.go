@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/audio"
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/docs"
 	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
@@ -54,6 +55,28 @@ func (r *Registrar) Register(s *mcp.Server) {
 			return docs.Guide(), nil
 		},
 	})
+	s.Register(mcp.Tool{
+		Name:        "analyze_audio",
+		Description: "Analyze a monophonic guitar or bass WAV file into a device-independent tone profile: instrument class, pickup position, harmonic structure, frequency balance, dynamics and time-based effects, in canonical units. Feed the profile to the catalog and design tools to build a recipe; the `uncertain` list names what to ask the player.",
+		InputSchema: objectSchema(map[string]any{
+			"file":   stringSchema("Path to a WAV or RF64 file."),
+			"input":  stringSchema("Optional capture chain: di, amp or mic."),
+			"pickup": stringSchema("Optional pickup used: bridge, middle or neck."),
+			"note":   stringSchema("Optional free-form note about the sample."),
+		}),
+		Handler: func(_ context.Context, args map[string]any) (string, error) {
+			profile, err := audio.AnalyzeFile(argString(args, "file"), audio.Provenance{
+				Input:          argString(args, "input"),
+				PickupPosition: argString(args, "pickup"),
+				Note:           argString(args, "note"),
+			})
+			if err != nil {
+				return "", err
+			}
+			return marshal(profile)
+		},
+	})
+
 	s.Register(mcp.Tool{
 		Name:        "get_fx_placement",
 		Description: "Return the effect-placement guidance: which effect categories go before vs after the amp, and how each routing topology's sections map onto the available slots (so you know how many effects fit where).",
