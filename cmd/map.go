@@ -28,7 +28,7 @@ func newMapCmd() *cobra.Command {
 			return runMap(args[0], from, to, out, model)
 		},
 	}
-	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard or mooer; inferred from the file extension when omitted)")
+	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer or gp200; inferred from the file extension when omitted)")
 	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer or gp200; the opposite of the source when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
 	cmd.Flags().StringVar(&model, "model", "ge150pro", "Mooer model to write when mapping a .rig (ge150pro, ge200, ge150 or ge100pro)")
@@ -67,21 +67,35 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 }
 
 func dispatchMap(a *app, path, out, src, dst, model string) error {
-	switch {
-	case src == presetmap.DeviceGigboard && dst == presetmap.DeviceMooer:
-		return mapGigboardToMooer(a, path, out, src, dst, model)
-	case src == presetmap.DeviceMooer && dst == presetmap.DeviceGigboard:
-		return mapMooerToGigboard(a, path, out, src, dst)
-	case src == presetmap.DeviceGigboard && dst == gp200Device:
-		result, err := convert.GigboardToGP200(path, out)
-		if err != nil {
-			return err
-		}
-		fmt.Print(result.ReportText())
-		return nil
-	default:
+	conversions := map[string]func() error{
+		presetmap.DeviceGigboard + "->" + presetmap.DeviceMooer: func() error {
+			return mapGigboardToMooer(a, path, out, src, dst, model)
+		},
+		presetmap.DeviceMooer + "->" + presetmap.DeviceGigboard: func() error {
+			return mapMooerToGigboard(a, path, out, src, dst)
+		},
+		presetmap.DeviceGigboard + "->" + gp200Device: func() error {
+			return printConversion(convert.GigboardToGP200, path, out)
+		},
+		gp200Device + "->" + presetmap.DeviceGigboard: func() error {
+			return printConversion(convert.GP200ToGigboard, path, out)
+		},
+	}
+	run, ok := conversions[src+"->"+dst]
+	if !ok {
 		return fmt.Errorf("unsupported mapping %s -> %s", src, dst)
 	}
+	return run()
+}
+
+// printConversion runs a whole-preset conversion and prints its report.
+func printConversion(convertFn func(string, string) (convert.Result, error), path, out string) error {
+	result, err := convertFn(path, out)
+	if err != nil {
+		return err
+	}
+	fmt.Print(result.ReportText())
+	return nil
 }
 
 func mapGigboardToMooer(a *app, path, out, src, dst, model string) error {
@@ -134,10 +148,14 @@ func mapMooerToGigboard(a *app, path, out, src, dst string) error {
 }
 
 func inferDevice(path string) string {
-	if strings.EqualFold(filepath.Ext(path), ".mo") {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".mo":
 		return presetmap.DeviceMooer
+	case ".prst":
+		return gp200Device
+	default:
+		return presetmap.DeviceGigboard
 	}
-	return presetmap.DeviceGigboard
 }
 
 // gp200Device is the CLI name of the Valeton GP-200 target.

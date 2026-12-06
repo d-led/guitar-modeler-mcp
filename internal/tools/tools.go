@@ -442,11 +442,11 @@ func (r *Registrar) Register(s *mcp.Server) {
 
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst and a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). A .mo maps back to a Gigboard .rig through the model its bytes identify. The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
+		Description: "Map a whole preset between devices. A .rig writes a Mooer preset in the layout of the model named by target_model (default ge150pro) plus a printable setup card; with target_device=gp200 it writes a Valeton GP-200 .prst. A .mo maps back to a Gigboard .rig through the model its bytes identify, and a .prst maps back to a Gigboard .rig. Every whole-preset conversion returns a report of what did not travel (blocks with no counterpart, knobs the target lacks, filled blocks). The mapping is structural - which blocks are present - and a knob value is copied only when both devices measure it the same way. For other device pairs use map_ingredients to port the blocks.",
 		InputSchema: objectSchema(map[string]any{
-			"input_file":    stringSchema("Path to the source preset (.rig or .mo)."),
+			"input_file":    stringSchema("Path to the source preset (.rig, .mo or .prst)."),
 			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),
-			"target_device": stringSchema("Device to write a .rig into: mooer (default) or gp200. Ignored for a .mo source, which always maps back to a Gigboard .rig."),
+			"target_device": stringSchema("Device to write a .rig into: mooer (default) or gp200. Ignored for .mo and .prst sources, which always map back to a Gigboard .rig."),
 			"target_model":  stringSchema("Mooer model to write when the target is mooer: ge150pro (default), ge200, ge150 or ge100pro."),
 		}),
 		Handler: func(_ context.Context, args map[string]any) (string, error) {
@@ -2670,24 +2670,40 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 		outDir = filepath.Dir(input)
 	}
 	target := strings.ToLower(strings.TrimSpace(argString(args, "target_device")))
-	if strings.EqualFold(filepath.Ext(input), ".mo") {
+	return r.mapPresetTo(input, outDir, target, argString(args, "target_model"))
+}
+
+// mapPresetTo dispatches on the source file and the named target.
+func (r *Registrar) mapPresetTo(input, outDir, target, targetModel string) (string, error) {
+	switch strings.ToLower(filepath.Ext(input)) {
+	case ".mo":
 		if target != "" {
 			return "", fmt.Errorf("a .mo is always mapped back to a Gigboard .rig; target_device applies to a .rig source")
 		}
 		return r.mooerToGigboardRig(input, outDir)
+	case ".prst":
+		if target != "" && target != "gigboard" {
+			return "", fmt.Errorf("a .prst maps back to a Gigboard .rig; target_device applies to a .rig source")
+		}
+		return conversionReport(convert.GP200ToGigboard, input, outDir)
 	}
 	switch target {
 	case "", "mooer":
-		return r.gigboardToMooerPreset(input, outDir, argString(args, "target_model"))
+		return r.gigboardToMooerPreset(input, outDir, targetModel)
 	case "gp200":
-		result, err := convert.GigboardToGP200(input, outDir)
-		if err != nil {
-			return "", err
-		}
-		return result.ReportText(), nil
+		return conversionReport(convert.GigboardToGP200, input, outDir)
 	default:
 		return "", fmt.Errorf("unknown target_device %q (want mooer or gp200)", target)
 	}
+}
+
+// conversionReport runs a whole-preset conversion and returns its report.
+func conversionReport(convertFn func(string, string) (convert.Result, error), input, outDir string) (string, error) {
+	result, err := convertFn(input, outDir)
+	if err != nil {
+		return "", err
+	}
+	return result.ReportText(), nil
 }
 
 // mooerToGigboardRig maps a .mo back to a Gigboard rig through the model its

@@ -12,6 +12,7 @@ import (
 
 	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
@@ -70,6 +71,51 @@ func GigboardToGP200(input, outDir string) (Result, error) {
 		Target:   xgp200.Device,
 		Plan:     report,
 		Lost:     append(encoded.Lost, rejected...),
+		Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// GP200ToGigboard reads a .prst, plans it for the HeadRush Gigboard and writes
+// the target .rig, returning the plan and what did not travel.
+func GP200ToGigboard(input, outDir string) (Result, error) {
+	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return Result{}, err
+	}
+	preset, err := gp.Unmarshal(data)
+	if err != nil {
+		return Result{}, fmt.Errorf("parse %s: %w", input, err)
+	}
+	neutral, err := xgp200.Decode(preset)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, "gigboard")
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := gigboard.Encode(neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		return Result{}, err
+	}
+	file, err := builder.Build(encoded.Spec)
+	if err != nil {
+		return Result{}, err
+	}
+	path, err := file.Write(outDir)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path:     path,
+		Source:   neutral.Source,
+		Target:   gigboard.Device,
+		Plan:     report,
+		Lost:     encoded.Lost,
 		Verbatim: encoded.Verbatim,
 	}, nil
 }

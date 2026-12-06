@@ -394,6 +394,34 @@ func TestIntegrationMapPresetToGP200WritesAReadablePreset(t *testing.T) {
 	mustContain(t, decoded, "UK 800")
 }
 
+// TestIntegrationMapPresetReadsAGP200PresetBack covers the reverse direction:
+// a .prst maps to a Gigboard .rig without a target_device argument.
+func TestIntegrationMapPresetReadsAGP200PresetBack(t *testing.T) {
+	s := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name": "gp200_design",
+		"arguments": map[string]any{
+			"name": "Back Again", "amp": "UK 800", "output_dir": dir,
+		},
+	}))
+	preset := singleGlob(t, filepath.Join(dir, "*.prst"))[0]
+
+	report := resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
+		"name":      "map_preset",
+		"arguments": map[string]any{"input_file": preset, "output_dir": dir},
+	}))
+	mustContain(t, report, "Mapped gp200 -> gigboard")
+
+	rigFile := singleGlob(t, filepath.Join(dir, "*.rig"))[0]
+	decoded := resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
+		"name":      "rig_decode",
+		"arguments": map[string]any{"rig_file": rigFile},
+	}))
+	mustContain(t, decoded, "82 Lead 800")
+}
+
 // TestIntegrationMapPresetRefusesAnUnknownTarget keeps the target list closed.
 func TestIntegrationMapPresetRefusesAnUnknownTarget(t *testing.T) {
 	s := newIntegrationServer(t)

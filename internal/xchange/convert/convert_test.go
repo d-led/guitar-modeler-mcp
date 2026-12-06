@@ -1,7 +1,9 @@
 package convert
 
 import (
+	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -45,6 +47,60 @@ func TestGigboardRigBecomesAGP200Preset(t *testing.T) {
 	if result.Plan.Coverage != 1 {
 		t.Fatalf("coverage = %g, want 1 for three mappable blocks", result.Plan.Coverage)
 	}
+}
+
+func TestGP200PresetBecomesAGigboardRig(t *testing.T) {
+	// given a GP-200 preset with a JCM800 amp
+	dir := t.TempDir()
+	preset, _, err := gp.BuildPreset(gp.Spec{Name: "Back Again", Amp: "UK 800"})
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+	data, err := preset.Marshal()
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	input := filepath.Join(dir, "Back Again.prst")
+	if err := os.WriteFile(input, data, 0o600); err != nil {
+		t.Fatalf("write input: %v", err)
+	}
+
+	// when it is converted
+	result, err := GP200ToGigboard(input, dir)
+	if err != nil {
+		t.Fatalf("GP200ToGigboard: %v", err)
+	}
+
+	// then the written file is a rig whose amp is the Gigboard JCM800
+	written, err := os.ReadFile(result.Path)
+	if err != nil {
+		t.Fatalf("read %s: %v", result.Path, err)
+	}
+	var file rig.RigFile
+	if err := json.Unmarshal(written, &file); err != nil {
+		t.Fatalf("parse the written rig: %v", err)
+	}
+	summary, err := rig.Describe(&file)
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	amp := summaryModuleString(summary, "Amp", "Type")
+	if !strings.Contains(amp, "800") {
+		t.Fatalf("amp = %q, want the Gigboard JCM800", amp)
+	}
+	if !strings.Contains(result.ReportText(), "Mapped gp200 -> gigboard") {
+		t.Fatalf("report = %q, want the mapping named", result.ReportText())
+	}
+}
+
+func summaryModuleString(s rig.Summary, module, key string) string {
+	for _, m := range s.Modules {
+		if m.Name == module {
+			value, _ := m.Params[key].(string)
+			return value
+		}
+	}
+	return ""
 }
 
 func writeRig(t *testing.T, dir string) string {
