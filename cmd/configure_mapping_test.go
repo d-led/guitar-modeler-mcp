@@ -1,0 +1,61 @@
+package cmd
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+)
+
+// The words-to-preset mapping is a lookup, not a guess: a gain character, a
+// space and an echo go in, the device's own models and numbers come out. These
+// pin the models, so a catalog or matcher change that quietly re-aims a word is
+// a failing test rather than a worse preset.
+func TestTheGainWordDecidesTheAmpWhereTheCatalogSaysSo(t *testing.T) {
+	choices := []struct{ device, gain, amp string }{
+		{"gigboard", "clean", "11 EPB II Clean"},
+		{"gigboard", "crunch", "11 EPB II Crunch"},
+		{"gigboard", "highgain", "11 EPB II Hi-Lead"},
+		{"thr", "clean", "CLEAN CLASSIC"},
+		{"thr", "crunch", "CRUNCH CLASSIC"},
+		{"thr", "highgain", "HI GAIN CLASSIC"},
+	}
+
+	for _, choice := range choices {
+		draft := configureDraft(t, choice.device, choice.gain)
+		if amp := blockOfRoleIn(t, draft, "amp"); amp.Model != choice.amp {
+			t.Errorf("%s at %s played %q, want %q", choice.gain, choice.device, amp.Model, choice.amp)
+		}
+	}
+}
+
+// TestAWordTheCatalogCannotHonourIsSaidOutLoud: where the catalog carries no
+// gain character, the report names the amp that stood in, so nobody reads a
+// stand-in as a match.
+func TestAWordTheCatalogCannotHonourIsSaidOutLoud(t *testing.T) {
+	out, err := runCLIOutput("configure", "--device", "gp200", "--gain", "highgain",
+		"--room", "hall", "--echo", "no echo", "--out", t.TempDir())
+	if err != nil {
+		t.Fatalf("configure for the GP-200: %v", err)
+	}
+
+	if !strings.Contains(out, "does not tag its amps by gain character") {
+		t.Fatalf("the report should say the amp stood in:\n%s", out)
+	}
+}
+
+// configureDraft runs the words path and returns the neutral preset it wrote.
+func configureDraft(t *testing.T, device, gain string) xchange.Preset {
+	t.Helper()
+
+	out, err := runCLIOutput("configure", "--device", device, "--gain", gain,
+		"--room", "hall", "--echo", "no echo", "--out", t.TempDir())
+	if err != nil {
+		t.Fatalf("configure %s at %s: %v", gain, device, err)
+	}
+	draft, err := xchange.ReadFile(decodeSketchReport(t, out).Intermediate)
+	if err != nil {
+		t.Fatalf("read the draft: %v", err)
+	}
+	return draft
+}
