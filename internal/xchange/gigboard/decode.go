@@ -236,7 +236,7 @@ func numericParam(name string, value float64, spec modspec.Param) (xchange.Param
 		return xchange.Param{}, false
 	}
 	if spec.Min == nil || spec.Max == nil {
-		return xchange.Param{}, false
+		return freeFaceParam(name, value, spec)
 	}
 	unit, scale := unitOf(spec.Unit, *spec.Min, *spec.Max)
 	return xchange.Param{
@@ -247,6 +247,28 @@ func numericParam(name string, value float64, spec modspec.Param) (xchange.Param
 		Raw: xchange.RawValue{
 			Value: value, Min: *spec.Min, Max: *spec.Max, Curve: xchange.CurveLinear,
 		},
+	}, true
+}
+
+// freeFaceParam reads a synced knob that holds a plain number. The extracted
+// spec publishes no bounds for that face - the editor only ever showed the note
+// divisions - so the device's own number is read as it stands, in the unit the
+// module declares. With no range there is no position, and a conversion asks the
+// target's own knob rather than guessing.
+func freeFaceParam(name string, value float64, spec modspec.Param) (xchange.Param, bool) {
+	if spec.Kind != "sync" {
+		return xchange.Param{}, false
+	}
+	unit, scale := unitOf(spec.Unit, 0, 0)
+	if unit == xchange.UnitRaw {
+		return xchange.Param{}, false
+	}
+	return xchange.Param{
+		Name:      name,
+		Canonical: cookbook.Canonical(name),
+		Unit:      unit,
+		Value:     value * scale,
+		Raw:       xchange.RawValue{Value: value, Curve: xchange.CurveLinear},
 	}, true
 }
 

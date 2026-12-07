@@ -62,6 +62,9 @@ func asSynced(p Param, key string) (Param, bool) {
 		return p, true
 	case p.Kind == "set" && isNoteDivisionSet(p.Values):
 		p.Kind = "sync"
+		if p.Unit == "" {
+			p.Unit = freeFaceUnit(key)
+		}
 		return p, true
 	}
 	return p, false
@@ -88,6 +91,21 @@ func isTimeParam(key string) bool {
 		return true
 	}
 	return false
+}
+
+// freeFaceUnit is the unit a two-faced knob holds once its Sync switch is off: a
+// delay's spacing in milliseconds, a rate in hertz. The extracted editor spec
+// omits it for knobs that only ever appeared synced, and the device's own blocks
+// show one of each - "Delay 300" with Sync off, a tremolo rate of a few hertz -
+// so the unit is written down here rather than guessed from the number.
+func freeFaceUnit(key string) string {
+	switch key {
+	case "Delay", "Delay1", "Delay2":
+		return "ms"
+	case "Rate", "LFORate", "TremSpeed", "TremSpeed2":
+		return "Hz"
+	}
+	return ""
 }
 
 // addAmpTremSpeed2 adds the amp's second tremolo-speed parameter, which the
