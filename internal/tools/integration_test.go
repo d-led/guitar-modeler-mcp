@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -946,6 +947,62 @@ func TestIntegrationThrSetupCard(t *testing.T) {
 		"arguments": map[string]any{},
 	}))
 	mustContain(t, fx, "Brown 4x12", "Digital Delay", "Spring")
+}
+
+// TestIntegrationThrPresetRoundTripsThroughTheWritersNames holds the promise the
+// reader makes: what it reports under `parameters` is exactly what thr_setup_card
+// takes, so a preset that was read can be handed straight back.
+func TestIntegrationThrPresetRoundTripsThroughTheWritersNames(t *testing.T) {
+	s := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+		"name": "thr_setup_card",
+		"arguments": map[string]any{
+			"name": "Round Trip", "amp": "LEAD MODERN", "cab": "Brown 4x12",
+			"gain": 68, "master": 55, "bass": 35, "mid": 55, "treble": 44,
+			"echo": "Tape", "echo_time": 340, "reverb": "Hall", "reverb_level": 35,
+			"noise_gate": true, "output_dir": dir,
+		},
+	}))
+	preset := singleGlob(t, filepath.Join(dir, "*.thrl6p"))[0]
+
+	read := resultText(t, rpc(t, s, 2, "tools/call", map[string]any{
+		"name":      "thr_read_preset",
+		"arguments": map[string]any{"preset_file": preset},
+	}))
+	var decoded map[string]any
+	if err := json.Unmarshal([]byte(read), &decoded); err != nil {
+		t.Fatalf("read preset: %v", err)
+	}
+	parameters, ok := decoded["parameters"].(map[string]any)
+	if !ok {
+		t.Fatalf("read preset has no parameters object: %s", read)
+	}
+
+	// Hand the reader's own object back to the writer, unchanged.
+	parameters["output_dir"] = dir
+	parameters["name"] = "Round Trip Again"
+	resultText(t, rpc(t, s, 3, "tools/call", map[string]any{
+		"name":      "thr_setup_card",
+		"arguments": parameters,
+	}))
+	again := singleGlob(t, filepath.Join(dir, "*Again*.thrl6p"))[0]
+
+	reread := resultText(t, rpc(t, s, 4, "tools/call", map[string]any{
+		"name":      "thr_read_preset",
+		"arguments": map[string]any{"preset_file": again},
+	}))
+	var second map[string]any
+	if err := json.Unmarshal([]byte(reread), &second); err != nil {
+		t.Fatalf("re-read preset: %v", err)
+	}
+	if !reflect.DeepEqual(decoded["knobs"], second["knobs"]) {
+		t.Fatalf("knobs changed on the round trip:\nfirst  %v\nsecond %v", decoded["knobs"], second["knobs"])
+	}
+	if second["amp"] != decoded["amp"] || second["echo"] != decoded["echo"] || second["reverb"] != decoded["reverb"] {
+		t.Fatalf("selections changed on the round trip: %v -> %v", decoded, second)
+	}
 }
 
 // TestIntegrationThrSetupCardCaveats guards the traps the card cannot fix on

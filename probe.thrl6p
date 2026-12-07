@@ -1,0 +1,74 @@
+{
+  "schema": "L6Preset",
+  "version": 5,
+  "data": {
+    "meta": {
+      "name": "probe",
+      "tnid": 0
+    },
+    "device": 2359296,
+    "device_version": 22020194,
+    "tone": {
+      "THRGroupAmp": {
+        "@asset": "THR10X_Brown1",
+        "Drive": 0.5,
+        "Bass": 0.5,
+        "Mid": 0.5,
+        "Treble": 0.5,
+        "Master": 0.5
+      },
+      "THRGroupCab": {
+        "@asset": "speakerSimulator",
+        "SpkSimType": 16
+      },
+      "THRGroupFX1Compressor": {
+        "@asset": "RedComp",
+        "@enabled": false,
+        "Sustain": 0.5,
+        "Level": 0.5
+      },
+      "THRGroupFX2Effect": {
+        "@asset": "StereoSquareChorus",
+        "@enabled": false,
+        "@wetDry": 0.5,
+        "Depth": 0.5,
+        "Feedback": 0.5,
+        "Freq": 0.5,
+        "Pre": 0.5,
+        "Speed": 0.5
+      },
+      "THRGroupFX3EffectEcho": {
+        "@asset": "TapeEcho",
+        "@enabled": false,
+        "@wetDry": 0.5,
+        "Time": 0.5,
+        "Bass": 0.5,
+        "Treble": 0.5,
+        "Feedback": 0.5
+      },
+      "THRGroupFX4EffectReverb": {
+        "@asset": "StandardSpring",
+        "@enabled": false,
+        "@wetDry": 0.5,
+        "Decay": 0,
+        "PreDelay": 0,
+        "Time": 0.5,
+        "Tone": 0.5
+      },
+      "THRGroupGate": {
+        "@asset": "noiseGate",
+        "@enabled": false,
+        "Thresh": -50,
+        "Decay": 0.5
+      },
+      "global": {
+        "THRPresetParamTempo": 110
+      }
+    }
+  },
+  "meta": {
+    "original": 0,
+    "pbn": 0,
+    "premium": 0
+  }
+}

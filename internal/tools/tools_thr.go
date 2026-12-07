@@ -175,6 +175,9 @@ func (r *Registrar) thrReadPreset(args map[string]any) (string, error) {
 		"reverb":     s.Reverb,
 		"compressor": s.Compressor,
 		"noise_gate": s.NoiseGate,
+		// parameters is the same preset in the writer's own argument names, so a
+		// preset that was read can be handed straight back to thr_setup_card.
+		"parameters": thrWriteArgs(s),
 		"knobs": map[string]any{
 			"amp":        s.AmpParams,
 			"mod":        s.ModParams,
@@ -184,6 +187,44 @@ func (r *Registrar) thrReadPreset(args map[string]any) (string, error) {
 			"gate":       s.GateParams,
 		},
 	})
+}
+
+// thrWriteArgs spells a decoded preset the way thr_setup_card takes it back.
+func thrWriteArgs(s thr.Spec) map[string]any {
+	return map[string]any{
+		"name":            s.Name,
+		"amp":             s.Amp,
+		"cab":             s.Cab,
+		"mod":             s.Mod,
+		"echo":            s.Echo,
+		"reverb":          s.Reverb,
+		"compressor":      s.Compressor,
+		"noise_gate":      s.NoiseGate,
+		"gain":            s.AmpParams.Gain,
+		"master":          s.AmpParams.Master,
+		"bass":            s.AmpParams.Bass,
+		"mid":             s.AmpParams.Mid,
+		"treble":          s.AmpParams.Treble,
+		"mod_speed":       s.ModParams.Speed,
+		"mod_depth":       s.ModParams.Depth,
+		"mod_predelay":    s.ModParams.PreDelay,
+		"mod_feedback":    s.ModParams.Feedback,
+		"mod_mix":         s.ModParams.Mix,
+		"echo_time":       s.EchoParams.Time,
+		"echo_feedback":   s.EchoParams.Feedback,
+		"echo_bass":       s.EchoParams.Bass,
+		"echo_treble":     s.EchoParams.Treble,
+		"echo_mix":        s.EchoParams.Mix,
+		"reverb_level":    s.ReverbParams.Level,
+		"reverb_decay":    s.ReverbParams.Decay,
+		"reverb_predelay": s.ReverbParams.PreDelay,
+		"reverb_tone":     s.ReverbParams.Tone,
+		"reverb_mix":      s.ReverbParams.Mix,
+		"comp_sustain":    s.CompParams.Sustain,
+		"comp_level":      s.CompParams.Level,
+		"gate_threshold":  s.GateParams.Threshold,
+		"gate_decay":      s.GateParams.Decay,
+	}
 }
 
 func filterThrAmps(cells []thr.AmpCell, query string) []thr.AmpCell {
@@ -255,7 +296,7 @@ func (r *Registrar) registerThrTools(s *mcp.Server) {
 	})
 	s.Register(mcp.Tool{
 		Name:        "thr_read_preset",
-		Description: "Decode a Yamaha THR-II .thrl6p preset file into its amp, cabinet, effect selections and knob values, so an existing preset can be analyzed or fixed.",
+		Description: "Decode a Yamaha THR-II .thrl6p preset file into its amp, cabinet, effect selections and knob values, so an existing preset can be analyzed or fixed. Its `parameters` object is the same preset spelled in thr_setup_card's own argument names: hand it back unchanged (plus name and output_dir) and the preset is rewritten as it was.",
 		InputSchema: objectSchema(map[string]any{
 			"preset_file": stringSchema("Path to the .thrl6p file."),
 		}),
