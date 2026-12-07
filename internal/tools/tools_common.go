@@ -18,6 +18,7 @@ type catalogItem struct {
 
 func (r *Registrar) registerCommonTools(s *mcp.Server) {
 	r.registerSketchTool(s)
+	r.registerRecipeTool(s)
 	s.Register(mcp.Tool{
 		Name:        "get_guide",
 		Description: "Return the agent guide, in three depths, because a caller's context is finite: `brief` is the short rule sheet (about 1.4 kB), `core` the opening plus a chapter index (about 18 kB, the default), and `full` the whole guide (about 83 kB - only when a person asked for it). It says how each device's signal chain works, the parallel routing constraints, the effect categories and the workflow, and it explains the profile field by field, including which readings the capture or the codec can fake. Call `brief` before a small task, `core` before designing a chain by hand, and one chapter with `topic` (ids come back in the core) before a step you are unsure about: `audio-analysis` before reading a profile, `choosing-effects` before picking an effect, a device chapter before writing its file.",

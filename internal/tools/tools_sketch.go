@@ -78,7 +78,14 @@ func (r *Registrar) sketchPreset(ctx context.Context, args map[string]any) (stri
 	if strings.TrimSpace(outDir) == "" {
 		outDir = filepath.Dir(path)
 	}
-	written, err := sketch.Write(result, outDir, device, model, argBool(args, "ir_only", false))
+	return marshalSketch(result, outDir, device, model, argBool(args, "ir_only", false))
+}
+
+// marshalSketch writes a drafted preset and answers with the files, the draft and
+// the assumptions behind it. Both entrances - a recording and a library recipe -
+// come through here.
+func marshalSketch(result sketch.Result, outDir, device, model string, irOnly bool) (string, error) {
+	written, err := sketch.Write(result, outDir, device, model, irOnly)
 	if err != nil {
 		return "", err
 	}

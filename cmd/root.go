@@ -98,6 +98,7 @@ func newRootCmd() *cobra.Command {
 		newSetlistCmd(),
 		newAnalyzeCmd(),
 		newSketchCmd(),
+		newRecipeCmd(),
 		newCompareCmd(),
 		newMcpCmd(),
 		newDeviceCmd(),

@@ -81,3 +81,44 @@ func writeSketchFixture(t *testing.T, dir string) string {
 	}
 	return path
 }
+
+// The library is how a caller with no recording starts: search it by what the
+// music is, then apply one entry to a device.
+func TestIntegrationRecipeLibrarySearchesAndApplies(t *testing.T) {
+	server := newIntegrationServer(t)
+
+	list := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name":      "recipe",
+		"arguments": map[string]any{"action": "list", "words": []string{"ambient"}},
+	}))
+	mustContain(t, list, `"Ambient Wash"`)
+	if strings.Contains(list, "Classic Crunch") {
+		t.Fatalf("list for ambient returned a rock recipe:\n%s", list)
+	}
+
+	dir := t.TempDir()
+	applied := resultText(t, rpc(t, server, 2, "tools/call", map[string]any{
+		"name": "recipe",
+		"arguments": map[string]any{
+			"action": "apply", "name": "High Gain Lead", "target_device": "gigboard", "output_dir": dir,
+		},
+	}))
+	mustContain(t, applied, `"intermediate"`, `"device_file"`, "no recording to set the tone from", `"highgain"`)
+}
+
+func TestIntegrationRecipeNamesTheNameItCouldNotFind(t *testing.T) {
+	server := newIntegrationServer(t)
+
+	answer := rpc(t, server, 1, "tools/call", map[string]any{
+		"name":      "recipe",
+		"arguments": map[string]any{"action": "show", "name": "No Such Tone"},
+	})
+	result, ok := answer["result"].(map[string]any)
+	if !ok {
+		t.Fatalf("no result in %v", answer)
+	}
+	if isErr, _ := result["isError"].(bool); !isErr {
+		t.Fatalf("show for a missing recipe answered %v, want an error", result)
+	}
+	mustContain(t, resultText(t, answer), "No Such Tone")
+}

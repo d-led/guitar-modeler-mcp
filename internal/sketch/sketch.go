@@ -52,16 +52,37 @@ func Device(device, model string) (string, error) {
 // FromProfile sketches the first draft of a preset for device, named name.
 // device is a catalog name: any id ingredients.Lookup accepts (see Device).
 func FromProfile(p audio.Profile, device, name string) (Result, error) {
+	panel := voicing.Suggest(p)
 	catalog, err := ingredients.Lookup(device)
 	if err != nil {
 		return Result{}, err
 	}
-	s := &sketch{
-		device:  device,
-		catalog: catalog,
-		recipe:  recipe.FromProfile(p),
+	return draft(catalog, &panel, recipe.FromProfile(p), device, name)
+}
+
+// FromRecipe drafts a preset from a recipe that was written down rather than
+// measured - a starting point from the library - and, when a profile comes with
+// it, takes the front-panel knobs from that.
+func FromRecipe(rec recipe.Recipe, p *audio.Profile, device, name string) (Result, error) {
+	catalog, err := ingredients.Lookup(device)
+	if err != nil {
+		return Result{}, err
 	}
-	s.panel = s.verifiedPanel(voicing.Suggest(p))
+	var panel *voicing.Suggestion
+	if p != nil {
+		suggested := voicing.Suggest(*p)
+		panel = &suggested
+	}
+	return draft(catalog, panel, rec, device, name)
+}
+
+// draft is the one path both entrances take: a recipe in, a preset and its
+// assumptions out.
+func draft(catalog []cookbook.Ingredient, panel *voicing.Suggestion, rec recipe.Recipe, device, name string) (Result, error) {
+	s := &sketch{device: device, catalog: catalog, recipe: rec, measured: panel != nil}
+	if panel != nil {
+		s.panel = s.verifiedPanel(*panel)
+	}
 	preset, err := s.build(name)
 	if err != nil {
 		return Result{}, err
@@ -75,8 +96,12 @@ type sketch struct {
 	device  string
 	catalog []cookbook.Ingredient
 	recipe  recipe.Recipe
-	panel   voicing.DeviceView
-	notes   []string
+	// measured says the front-panel knobs came from a recording, so an empty
+	// panel means the device has no verified row rather than that nobody
+	// measured anything.
+	measured bool
+	panel    voicing.DeviceView
+	notes    []string
 }
 
 // build lays the chain out as a guitar sees it: the pedals, then the amp, then
@@ -314,7 +339,11 @@ func (s *sketch) firstOfKind(kind string) (cookbook.Ingredient, bool) {
 // knobs the chosen amp actually has.
 func (s *sketch) toneParams(amp cookbook.Ingredient) []xchange.Param {
 	if s.panel.Device == "" {
-		s.note("no verified knob row for the %s: its tone knobs stay at the device's own defaults", s.device)
+		if s.measured {
+			s.note("no verified knob row for the %s: its tone knobs stay at the device's own defaults", s.device)
+		} else {
+			s.note("no recording to set the tone from: the amp's tone knobs stay at the device's own defaults")
+		}
 		return nil
 	}
 	out := make([]xchange.Param, 0, len(amp.Params))
