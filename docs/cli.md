@@ -43,16 +43,33 @@ Flags:
 Use "guitar-modeler-mcp [command] --help" for more information about a command.
 ```
 
-## `guitar-modeler-mcp serve`
+## `guitar-modeler-mcp analyze`
 
 ```text
-Serve the Model Context Protocol over stdin/stdout so an agent can design and write guitar presets.
+Analyze a short guitar or bass recording into a tone profile: register, pickup position, harmonic structure, frequency balance (and how far the recording itself extends), dynamics, time-based effects and the delivery level (integrated LUFS, true peak, loudness range), in canonical units.
+
+Expected audio: 5-30 s of one instrument, single notes or a monophonic phrase, DI or close-mic, with no backing track. For a full band sample pass --input mix: pitch, pickup and instrument class are then skipped, and only tone, dynamics and effects are reported. A mix whose guitar is panned can be measured on its side channel (--channel side), which cancels what the two sides share.
+
+Formats: WAV, RF64 and FLAC. The cost is estimated before the analysis runs; a sample whose estimate exceeds --max-seconds is refused rather than started.
+
+Effects are measured, never inferred, and fx.unmeasured says where the recording did not let them be: delay from the repeats when they separate or from the spectral comb the echo carves when they do not (up to about 370 ms), reverb only from a tail an exposed note-off leaves, tremolo only from one rate. gap_level_db is the level between the notes: about -15 dB dry, a few dB when a room or a delay fills them.
 
 Usage:
-  guitar-modeler-mcp serve [flags]
+  guitar-modeler-mcp analyze <file.wav> [flags]
 
 Flags:
-  -h, --help   help for serve
+      --channel string      channel to read: mix (default), left, right or side (L-R, which cancels centred bass and drums)
+      --describe            print the recording's shape (timeline, stops, envelope repeat lags) and delivery level without measuring a tone
+      --duration float      analyse only this many seconds after --start (0 = to the end)
+      --estimate-only       print the runtime estimate without analysing
+  -h, --help                help for analyze
+      --input string        capture kind: di, amp, mic, or mix (mix skips pitch and pickup)
+      --max-seconds float   refuse a sample whose estimated analysis time exceeds this many seconds (default 90)
+      --note string         free-form note about the sample
+      --pickup string       pickup used: bridge, middle or neck
+      --recipe              print the device-independent recipe instead of the raw profile
+      --start float         skip this many seconds from the beginning
+      --suggest             print the front-panel knobs the profile implies, with reasons, caveats and a per-device view
 ```
 
 ## `guitar-modeler-mcp catalog`
@@ -177,6 +194,587 @@ Flags:
   -h, --help   help for variants
 ```
 
+## `guitar-modeler-mcp compare`
+
+```text
+Null-test two recordings of the same take, such as a reamp or a bounce against its source. Both are analyzed with the same capture kind, every gain-invariant measurement is compared against its own repeatability, and the level difference is reported in LU and dB. `same: false` names the entries that moved, so a tone change is not mistaken for a level change; a field one recording cannot show makes the verdict false rather than optimistic.
+
+Usage:
+  guitar-modeler-mcp compare <a.wav> <b.wav> [flags]
+
+Flags:
+      --channel string      channel to read in both files: mix (default), left, right or side
+      --duration float      compare only this many seconds after --start (0 = to the end)
+  -h, --help                help for compare
+      --input string        capture kind of both files: di, amp, mic, or mix (mix skips pitch and pickup)
+      --max-seconds float   refuse a file whose estimated analysis time exceeds this many seconds (default 90)
+      --pickup string       pickup used in both files: bridge, middle or neck
+      --start float         skip this many seconds of both files
+```
+
+## `guitar-modeler-mcp completion`
+
+```text
+Generate the autocompletion script for guitar-modeler-mcp for the specified shell.
+See each sub-command's help for details on how to use the generated script.
+
+Usage:
+  guitar-modeler-mcp completion [command]
+
+Available Commands:
+  bash        Generate the autocompletion script for bash
+  fish        Generate the autocompletion script for fish
+  powershell  Generate the autocompletion script for powershell
+  zsh         Generate the autocompletion script for zsh
+
+Flags:
+  -h, --help   help for completion
+
+Use "guitar-modeler-mcp completion [command] --help" for more information about a command.
+```
+
+## `guitar-modeler-mcp completion bash`
+
+```text
+Generate the autocompletion script for the bash shell.
+
+This script depends on the 'bash-completion' package.
+If it is not installed already, you can install it via your OS's package manager.
+
+To load completions in your current shell session:
+
+	source <(guitar-modeler-mcp completion bash)
+
+To load completions for every new session, execute once:
+
+#### Linux:
+
+	guitar-modeler-mcp completion bash > /etc/bash_completion.d/guitar-modeler-mcp
+
+#### macOS:
+
+	guitar-modeler-mcp completion bash > $(brew --prefix)/etc/bash_completion.d/guitar-modeler-mcp
+
+You will need to start a new shell for this setup to take effect.
+
+Usage:
+  guitar-modeler-mcp completion bash
+
+Flags:
+  -h, --help              help for bash
+      --no-descriptions   disable completion descriptions
+```
+
+## `guitar-modeler-mcp completion fish`
+
+```text
+Generate the autocompletion script for the fish shell.
+
+To load completions in your current shell session:
+
+	guitar-modeler-mcp completion fish | source
+
+To load completions for every new session, execute once:
+
+	guitar-modeler-mcp completion fish > ~/.config/fish/completions/guitar-modeler-mcp.fish
+
+You will need to start a new shell for this setup to take effect.
+
+Usage:
+  guitar-modeler-mcp completion fish [flags]
+
+Flags:
+  -h, --help              help for fish
+      --no-descriptions   disable completion descriptions
+```
+
+## `guitar-modeler-mcp completion powershell`
+
+```text
+Generate the autocompletion script for powershell.
+
+To load completions in your current shell session:
+
+	guitar-modeler-mcp completion powershell | Out-String | Invoke-Expression
+
+To load completions for every new session, add the output of the above command
+to your powershell profile.
+
+Usage:
+  guitar-modeler-mcp completion powershell [flags]
+
+Flags:
+  -h, --help              help for powershell
+      --no-descriptions   disable completion descriptions
+```
+
+## `guitar-modeler-mcp completion zsh`
+
+```text
+Generate the autocompletion script for the zsh shell.
+
+If shell completion is not already enabled in your environment you will need
+to enable it.  You can execute the following once:
+
+	echo "autoload -U compinit; compinit" >> ~/.zshrc
+
+To load completions in your current shell session:
+
+	source <(guitar-modeler-mcp completion zsh)
+
+To load completions for every new session, execute once:
+
+#### Linux:
+
+	guitar-modeler-mcp completion zsh > "${fpath[1]}/_guitar-modeler-mcp"
+
+#### macOS:
+
+	guitar-modeler-mcp completion zsh > $(brew --prefix)/share/zsh/site-functions/_guitar-modeler-mcp
+
+You will need to start a new shell for this setup to take effect.
+
+Usage:
+  guitar-modeler-mcp completion zsh [flags]
+
+Flags:
+  -h, --help              help for zsh
+      --no-descriptions   disable completion descriptions
+```
+
+## `guitar-modeler-mcp configure`
+
+```text
+Answer a few questions in the words a player uses and get a preset out. Nothing asks for a unit: a space is named and an echo is named, and the milliseconds a delay takes are calculated from the tempo and the note value. Inside a terminal the questions are menus and a text box; in a script the flags answer them, so the same pipeline runs without anyone watching.
+
+Usage:
+  guitar-modeler-mcp configure [flags]
+
+Flags:
+      --amp string          amp model to use instead of the one the gain class picks
+      --bpm float           the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
+      --cab string          cabinet model to use instead of the catalog's first
+  -d, --device string       target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex
+      --division string     note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
+      --echo string         echo: no echo, slapback, in tempo or wash
+  -g, --gain string         gain character: clean, edge, crunch, highgain or bass
+  -h, --help                help for configure
+      --instrument string   instrument: guitar or bass
+      --ir-only             write only the neutral preset, no device file
+  -m, --model string        device model, where the device has more than one (mooer: GE150)
+  -n, --name string         preset name (default: the gain and the space)
+  -o, --out string          output directory (default: the current directory)
+      --room string         space: no room, small room, plate, hall or big hall
+```
+
+## `guitar-modeler-mcp decode`
+
+```text
+Decode a .rig file into its signal chain and parameter values
+
+Usage:
+  guitar-modeler-mcp decode <file.rig> [flags]
+
+Flags:
+  -h, --help   help for decode
+      --raw    print the full raw document instead of the summarized chain
+```
+
+## `guitar-modeler-mcp design`
+
+```text
+Dial in a tone and write a .rig patch plus an HTML report
+
+Usage:
+  guitar-modeler-mcp design [flags]
+
+Examples:
+  guitar-modeler-mcp design --name "Brown Sound" --note "Van Halen - Panama" \
+      --amp "Marshall JCM800" --fx '[{"type":"Tape Echo","enabled":true}]'
+
+Flags:
+      --amp string            amp: device model or real-hardware description (required)
+      --amp-params string     amp knob overrides as a JSON object, e.g. '{"GainA":58,"Master":60}'
+      --amp2 string           second amp for a dual-amp parallel rig (same model = same amp on both channels)
+      --cab string            cab: device model or description
+      --cab-params string     cab knob overrides as a JSON object
+      --cab2 string           cab for the second amp path
+      --device string         target device (currently only gigboard is supported) (default "gigboard")
+      --footswitches string   footswitch assignments as a JSON array, e.g. '[{"module":"Wham"}]'
+      --fx string             effects as a JSON array
+  -h, --help                  help for design
+      --input-gain float      input gain in dB
+      --mic string            mic: device model or description
+      --mic2 string           mic for the second amp path
+      --name string           rig name (default "New Rig")
+      --note string           note annotation shown on the report
+      --out string            output directory (default ".")
+      --output-level float    overall rig output level in dB (RigVolume, default +6 to compensate the amp master) (default 6)
+      --para-delay float      delay of path B in ms (default 0)
+      --para1-level float     level of path A in dB (default -6) (default -6)
+      --para1-pan float       pan of path A, -100..100 (default 0)
+      --para2-level float     level of path B in dB (default -6) (default -6)
+      --para2-pan float       pan of path B, -100..100 (default 0)
+      --path-a-fx string      effects for parallel path A as a JSON array
+      --path-b-fx string      effects for parallel path B as a JSON array
+      --routing string        signal-chain topology: S (serial, default), SPS-1 (serial→parallel→serial) or PS-1 (parallel from input)
+      --tempo float           tempo in BPM
+```
+
+## `guitar-modeler-mcp device`
+
+```text
+List the devices the tool can target
+
+Usage:
+  guitar-modeler-mcp device [command]
+
+Available Commands:
+  list        List supported devices
+
+Flags:
+  -h, --help   help for device
+
+Use "guitar-modeler-mcp device [command] --help" for more information about a command.
+```
+
+## `guitar-modeler-mcp device list`
+
+```text
+List supported devices
+
+Usage:
+  guitar-modeler-mcp device list [flags]
+
+Flags:
+  -h, --help   help for list
+```
+
+## `guitar-modeler-mcp diff`
+
+```text
+Diff two .rig files field by field, keyed by JSON path
+
+Usage:
+  guitar-modeler-mcp diff <a.rig> <b.rig> [flags]
+
+Flags:
+  -h, --help   help for diff
+```
+
+## `guitar-modeler-mcp fx-placement`
+
+```text
+Show where each effect category goes in each chain layout
+
+Usage:
+  guitar-modeler-mcp fx-placement [flags]
+
+Flags:
+  -h, --help   help for fx-placement
+```
+
+## `guitar-modeler-mcp help`
+
+```text
+Help provides help for any command in the application.
+Simply type guitar-modeler-mcp help [path to command] for full details.
+
+Usage:
+  guitar-modeler-mcp help [command] [flags]
+
+Flags:
+  -h, --help   help for help
+```
+
+## `guitar-modeler-mcp level`
+
+```text
+Estimate a rig's output level and recommend a RigVolume
+
+Usage:
+  guitar-modeler-mcp level <file.rig> [flags]
+
+Flags:
+  -h, --help           help for level
+      --target float   target output level in dB (default 0 = unity)
+```
+
+## `guitar-modeler-mcp map`
+
+```text
+Read a preset file for one device and write the equivalent preset for another, translating amp, cab and effect models through their shared "inspired by" hardware: any supported pair works, with a report of what did not travel. The source comes from --from or the file extension; the target from --to, or the opposite device (a .rig goes to a Mooer preset in the layout of --model, anything else back to a Gigboard .rig). A Quad Cortex .pb is a source only - the unit takes presets through Cortex Cloud, not a file.
+
+Usage:
+  guitar-modeler-mcp map <file> [flags]
+
+Flags:
+      --from string     source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
+  -h, --help            help for map
+      --model string    Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro) (default "ge150pro")
+      --out string      output directory (default ".")
+      --serial string   Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
+      --to string       target device (gigboard, mooer, gp200, thr or wazaair; mooer for a .rig source and gigboard for any other when omitted)
+```
+
+## `guitar-modeler-mcp mcp`
+
+```text
+Install or uninstall the MCP server in a client
+
+Usage:
+  guitar-modeler-mcp mcp [command]
+
+Available Commands:
+  install     Register this server in an MCP client's config
+  uninstall   Remove this server from an MCP client's config
+
+Flags:
+  -h, --help   help for mcp
+
+Use "guitar-modeler-mcp mcp [command] --help" for more information about a command.
+```
+
+## `guitar-modeler-mcp mcp install`
+
+```text
+Writes the server entry into the selected client config. Defaults to the VS Code user profile (available in all workspaces).
+
+Usage:
+  guitar-modeler-mcp mcp install [flags]
+
+Examples:
+  guitar-modeler-mcp mcp install                  # VS Code user profile (global)
+  guitar-modeler-mcp mcp install --target workspace   # .vscode/mcp.json here
+  guitar-modeler-mcp mcp install --target claude      # Claude Desktop
+  guitar-modeler-mcp mcp install --print              # show config without writing
+
+Flags:
+      --command string   override the server command (defaults to this executable)
+  -h, --help             help for install
+      --print            print the config instead of writing it
+      --target string    where to install: vscode (user profile), workspace, or claude (default "vscode")
+```
+
+## `guitar-modeler-mcp mcp uninstall`
+
+```text
+Remove this server from an MCP client's config
+
+Usage:
+  guitar-modeler-mcp mcp uninstall [flags]
+
+Flags:
+  -h, --help            help for uninstall
+      --target string   where to uninstall: vscode (user profile), workspace, or claude (default "vscode")
+```
+
+## `guitar-modeler-mcp models`
+
+```text
+Every device this tool drafts for, reduced to the names the --amp and --cab flags take: the model, the hardware it emulates and its tags. Words narrow the list and must each appear in the name, the hardware or a tag. `catalog` shows the Gigboard's own catalog in full; this shows any device's names, which is what a draft asks for when the catalog does not tag its amps by gain character.
+
+Usage:
+  guitar-modeler-mcp models <device> [words...] [flags]
+
+Flags:
+  -h, --help          help for models
+      --kind string   restrict to amp (with the bass amps), cab or fx
+```
+
+## `guitar-modeler-mcp read`
+
+```text
+Read a preset file this tool understands - a Gigboard .rig, a Mooer .mo, a GP-200 .prst, a THR .thrl6p, a Waza .tsl, a Quad Cortex .pb or an .ir.json - and print it in the neutral form: the chain, each block with its parameters in canonical units, and the hint the block was chosen from. `decode` shows a Gigboard rig's own summary; this shows the form a conversion starts from, whichever device the file came off.
+
+Usage:
+  guitar-modeler-mcp read <preset> [flags]
+
+Flags:
+  -d, --device string   source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, quad-cortex, ir
+  -h, --help            help for read
+      --serial string   the Quad Cortex unit's serial, which its .pb files need
+```
+
+## `guitar-modeler-mcp recipe`
+
+```text
+The library holds starting points written down rather than read off a device: a gain class, the ingredients a tone is built from and the numbers between them, each with a note on where its numbers come from. Applying one drafts the preset through the same path a recording takes, so the device's own models and limits apply. Harvesting reads a preset you already play and writes it down as an entry, so the library grows from your own tones.
+
+Usage:
+  guitar-modeler-mcp recipe [command]
+
+Available Commands:
+  apply       Draft a preset from a recipe, and write it for a device
+  harvest     Write a preset you already play down as a library entry
+  list        List the recipes matching every word given
+  show        Show one recipe in full
+
+Flags:
+  -h, --help                  help for recipe
+  -l, --library stringArray   additional library file to search and apply from (repeatable)
+
+Use "guitar-modeler-mcp recipe [command] --help" for more information about a command.
+```
+
+## `guitar-modeler-mcp recipe apply`
+
+```text
+Draft the named recipe for a device and write the neutral preset and, where the device takes one, its own preset file. With --from, a recording also sets the front-panel knobs, so the recipe's chain and the take's tone meet.
+
+Usage:
+  guitar-modeler-mcp recipe apply <name> [flags]
+
+Flags:
+      --amp string       amp model to use instead of the one the gain class picks
+      --cab string       cabinet model to use instead of the catalog's first
+      --channel string   channel to read when --from is given: mix (default), left, right or side
+  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex (default "gigboard")
+      --from string      recording to take the front-panel knobs from
+  -h, --help             help for apply
+      --ir-only          write only the neutral preset, no device file
+  -m, --model string     device model, where the device has more than one (mooer: GE150)
+  -n, --name string      preset name (default: the recipe's name)
+  -o, --out string       output directory (default: the current directory)
+
+Global Flags:
+  -l, --library stringArray   additional library file to search and apply from (repeatable)
+```
+
+## `guitar-modeler-mcp recipe harvest`
+
+```text
+Read a preset in any format this tool decodes and write it down as a recipe: the gain class from the amp's catalog tags, the effects from the blocks it plays, and every value the preset stores in the units the recipe speaks. Without --out the entry is printed, so you can look before you keep it.
+
+Usage:
+  guitar-modeler-mcp recipe harvest <preset> [flags]
+
+Flags:
+      --catalog string    device catalog to place the models against, when the file is a neutral preset rather than a device's own
+  -d, --device string     source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, quad-cortex, ir
+  -h, --help              help for harvest
+  -n, --name string       name for the entry (default: the preset's own name)
+  -o, --out string        library file to add the entry to (created if absent)
+      --serial string     the Quad Cortex unit's serial, which its .pb files need
+      --tag stringArray   tags to add beyond the gain class and the effects (repeatable)
+
+Global Flags:
+  -l, --library stringArray   additional library file to search and apply from (repeatable)
+```
+
+## `guitar-modeler-mcp recipe list`
+
+```text
+List the recipes matching every word given
+
+Usage:
+  guitar-modeler-mcp recipe list [words...] [flags]
+
+Flags:
+  -h, --help   help for list
+
+Global Flags:
+  -l, --library stringArray   additional library file to search and apply from (repeatable)
+```
+
+## `guitar-modeler-mcp recipe show`
+
+```text
+Show one recipe in full
+
+Usage:
+  guitar-modeler-mcp recipe show <name> [flags]
+
+Flags:
+  -h, --help   help for show
+
+Global Flags:
+  -l, --library stringArray   additional library file to search and apply from (repeatable)
+```
+
+## `guitar-modeler-mcp report`
+
+```text
+Render an HTML report for an existing .rig file
+
+Usage:
+  guitar-modeler-mcp report [flags]
+
+Flags:
+  -h, --help          help for report
+      --note string   note annotation
+      --out string    output directory (default: same as the rig file)
+      --rig string    path to the .rig file (required)
+```
+
+## `guitar-modeler-mcp search`
+
+```text
+Fuzzy-search amps, cabs, mics and effects by name or the real hardware they emulate
+
+Usage:
+  guitar-modeler-mcp search <query> [flags]
+
+Flags:
+  -h, --help          help for search
+      --kind string   restrict to amp, cab, mic or fx
+```
+
+## `guitar-modeler-mcp serve`
+
+```text
+Serve the Model Context Protocol over stdin/stdout so an agent can design and write guitar presets.
+
+Usage:
+  guitar-modeler-mcp serve [flags]
+
+Flags:
+  -h, --help   help for serve
+```
+
+## `guitar-modeler-mcp setlist`
+
+```text
+Write a .setlist binding the given rig files in order
+
+Usage:
+  guitar-modeler-mcp setlist <file.rig>... [flags]
+
+Examples:
+  guitar-modeler-mcp setlist --name "Ballad" --out Setlists Rigs/clean.rig Rigs/drive.rig Rigs/solo.rig
+
+Flags:
+  -h, --help          help for setlist
+      --name string   setlist name (required)
+      --out string    output directory (default ".")
+```
+
+## `guitar-modeler-mcp sketch`
+
+```text
+Analyze a short recording of one instrument and draft a preset from it: the ingredients the sound implies choose the device's models, the measured numbers set the effect knobs, and the device's own checked panel sets the amp. No other preset is involved, so the result is a first draft rather than a copy.
+
+The draft is written as a neutral preset (<name>.ir.json) and, for a device this tool can write, as that device's preset file too. Everything the recording could not decide is printed as a note: a cab nobody measured, a catalog that does not tag its amps by gain, a knob the device lacks.
+
+Expected audio: the same as analyze - 5-30 s of one instrument, DI or close-mic, with no backing track.
+
+Usage:
+  guitar-modeler-mcp sketch <file.wav> [flags]
+
+Flags:
+      --amp string       amp model to use instead of the one the gain class picks
+      --cab string       cabinet model to use instead of the catalog's first
+      --channel string   channel to read: mix (default), left, right or side
+  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex (default "gigboard")
+      --duration float   analyze only this many seconds after --start (0 = to the end)
+  -h, --help             help for sketch
+      --ir-only          write only the neutral preset, no device file
+  -m, --model string     device model, where the device has more than one (mooer: GE150)
+  -n, --name string      preset name (default: the recording's file name)
+  -o, --out string       output directory (default: the recording's own)
+      --start float      skip this many seconds from the beginning
+```
+
 ## `guitar-modeler-mcp translate`
 
 ```text
@@ -232,237 +830,15 @@ Flags:
   -h, --help   help for mic
 ```
 
-## `guitar-modeler-mcp search`
+## `guitar-modeler-mcp validate`
 
 ```text
-Fuzzy-search amps, cabs, mics and effects by name or the real hardware they emulate
+Read a preset in any format this tool understands and check its chain against the rules a device plays by: one amp, its cab after it, one of each model. A finding is not a decode error - the file may well load - so the report says what would not play, in the terms a player uses.
 
 Usage:
-  guitar-modeler-mcp search <query> [flags]
+  guitar-modeler-mcp validate <preset> [flags]
 
 Flags:
-  -h, --help          help for search
-      --kind string   restrict to amp, cab, mic or fx
-```
-
-## `guitar-modeler-mcp fx-placement`
-
-```text
-Show where each effect category goes in each chain layout
-
-Usage:
-  guitar-modeler-mcp fx-placement [flags]
-
-Flags:
-  -h, --help   help for fx-placement
-```
-
-## `guitar-modeler-mcp design`
-
-```text
-Dial in a tone and write a .rig patch plus an HTML report
-
-Usage:
-  guitar-modeler-mcp design [flags]
-
-Examples:
-  guitar-modeler-mcp design --name "Brown Sound" --note "Van Halen - Panama" \
-      --amp "Marshall JCM800" --fx '[{"type":"Tape Echo","enabled":true}]'
-
-Flags:
-      --amp string            amp: device model or real-hardware description (required)
-      --amp-params string     amp knob overrides as a JSON object, e.g. '{"GainA":58,"Master":60}'
-      --amp2 string           second amp for a dual-amp parallel rig (same model = same amp on both channels)
-      --cab string            cab: device model or description
-      --cab-params string     cab knob overrides as a JSON object
-      --cab2 string           cab for the second amp path
-      --device string         target device (currently only gigboard is supported) (default "gigboard")
-      --footswitches string   footswitch assignments as a JSON array, e.g. '[{"module":"Wham"}]'
-      --fx string             effects as a JSON array
-  -h, --help                  help for design
-      --input-gain float      input gain in dB
-      --mic string            mic: device model or description
-      --mic2 string           mic for the second amp path
-      --name string           rig name (default "New Rig")
-      --note string           note annotation shown on the report
-      --out string            output directory (default ".")
-      --output-level float    overall rig output level in dB (RigVolume, default +6 to compensate the amp master) (default 6)
-      --para-delay float      delay of path B in ms (default 0)
-      --para1-level float     level of path A in dB (default -6) (default -6)
-      --para1-pan float       pan of path A, -100..100 (default 0)
-      --para2-level float     level of path B in dB (default -6) (default -6)
-      --para2-pan float       pan of path B, -100..100 (default 0)
-      --path-a-fx string      effects for parallel path A as a JSON array
-      --path-b-fx string      effects for parallel path B as a JSON array
-      --routing string        signal-chain topology: S (serial, default), SPS-1 (serial→parallel→serial) or PS-1 (parallel from input)
-      --tempo float           tempo in BPM
-```
-
-## `guitar-modeler-mcp report`
-
-```text
-Render an HTML report for an existing .rig file
-
-Usage:
-  guitar-modeler-mcp report [flags]
-
-Flags:
-  -h, --help          help for report
-      --note string   note annotation
-      --out string    output directory (default: same as the rig file)
-      --rig string    path to the .rig file (required)
-```
-
-## `guitar-modeler-mcp decode`
-
-```text
-Decode a .rig file into its signal chain and parameter values
-
-Usage:
-  guitar-modeler-mcp decode <file.rig> [flags]
-
-Flags:
-  -h, --help   help for decode
-      --raw    print the full raw document instead of the summarized chain
-```
-
-## `guitar-modeler-mcp diff`
-
-```text
-Diff two .rig files field by field, keyed by JSON path
-
-Usage:
-  guitar-modeler-mcp diff <a.rig> <b.rig> [flags]
-
-Flags:
-  -h, --help   help for diff
-```
-
-## `guitar-modeler-mcp level`
-
-```text
-Estimate a rig's output level and recommend a RigVolume
-
-Usage:
-  guitar-modeler-mcp level <file.rig> [flags]
-
-Flags:
-  -h, --help           help for level
-      --target float   target output level in dB (default 0 = unity)
-```
-
-## `guitar-modeler-mcp setlist`
-
-```text
-Write a .setlist binding the given rig files in order
-
-Usage:
-  guitar-modeler-mcp setlist <file.rig>... [flags]
-
-Examples:
-  guitar-modeler-mcp setlist --name "Ballad" --out Setlists Rigs/clean.rig Rigs/drive.rig Rigs/solo.rig
-
-Flags:
-  -h, --help          help for setlist
-      --name string   setlist name (required)
-      --out string    output directory (default ".")
-```
-
-## `guitar-modeler-mcp mcp`
-
-```text
-Install or uninstall the MCP server in a client
-
-Usage:
-  guitar-modeler-mcp mcp [command]
-
-Available Commands:
-  install     Register this server in an MCP client's config
-  uninstall   Remove this server from an MCP client's config
-
-Flags:
-  -h, --help   help for mcp
-
-Use "guitar-modeler-mcp mcp [command] --help" for more information about a command.
-```
-
-## `guitar-modeler-mcp mcp install`
-
-```text
-Writes the server entry into the selected client config. Defaults to the VS Code user profile (available in all workspaces).
-
-Usage:
-  guitar-modeler-mcp mcp install [flags]
-
-Examples:
-  guitar-modeler-mcp mcp install                  # VS Code user profile (global)
-  guitar-modeler-mcp mcp install --target workspace   # .vscode/mcp.json here
-  guitar-modeler-mcp mcp install --target claude      # Claude Desktop
-  guitar-modeler-mcp mcp install --print              # show config without writing
-
-Flags:
-      --command string   override the server command (defaults to this executable)
-  -h, --help             help for install
-      --print            print the config instead of writing it
-      --target string    where to install: vscode (user profile), workspace, or claude (default "vscode")
-```
-
-## `guitar-modeler-mcp mcp uninstall`
-
-```text
-Remove this server from an MCP client's config
-
-Usage:
-  guitar-modeler-mcp mcp uninstall [flags]
-
-Flags:
-  -h, --help            help for uninstall
-      --target string   where to uninstall: vscode (user profile), workspace, or claude (default "vscode")
-```
-
-## `guitar-modeler-mcp device`
-
-```text
-List the devices the tool can target
-
-Usage:
-  guitar-modeler-mcp device [command]
-
-Available Commands:
-  list        List supported devices
-
-Flags:
-  -h, --help   help for device
-
-Use "guitar-modeler-mcp device [command] --help" for more information about a command.
-```
-
-## `guitar-modeler-mcp device list`
-
-```text
-List supported devices
-
-Usage:
-  guitar-modeler-mcp device list [flags]
-
-Flags:
-  -h, --help   help for list
-```
-
-## `guitar-modeler-mcp map`
-
-```text
-Read a preset file for one device and write the equivalent preset for another, translating amp, cab and effect models through their shared "inspired by" hardware: any supported pair works, with a report of what did not travel. The source comes from --from or the file extension; the target from --to, or the opposite device (a .rig goes to a Mooer preset in the layout of --model, anything else back to a Gigboard .rig). A Quad Cortex .pb is a source only - the unit takes presets through Cortex Cloud, not a file.
-
-Usage:
-  guitar-modeler-mcp map <file> [flags]
-
-Flags:
-      --from string     source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
-  -h, --help            help for map
-      --model string    Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro) (default "ge150pro")
-      --out string      output directory (default ".")
-      --serial string   Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
-      --to string       target device (gigboard, mooer, gp200, thr or wazaair; mooer for a .rig source and gigboard for any other when omitted)
+  -h, --help   help for validate
 ```
 

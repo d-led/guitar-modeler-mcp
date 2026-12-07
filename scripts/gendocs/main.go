@@ -5,6 +5,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,9 +27,38 @@ const (
 )
 
 func main() {
+	paths := flag.Bool("paths", false, "print every command as a full command line, one per line")
+	flag.Parse()
+	if *paths {
+		for _, path := range commandPaths(cmd.Root()) {
+			fmt.Println(path)
+		}
+		return
+	}
 	if err := run("."); err != nil {
 		fmt.Fprintln(os.Stderr, "gendocs:", err)
 		os.Exit(1)
+	}
+}
+
+// commandPaths is every command the tool has, spelled as the user types it,
+// root first and each parent before its children. It exists because the CLI
+// reference (docs/cli.md) used to be generated from a hand-written list of
+// commands, which silently stopped covering the commands the tool grew.
+func commandPaths(root *cobra.Command) []string {
+	root.InitDefaultHelpCmd()
+	root.InitDefaultCompletionCmd()
+	var paths []string
+	appendPaths(&paths, root, root.Name())
+	return paths
+}
+
+func appendPaths(paths *[]string, c *cobra.Command, path string) {
+	*paths = append(*paths, path)
+	for _, child := range c.Commands() {
+		if !child.Hidden {
+			appendPaths(paths, child, path+" "+child.Name())
+		}
 	}
 }
 
