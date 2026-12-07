@@ -22,8 +22,8 @@ func TestUnmeasuredIsNotAMeasuredZero(t *testing.T) {
 
 func TestFeatureNamesAreUniqueAndStableLength(t *testing.T) {
 	names := FeatureNames()
-	if len(names) != 50 {
-		t.Fatalf("feature count = %d, want 50", len(names))
+	if len(names) != 51 {
+		t.Fatalf("feature count = %d, want 51", len(names))
 	}
 	seen := make(map[string]bool, len(names))
 	for _, name := range names {

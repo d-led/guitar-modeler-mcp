@@ -103,6 +103,10 @@ type Pickup struct {
 // of the notes rather than from their level.
 type Gain struct {
 	HarmonicRichnessDB Measurement `json:"harmonic_richness_db"`
+	// CrestFactorDB is how far the peaks stand above the RMS, which is what
+	// distortion lifts: a clean pick has a tall crest, a saturated one sits near
+	// a sine's 3 dB.
+	CrestFactorDB      Measurement `json:"crest_factor_db"`
 	HarmonicSlopeDBOct Measurement `json:"harmonic_slope_db_oct"`
 	OddEvenDB          Measurement `json:"odd_even_db"`
 	SpectralFlatness   Measurement `json:"spectral_flatness"`
@@ -221,6 +225,7 @@ var features = []feature{
 	{"gain.harmonic_richness_db", 0.5, func(p Profile) Measurement { return p.Gain.HarmonicRichnessDB }},
 	{"gain.harmonic_slope_db_oct", 0.5, func(p Profile) Measurement { return p.Gain.HarmonicSlopeDBOct }},
 	{"gain.odd_even_db", 0.5, func(p Profile) Measurement { return p.Gain.OddEvenDB }},
+	{"gain.crest_factor_db", 1, func(p Profile) Measurement { return p.Gain.CrestFactorDB }},
 	{"gain.spectral_flatness", 0.0005, func(p Profile) Measurement { return p.Gain.SpectralFlatness }},
 
 	{"tone.octave_band_63_hz_db", 0.5, func(p Profile) Measurement { return p.Tone.OctaveBandsDB[0] }},

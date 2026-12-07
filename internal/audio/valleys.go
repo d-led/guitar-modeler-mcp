@@ -272,6 +272,8 @@ func medianGapAndNote(envelope []float64, peaks []int) (bed, top float64) {
 const (
 	// reverbMethodTail is a modelled decay fitted after a note-off.
 	reverbMethodTail = "tail"
+	// reverbMethodEDC is a decay integrated backwards, Schroeder's curve.
+	reverbMethodEDC = "schroeder edc"
 	// reverbMethodBed is the level between notes and the note spacing.
 	reverbMethodBed = "gap bed"
 )

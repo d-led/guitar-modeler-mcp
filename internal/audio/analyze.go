@@ -60,6 +60,7 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 		},
 		Loudness: EstimateLoudness(s),
 	}
+	profile.Gain.CrestFactorDB = EstimateCrestFactor(s)
 	applySpectrum(&profile, spectrum)
 	profile.Pickup.HumDB = EstimateHum(s)
 	profile.FX, err = fxFrom(ctx, s)
@@ -126,6 +127,11 @@ func fxFrom(ctx context.Context, s Signal) (FX, error) {
 	fx.ReverbRT60S, fx.DRRDB = EstimateReverbTail(s)
 	if fx.ReverbRT60S.Valid() {
 		fx.ReverbMethod = reverbMethodTail
+	} else if edc, decays := EstimateReverbEDC(s); edc.Valid() && decays >= 2 {
+		// A note's decay, integrated backwards, is Schroeder's energy decay
+		// curve: its slope over 30 dB is the room's rate.
+		fx.ReverbRT60S = edc
+		fx.ReverbMethod = reverbMethodEDC
 	} else if bed, notes := EstimateReverbFromBed(s); bed.Valid() && notes >= valleyMinCount {
 		// The playing never stops, so there is no tail to fit. What fills the
 		// gaps is the room, and how far it sits below the notes over the note
