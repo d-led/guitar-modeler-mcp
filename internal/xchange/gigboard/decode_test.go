@@ -33,7 +33,7 @@ func TestDecodeSerialRigBecomesOnePath(t *testing.T) {
 	}
 
 	// and the delay time is a physical value, not a bare number
-	delay := paramOfBlock(t, preset, "Tape Echo", "delay")
+	delay := paramOfBlock(t, preset, "Tape Echo", "time")
 	if delay.Unit != xchange.UnitMillisecond || delay.Value != 420 {
 		t.Fatalf("delay = %g %s, want 420 ms", delay.Value, delay.Unit)
 	}

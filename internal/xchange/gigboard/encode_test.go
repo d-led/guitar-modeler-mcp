@@ -358,7 +358,7 @@ func delayDraft() xchange.Preset {
 				{ID: "delay", Kind: xchange.KindBlock, Block: &xchange.Block{
 					Model: "AIR Delay", Role: xchange.RoleFX, Enabled: true,
 					Params: []xchange.Param{
-						{Name: "Delay", Canonical: "delay", Unit: xchange.UnitMillisecond, Value: 320,
+						{Name: "Delay", Canonical: "time", Unit: xchange.UnitMillisecond, Value: 320,
 							Raw: xchange.RawValue{Value: 320, Min: 320, Max: 320, Curve: xchange.CurveLinear}},
 						{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitDecibel, Value: -6,
 							Raw: xchange.RawValue{Value: -6, Min: -6, Max: -6, Curve: xchange.CurveLinear}},
@@ -400,7 +400,7 @@ func lostContains(lost []string, want string) bool {
 // per cent means. The one thing no delay takes is a measurement of something it
 // has no knob for.
 func TestTheModelsThatTakeTheValueAreTheOnesThatCarryIt(t *testing.T) {
-	time := xchange.Param{Name: "Delay", Canonical: "delay", Unit: xchange.UnitMillisecond, Value: 320,
+	time := xchange.Param{Name: "Delay", Canonical: "time", Unit: xchange.UnitMillisecond, Value: 320,
 		Raw: xchange.RawValue{Value: 320, Min: 320, Max: 320, Curve: xchange.CurveLinear}}
 	level := xchange.Param{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitDecibel, Value: -6,
 		Raw: xchange.RawValue{Value: -6, Min: -6, Max: -6, Curve: xchange.CurveLinear}}

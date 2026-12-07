@@ -214,6 +214,7 @@ var paramAliases = map[string]string{
 	"REGENERATION":  "feedback",
 	"TIME":          "time",
 	"DELAY TIME":    "time",
+	"DELAY":         "time", // a knob called Delay is the time, never the block
 	"RATE":          "rate",
 	"SPEED":         "rate",
 	"FREQUENCY":     "rate",

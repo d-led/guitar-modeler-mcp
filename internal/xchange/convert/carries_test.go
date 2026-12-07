@@ -10,7 +10,7 @@ import (
 // time lands on a model that holds it instead of on the first model with the
 // right tag.
 func TestTheDeviceAnswersWhatAModelTakes(t *testing.T) {
-	time := xchange.Param{Name: "Delay", Canonical: "delay", Unit: xchange.UnitMillisecond, Value: 320,
+	time := xchange.Param{Name: "Delay", Canonical: "time", Unit: xchange.UnitMillisecond, Value: 320,
 		Raw: xchange.RawValue{Value: 320, Min: 320, Max: 320, Curve: xchange.CurveLinear}}
 
 	for _, model := range []string{"Tape Echo", "AIR Delay"} {

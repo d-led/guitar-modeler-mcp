@@ -155,3 +155,29 @@ func containsText(values []string, want string) bool {
 	}
 	return false
 }
+
+// The Mooer's delay has a time knob in milliseconds and percentage knobs for the
+// level and the repeats, so a measured time lands as it is and a measured level
+// is the fraction the percentage means. A chooser can ask the same question.
+func TestTheMooerAnswersWhatItsModulesTake(t *testing.T) {
+	model, ok := device.ModelByName("GE150")
+	if !ok {
+		t.Fatal("GE150 missing")
+	}
+	time := xchange.Param{Name: "Time", Canonical: "time", Unit: xchange.UnitMillisecond, Value: 320,
+		Raw: xchange.RawValue{Value: 320, Min: 320, Max: 320, Curve: xchange.CurveLinear}}
+	level := xchange.Param{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitDecibel, Value: -6,
+		Raw: xchange.RawValue{Value: -6, Min: -6, Max: -6, Curve: xchange.CurveLinear}}
+	rate := xchange.Param{Name: "Rate", Canonical: "rate", Unit: xchange.UnitHertz, Value: 5,
+		Raw: xchange.RawValue{Value: 5, Min: 5, Max: 5, Curve: xchange.CurveLinear}}
+
+	if !Carries(model, "DIGITAL", time) {
+		t.Fatal("the Mooer's delay time knob is in milliseconds, so it carries 320 ms")
+	}
+	if !Carries(model, "DIGITAL", level) {
+		t.Fatal("the delay's feedback is a percentage, which is what a level in dB describes")
+	}
+	if Carries(model, "DIGITAL", rate) {
+		t.Fatal("no Mooer delay has a rate knob in hertz")
+	}
+}

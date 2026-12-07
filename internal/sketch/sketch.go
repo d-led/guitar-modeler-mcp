@@ -467,7 +467,7 @@ var effectKnobs = map[string]struct {
 	unit       xchange.Unit
 	scale      float64
 }{
-	recipe.ParamTimeMS:     {canonicals: []string{"time", "delay"}, unit: xchange.UnitMillisecond, scale: 1},
+	recipe.ParamTimeMS:     {canonicals: []string{"time"}, unit: xchange.UnitMillisecond, scale: 1},
 	recipe.ParamFeedbackDB: {canonicals: []string{"feedback"}, unit: xchange.UnitDecibel, scale: 1},
 	recipe.ParamWetDB:      {canonicals: []string{"mix", "wet", "level"}, unit: xchange.UnitDecibel, scale: 1},
 	recipe.ParamRT60S:      {canonicals: []string{"decay", "time"}, unit: xchange.UnitSecond, scale: 1},

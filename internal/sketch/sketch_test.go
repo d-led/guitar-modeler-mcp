@@ -94,7 +94,7 @@ func TestTheDelayTimeAndTheReverbTimeAreSetInTheirOwnUnits(t *testing.T) {
 	}
 
 	delay := blockNamed(t, result.Preset.Blocks(), "AIR Delay")
-	wantParam(t, delay, "delay", xchange.UnitMillisecond, 380)
+	wantParam(t, delay, "time", xchange.UnitMillisecond, 380)
 	wantParam(t, delay, "feedback", xchange.UnitDecibel, -6)
 
 	reverb := blockNamed(t, result.Preset.Blocks(), "AIR Reverb")

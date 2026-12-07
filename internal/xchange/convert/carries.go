@@ -3,9 +3,11 @@ package convert
 import (
 	"strings"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
+	xmooer "github.com/d-led/guitar-modeler-mcp/internal/xchange/mooer"
 )
 
 // Carries reports whether a device model's own knob takes a value as it stands.
@@ -21,6 +23,11 @@ func Carries(device, model string, param xchange.Param) bool {
 		return gigboard.Carries(model, param)
 	case DeviceGP200:
 		return xgp200.Carries(model, param)
+	}
+	// A Mooer's catalogs are per model, so the device id is the model name and
+	// the block name says which of its modules to ask.
+	if m, ok := mooer.ModelByName(device); ok {
+		return xmooer.Carries(m, model, param)
 	}
 	return false
 }
