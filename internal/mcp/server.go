@@ -146,6 +146,9 @@ func (s *Server) initializeResult() map[string]any {
 			"name":    s.name,
 			"version": s.version,
 		},
+		// An agent reads this once and the tool descriptions often; the
+		// repository's README is not part of the interface.
+		"instructions": ServerInstructions,
 	}
 }
 

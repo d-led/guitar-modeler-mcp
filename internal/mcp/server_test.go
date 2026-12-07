@@ -48,6 +48,7 @@ func assertInitialize(t *testing.T, line string) {
 				Name    string `json:"name"`
 				Version string `json:"version"`
 			} `json:"serverInfo"`
+			Instructions string `json:"instructions"`
 		} `json:"result"`
 	}
 	if err := json.Unmarshal([]byte(line), &resp); err != nil {
@@ -57,6 +58,19 @@ func assertInitialize(t *testing.T, line string) {
 	wantEq(t, "serverInfo version", resp.Result.ServerInfo.Version, "1.2.3")
 	if resp.Result.ProtocolVersion == "" {
 		t.Fatal("missing protocolVersion")
+	}
+	assertInstructions(t, resp.Result.Instructions)
+}
+
+// assertInstructions checks that the briefing an agent gets at connect time
+// still carries the rules that keep a measurement from being read as a fact
+// about the rig.
+func assertInstructions(t *testing.T, instructions string) {
+	t.Helper()
+	for _, rule := range []string{"uncertain", "fx.unmeasured", "Unmeasured is never absent", "channel=side"} {
+		if !strings.Contains(instructions, rule) {
+			t.Fatalf("instructions do not mention %q:\n%s", rule, instructions)
+		}
 	}
 }
 
