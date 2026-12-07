@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
-	"math"
+
 	"os"
 
 	"github.com/hajimehoshi/go-mp3"
@@ -51,11 +51,17 @@ func stereoPCMToMono(pcm []byte) ([]float64, error) {
 	frames := len(pcm) / (2 * bytesPerSample)
 	samples := make([]float64, frames)
 	for i := range samples {
-		left := int16(binary.LittleEndian.Uint16(pcm[i*4:]))
-		right := int16(binary.LittleEndian.Uint16(pcm[i*4+2:]))
-		samples[i] = (float64(left) + float64(right)) / 2 / math.MaxInt16
+		samples[i] = (sampleValue(pcm[i*4:]) + sampleValue(pcm[i*4+2:])) / 2
 	}
 	return samples, nil
+}
+
+// sampleValue reads one signed 16-bit little-endian value as a fraction of full
+// scale. The stored value is unsigned with an offset, so the offset is removed
+// rather than the bits reinterpreted.
+func sampleValue(raw []byte) float64 {
+	const offset, fullScale = 32768, 32768
+	return (float64(binary.LittleEndian.Uint16(raw)) - offset) / fullScale
 }
 
 // bytesPerSample is the width of one 16-bit channel value.
