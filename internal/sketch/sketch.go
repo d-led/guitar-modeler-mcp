@@ -20,6 +20,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/voicing"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
 // Source is the source identifier a sketched preset carries: it was derived
@@ -152,22 +153,136 @@ func (s *sketch) ampIngredient() (recipe.Ingredient, bool) {
 	return recipe.Ingredient{}, false
 }
 
-// effect is one pedal of the recipe. A tag the device does not model is named in
-// the notes instead of being left silent.
+// effect is one pedal of the recipe, on the model that can hold the most of what
+// was measured. A tag the device does not model is named in the notes instead of
+// being left silent.
 func (s *sketch) effect(ing recipe.Ingredient) (xchange.Block, bool) {
-	model, ok := s.pick(ing.Tag, cookbook.KindFX)
+	model, params, ok := s.bestEffect(ing)
 	if !ok {
 		s.note("the %s has no %s model, so the %s is left out", s.device, ing.Tag, ing.Tag)
 		return xchange.Block{}, false
 	}
+	s.noteUnset(ing, model, params)
 	return xchange.Block{
 		Model:   model.Name,
 		BasedOn: model.Ref,
 		Role:    xchange.RoleFX,
 		Enabled: true,
-		Params:  s.effectParams(ing, model),
+		Params:  params,
 		Hint:    s.hintFor(ing, model),
 	}, true
+}
+
+// bestEffect is the model that can hold the most of what the recording measured,
+// because a value the knobs cannot take is a value the module will not play: the
+// AIR Delay's time knob only offers note divisions, so a measured 320 ms lands
+// on the first model whose time knob is a time. Ties go to the catalog's own
+// order, so the same recording gives the same draft every run.
+func (s *sketch) bestEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchange.Param, bool) {
+	var (
+		best       cookbook.Ingredient
+		bestParams []xchange.Param
+		bestHeld   = 0
+	)
+	for _, candidate := range s.catalog {
+		if candidate.Kind != cookbook.KindFX || !hasTag(candidate, ing.Tag) {
+			continue
+		}
+		params := measuredOn(ing, candidate)
+		if held := s.held(candidate.Name, params); held > bestHeld || best.Name == "" {
+			best, bestParams, bestHeld = candidate, params, held
+		}
+	}
+	if first := s.firstTagged(ing.Tag, ing.Kind); best.Name != "" && bestHeld > 0 && best.Name != first {
+		s.note("%s plays on %s, the first model here whose knobs take the measured %s",
+			ing.Tag, best.Name, paramWords(bestParams[0]))
+	}
+	return best, bestParams, best.Name != ""
+}
+
+// held counts the measured values a model's own knobs take.
+func (s *sketch) held(model string, params []xchange.Param) int {
+	n := 0
+	for _, param := range params {
+		if convert.Carries(s.device, model, param) {
+			n++
+		}
+	}
+	return n
+}
+
+// noteUnset names each measurement the chosen model has no knob for, so a reader
+// knows which number is the recording's and which is the device's own default.
+func (s *sketch) noteUnset(ing recipe.Ingredient, model cookbook.Ingredient, params []xchange.Param) {
+	set := make(map[string]bool, len(params))
+	for _, param := range params {
+		set[param.Canonical] = true
+	}
+	for _, name := range recipe.ParamNames() {
+		value, measured := ing.Params[name]
+		knob, known := effectKnobs[name]
+		if !measured || !known || anyCanonical(set, knob.canonicals) {
+			continue
+		}
+		s.note("no knob on %s takes the measured %s (%.0f %s), so it stays where the device has it",
+			model.Name, paramHuman[name], value*knob.scale, unitWord(knob.unit))
+	}
+}
+
+// anyCanonical reports whether the block sets any of the knob names.
+func anyCanonical(set map[string]bool, canonicals []string) bool {
+	for _, canonical := range canonicals {
+		if set[canonical] {
+			return true
+		}
+	}
+	return false
+}
+
+// paramWords says what a measured knob is, in the words a player uses.
+func paramWords(param xchange.Param) string {
+	if name, ok := paramHuman[paramNameOf(param.Canonical)]; ok {
+		return name
+	}
+	return param.Canonical
+}
+
+// paramNameOf is the recipe name behind a canonical knob name.
+func paramNameOf(canonical string) string {
+	for _, name := range recipe.ParamNames() {
+		if knob, ok := effectKnobs[name]; ok && anyCanonical(map[string]bool{canonical: true}, knob.canonicals) {
+			return name
+		}
+	}
+	return canonical
+}
+
+// unitWord is a unit as a person says it.
+func unitWord(unit xchange.Unit) string {
+	if word, ok := unitWords[unit]; ok {
+		return word
+	}
+	return string(unit)
+}
+
+var unitWords = map[xchange.Unit]string{
+	xchange.UnitMillisecond: "ms",
+	xchange.UnitSecond:      "s",
+	xchange.UnitHertz:       "Hz",
+	xchange.UnitDecibel:     "dB",
+	xchange.UnitPercent:     "%",
+}
+
+// paramHuman names each measurement the way a player would say it.
+var paramHuman = map[string]string{
+	recipe.ParamTimeMS:     "echo time",
+	recipe.ParamFeedbackDB: "repeat level",
+	recipe.ParamWetDB:      "echo level",
+	recipe.ParamRT60S:      "room decay",
+	recipe.ParamDamping:    "room tone",
+	recipe.ParamRateHz:     "wobble rate",
+	recipe.ParamDepth:      "wobble depth",
+	recipe.ParamFlatness:   "fuzz texture",
 }
 
 // cab is the speaker the recording cannot name, so the catalog's first cab
@@ -220,11 +335,10 @@ func (s *sketch) toneParams(amp cookbook.Ingredient) []xchange.Param {
 	return out
 }
 
-// effectParams sets the knobs the recipe measured, in the units the measurement
-// is in: a delay time travels in milliseconds, a rate in hertz. A measurement
-// with no knob of its own on the chosen model is named in the notes rather than
-// rounded onto a knob that means something else.
-func (s *sketch) effectParams(ing recipe.Ingredient, model cookbook.Ingredient) []xchange.Param {
+// measuredOn sets the knobs the recipe measured, in the units the measurement is
+// in: a delay time travels in milliseconds, a rate in hertz. It is pure, so a
+// chooser can ask several models what they would take before settling on one.
+func measuredOn(ing recipe.Ingredient, model cookbook.Ingredient) []xchange.Param {
 	out := make([]xchange.Param, 0, len(ing.Params))
 	for _, name := range recipe.ParamNames() {
 		value, measured := ing.Params[name]
@@ -234,7 +348,6 @@ func (s *sketch) effectParams(ing recipe.Ingredient, model cookbook.Ingredient) 
 		}
 		raw, canonical, ok := rawParam(model, knob.canonicals)
 		if !ok {
-			s.note("%s has no %s knob, so its %s stays as the device sets it", model.Name, knob.canonicals[0], name)
 			continue
 		}
 		set := value * knob.scale
@@ -299,6 +412,15 @@ func (s *sketch) candidates(tag, kind string) []cookbook.Ingredient {
 	return out
 }
 
+// firstTagged is the catalog's first model of a kind that carries a tag: the one
+// a draft would reach for if it were not asking what the knobs can hold.
+func (s *sketch) firstTagged(tag, kind string) string {
+	if ing, ok := s.pick(tag, kind); ok {
+		return ing.Name
+	}
+	return ""
+}
+
 // pick returns the first model of kind that carries tag, in the catalog's own
 // order: that order is the device's, so the same recording gives the same draft
 // every time.
@@ -347,6 +469,7 @@ var effectKnobs = map[string]struct {
 }{
 	recipe.ParamTimeMS:     {canonicals: []string{"time", "delay"}, unit: xchange.UnitMillisecond, scale: 1},
 	recipe.ParamFeedbackDB: {canonicals: []string{"feedback"}, unit: xchange.UnitDecibel, scale: 1},
+	recipe.ParamWetDB:      {canonicals: []string{"mix", "wet", "level"}, unit: xchange.UnitDecibel, scale: 1},
 	recipe.ParamRT60S:      {canonicals: []string{"decay", "time"}, unit: xchange.UnitSecond, scale: 1},
 	recipe.ParamRateHz:     {canonicals: []string{"rate", "speed"}, unit: xchange.UnitHertz, scale: 1},
 	recipe.ParamDepth:      {canonicals: []string{"depth", "intensity"}, unit: xchange.UnitPercent, scale: 100},

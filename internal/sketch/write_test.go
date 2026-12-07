@@ -1,10 +1,13 @@
 package sketch
 
 import (
+	"encoding/json"
+	"math"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
@@ -71,4 +74,73 @@ func sketchOf(t *testing.T, device, name string) Result {
 		t.Fatalf("FromProfile(%s): %v", device, err)
 	}
 	return result
+}
+
+// What the recording measured has to reach the device itself: the time on the
+// free-time face of the knob, the repeat level as the fraction it describes, the
+// room decay on the reverb's own time knob. Reading the written file back is the
+// only proof that needs no trust in the report.
+func TestAMeasuredEffectReachesTheDevice(t *testing.T) {
+	dir := t.TempDir()
+	result := sketchOf(t, "gigboard", "Riff")
+
+	written, err := Write(result, dir, convert.DeviceGigboard, "", false)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	summary := decodeRig(t, written.DeviceFile)
+
+	if got := knobOf(summary, "AIR Delay", "Delay"); got != 380.0 {
+		t.Fatalf("AIR Delay time = %v, want the measured 380 ms", got)
+	}
+	if got := knobOf(summary, "AIR Delay", "Feedback"); math.Abs(percent(got)-50.1) > 1 {
+		t.Fatalf("AIR Delay feedback = %v, want about 50 percent for minus 6 dB per repeat", got)
+	}
+	if got := knobOf(summary, "AIR Reverb", "Time"); got != 1.2 {
+		t.Fatalf("AIR Reverb time = %v, want the measured 1.2 s", got)
+	}
+	if got := knobOf(summary, "Tremolo", "Rate"); got != 5.0 {
+		t.Fatalf("Tremolo rate = %v, want the measured 5 Hz", got)
+	}
+}
+
+// percent reads a written knob as a number, whichever numeric type it came back
+// as.
+func percent(value any) float64 {
+	switch v := value.(type) {
+	case float64:
+		return v
+	case int:
+		return float64(v)
+	}
+	return -1
+}
+
+// knobOf is one written knob's value in the rig, and zero when the module or the
+// knob is absent.
+func knobOf(summary rig.Summary, module, key string) float64 {
+	for _, m := range summary.Modules {
+		if m.Name == module {
+			return percent(m.Params[key])
+		}
+	}
+	return 0
+}
+
+// decodeRig reads the device file the draft was written to.
+func decodeRig(t *testing.T, path string) rig.Summary {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	var file rig.RigFile
+	if err := json.Unmarshal(data, &file); err != nil {
+		t.Fatalf("parse %s: %v", path, err)
+	}
+	summary, err := rig.Describe(&file)
+	if err != nil {
+		t.Fatalf("describe %s: %v", path, err)
+	}
+	return summary
 }
