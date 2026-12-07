@@ -26,7 +26,7 @@ Available Commands:
   map          Map a preset from one device to another
   mcp          Install or uninstall the MCP server in a client
   read         Read any preset into the neutral form every device can be written from
-  recipe       Browse the recipe library and apply one to a device
+  recipe       Browse the recipe library, apply one, or harvest one from a preset
   report       Render an HTML report for an existing .rig file
   search       Fuzzy-search amps, cabs, mics and effects by name or the real hardware they emulate
   serve        Run the MCP server over stdio

@@ -10,7 +10,10 @@ package recipes
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"sort"
 	"strings"
 
@@ -55,6 +58,96 @@ func Load() ([]Entry, error) {
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
 	return entries, nil
+}
+
+// LoadFile reads a library from disk, so a person can keep recipes of their own
+// beside the ones this build ships. The format is the shipped library's own, so
+// a harvested file opens in an editor and reads like the rest.
+func LoadFile(path string) ([]Entry, error) {
+	content, err := os.ReadFile(path) // #nosec G304 -- the path is the library a person named
+	if err != nil {
+		return nil, fmt.Errorf("recipes: read %s: %w", path, err)
+	}
+	var entries []Entry
+	if err := json.Unmarshal(content, &entries); err != nil {
+		return nil, fmt.Errorf("recipes: parse %s: %w", path, err)
+	}
+	for i, entry := range entries {
+		if err := entry.validate(); err != nil {
+			return nil, fmt.Errorf("recipes: %s entry %d: %w", path, i, err)
+		}
+	}
+	return entries, nil
+}
+
+// SaveFile writes a library, so a harvested recipe is something a person can
+// read, edit and keep.
+func SaveFile(path string, entries []Entry) error {
+	content, err := json.MarshalIndent(entries, "", "  ")
+	if err != nil {
+		return fmt.Errorf("recipes: write %s: %w", path, err)
+	}
+	if err := os.WriteFile(path, append(content, '\n'), 0o600); err != nil {
+		return fmt.Errorf("recipes: write %s: %w", path, err)
+	}
+	return nil
+}
+
+// AddToFile adds an entry to a library file, creating the file when it is not
+// there and replacing an entry of the same name, so harvesting the same preset
+// twice updates what it wrote rather than duplicating it.
+func AddToFile(path string, entry Entry) error {
+	if err := entry.validate(); err != nil {
+		return fmt.Errorf("recipes: %w", err)
+	}
+	entries, err := LoadFile(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return SaveFile(path, Merge(entries, []Entry{entry}))
+}
+
+// Shelf is the library this build ships plus any files given, merged by name: a
+// person's own take on a recipe wins over ours, so a harvested tone is never
+// hidden behind a shipped one of the same name.
+func Shelf(paths []string) ([]Entry, error) {
+	entries, err := Load()
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		if strings.TrimSpace(path) == "" {
+			continue
+		}
+		fileEntries, err := LoadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		entries = Merge(entries, fileEntries)
+	}
+	return entries, nil
+}
+
+// Merge combines shelves, a later entry replacing an earlier one of the same
+// name, and keeps them sorted so a listing reads the same however it was built.
+func Merge(shelves ...[]Entry) []Entry {
+	byName := map[string]Entry{}
+	var order []string
+	for _, shelf := range shelves {
+		for _, entry := range shelf {
+			key := strings.ToLower(strings.TrimSpace(entry.Name))
+			if _, seen := byName[key]; !seen {
+				order = append(order, key)
+			}
+			byName[key] = entry
+		}
+	}
+	entries := make([]Entry, 0, len(order))
+	for _, key := range order {
+		entries = append(entries, byName[key])
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
+	return entries
 }
 
 // validate reports the first thing that would make an entry unusable, so a

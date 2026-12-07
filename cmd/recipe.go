@@ -12,18 +12,29 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
+// recipeLibraries are the library files the commands search beside the shipped
+// shelf, so a person's own harvested tones are as askable as ours.
+var recipeLibraries []string
+
 func newRecipeCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "recipe",
-		Short: "Browse the recipe library and apply one to a device",
+		Short: "Browse the recipe library, apply one, or harvest one from a preset",
 		Long: "The library holds starting points written down rather than read off a device: a " +
 			"gain class, the ingredients a tone is built from and the numbers between them, each " +
 			"with a note on where its numbers come from. Applying one drafts the preset through " +
-			"the same path a recording takes, so the device's own models and limits apply.",
+			"the same path a recording takes, so the device's own models and limits apply. " +
+			"Harvesting reads a preset you already play and writes it down as an entry, so the " +
+			"library grows from your own tones.",
 	}
-	cmd.AddCommand(newRecipeListCmd(), newRecipeShowCmd(), newRecipeApplyCmd())
+	cmd.PersistentFlags().StringArrayVarP(&recipeLibraries, "library", "l", nil,
+		"additional library file to search and apply from (repeatable)")
+	cmd.AddCommand(newRecipeListCmd(), newRecipeShowCmd(), newRecipeApplyCmd(), newRecipeHarvestCmd())
 	return cmd
 }
+
+// recipeShelf is the shipped library plus any files named with --library.
+func recipeShelf() ([]recipes.Entry, error) { return recipes.Shelf(recipeLibraries) }
 
 func newRecipeListCmd() *cobra.Command {
 	return &cobra.Command{
@@ -31,7 +42,7 @@ func newRecipeListCmd() *cobra.Command {
 		Short: "List the recipes matching every word given",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			entries, err := recipes.Load()
+			entries, err := recipeShelf()
 			if err != nil {
 				return err
 			}
@@ -46,7 +57,7 @@ func newRecipeShowCmd() *cobra.Command {
 		Short: "Show one recipe in full",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			entries, err := recipes.Load()
+			entries, err := recipeShelf()
 			if err != nil {
 				return err
 			}
@@ -97,7 +108,7 @@ func newRecipeApplyCmd() *cobra.Command {
 // runRecipeApply resolves the entry, reads the optional recording, drafts and
 // writes.
 func runRecipeApply(cmd *cobra.Command, name string, flags recipeApplyFlags) error {
-	entries, err := recipes.Load()
+	entries, err := recipeShelf()
 	if err != nil {
 		return err
 	}
@@ -126,6 +137,73 @@ func runRecipeApply(cmd *cobra.Command, name string, flags recipeApplyFlags) err
 		return err
 	}
 	return printJSON(cmd.OutOrStdout(), written)
+}
+
+// recipeHarvestFlags are the harvest command's inputs.
+type recipeHarvestFlags struct {
+	device string
+	serial string
+	name   string
+	tags   []string
+	out    string
+}
+
+func newRecipeHarvestCmd() *cobra.Command {
+	var flags recipeHarvestFlags
+	cmd := &cobra.Command{
+		Use:   "harvest <preset>",
+		Short: "Write a preset you already play down as a library entry",
+		Long: "Read a preset in any format this tool decodes and write it down as a recipe: the " +
+			"gain class from the amp's catalog tags, the effects from the blocks it plays, and " +
+			"every value the preset stores in the units the recipe speaks. Without --out the entry " +
+			"is printed, so you can look before you keep it.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runRecipeHarvest(cmd, args[0], flags)
+		},
+	}
+	cmd.Flags().StringVarP(&flags.device, "device", "d", "",
+		"source device, when the file's extension does not say it: "+strings.Join(convert.Sources(), ", "))
+	cmd.Flags().StringVar(&flags.serial, "serial", "", "the Quad Cortex unit's serial, which its .pb files need")
+	cmd.Flags().StringVarP(&flags.name, "name", "n", "", "name for the entry (default: the preset's own name)")
+	cmd.Flags().StringArrayVar(&flags.tags, "tag", nil, "tags to add beyond the gain class and the effects (repeatable)")
+	cmd.Flags().StringVarP(&flags.out, "out", "o", "", "library file to add the entry to (created if absent)")
+	return cmd
+}
+
+// runRecipeHarvest reads the preset, harvests the recipe, and either prints it or
+// adds it to a library file.
+func runRecipeHarvest(cmd *cobra.Command, path string, flags recipeHarvestFlags) error {
+	source := flags.device
+	if source == "" {
+		source = convert.SourceDevice(path)
+	}
+	preset, err := convert.Read(source, path, flags.serial)
+	if err != nil {
+		return err
+	}
+	name := flags.name
+	if strings.TrimSpace(name) == "" {
+		name = preset.Name
+	}
+	entry, err := recipes.Harvest(preset, source, name)
+	if err != nil {
+		return err
+	}
+	entry.Tags = append(entry.Tags, flags.tags...)
+	if flags.out == "" {
+		return printJSON(cmd.OutOrStdout(), entry)
+	}
+	if err := recipes.AddToFile(flags.out, entry); err != nil {
+		return err
+	}
+	return printJSON(cmd.OutOrStdout(), harvested{Library: flags.out, Entry: entry})
+}
+
+// harvested is what harvest prints when it wrote the entry to a library.
+type harvested struct {
+	Library string        `json:"library"`
+	Entry   recipes.Entry `json:"entry"`
 }
 
 // profileFrom analyses an optional recording; nil means the recipe alone decides.

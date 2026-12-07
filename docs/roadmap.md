@@ -34,11 +34,14 @@ words a player uses and calculates the milliseconds and seconds itself. Inside a
 terminal the questions are gum menus; with gum absent the flags answer them, so
 the pipeline runs unattended.
 
-Still open:
+**Harvesting works**: `recipe harvest` reads a preset you already play into an
+entry, and `--library` puts your own shelf beside the shipped one. Still open:
 
-- **Harvested recipes.** Everything in the library is ours. Nothing reads a
-  recipe out of an existing preset as a reusable entry, and no third-party
-  collection has been studied; their text is not copied without a licence.
+- **Nothing third-party.** Everything shipped is ours; no outside collection has
+  been studied, and their text is not copied without a licence.
+- **Only the chain and its values.** A harvest names the gain class, the effects
+  and the numbers; the amp's own tone knobs and the cab are not part of a recipe
+  yet, so harvesting and re-applying a preset returns its shape, not its dial.
 - **More of the vocabulary.** One echo per choice, one room per choice. A player
   who wants "dotted eighth behind a plate, but only on the neck" writes it by
   hand in the intermediate preset.

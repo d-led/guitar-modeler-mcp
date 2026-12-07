@@ -15,9 +15,11 @@ import (
 func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 	s.Register(mcp.Tool{
 		Name:        "recipe",
-		Description: "The recipe library: starting points written down rather than read off a device, each with a gain class, the ingredients a tone is built from, the numbers between them and a note on where those numbers come from. action=list searches by any words given (a tag such as metal or ambient, the gain, the instrument, the name); action=show returns one entry in full; action=apply drafts it for a device through the same path sketch_preset takes, so the device's own models and limits apply, and writes the neutral preset plus the device's file where it takes one. Give `from` on apply and a recording also sets the front-panel knobs, so the recipe's chain meets the take's tone.",
+		Description: "The recipe library: starting points written down rather than read off a device, each with a gain class, the ingredients a tone is built from, the numbers between them and a note on where those numbers come from. action=list searches by any words given (a tag such as metal or ambient, the gain, the instrument, the name); action=show returns one entry in full; action=apply drafts it for a device through the same path sketch_preset takes, so the device's own models and limits apply, and writes the neutral preset plus the device's file where it takes one. Give `from` on apply and a recording also sets the front-panel knobs, so the recipe's chain meets the take's tone. action=harvest reads a preset the caller already plays and writes it down as an entry - gain class from the amp's catalog tags, effects from its blocks, values in canonical units - printing it, or adding it to the file named by `library`. Name `library` on the other actions to search a harvested shelf beside the shipped one.",
 		InputSchema: objectSchema(map[string]any{
-			"action":        stringSchema("list, show or apply."),
+			"action":        stringSchema("list, show, apply or harvest."),
+			"library":       stringSchema("Additional library file to search or harvest into (harvest creates it)."),
+			"preset_file":   stringSchema("Preset to harvest, on harvest: any format this tool decodes."),
 			"name":          stringSchema("The recipe's name, for show and apply (e.g. High Gain Lead)."),
 			"words":         arraySchema("Words to search for on list: any tag, the gain class, the instrument or part of a name.", stringSchema("One word.")),
 			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair or quad-cortex."),
@@ -34,7 +36,7 @@ func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 
 // recipe answers the library's three actions.
 func (r *Registrar) recipe(ctx context.Context, args map[string]any) (string, error) {
-	entries, err := recipes.Load()
+	entries, err := recipes.Shelf(argStrings(args["library"]))
 	if err != nil {
 		return "", err
 	}
@@ -43,8 +45,43 @@ func (r *Registrar) recipe(ctx context.Context, args map[string]any) (string, er
 		return marshal(recipes.Find(entries, argStrings(args["words"])))
 	case "show", "apply":
 		return r.recipeEntry(ctx, entries, args)
+	case "harvest":
+		return r.recipeHarvest(args)
 	}
-	return "", fmt.Errorf("action %q is not one of list, show or apply", argString(args, "action"))
+	return "", fmt.Errorf("action %q is not one of list, show, apply or harvest", argString(args, "action"))
+}
+
+// recipeHarvest reads a preset into an entry and, when a library file is named,
+// adds it to that file.
+func (r *Registrar) recipeHarvest(args map[string]any) (string, error) {
+	path := argString(args, "preset_file")
+	if strings.TrimSpace(path) == "" {
+		return "", fmt.Errorf("preset_file is required on harvest")
+	}
+	source := argString(args, "source_device")
+	if strings.TrimSpace(source) == "" {
+		source = convert.SourceDevice(path)
+	}
+	preset, err := convert.Read(source, path, argString(args, "serial"))
+	if err != nil {
+		return "", err
+	}
+	name := argString(args, "name")
+	if strings.TrimSpace(name) == "" {
+		name = preset.Name
+	}
+	entry, err := recipes.Harvest(preset, source, name)
+	if err != nil {
+		return "", err
+	}
+	library := argString(args, "library")
+	if strings.TrimSpace(library) == "" {
+		return marshal(entry)
+	}
+	if err := recipes.AddToFile(library, entry); err != nil {
+		return "", err
+	}
+	return marshal(map[string]any{"library": library, "entry": entry})
 }
 
 // recipeEntry answers show and apply, which both need one named entry.

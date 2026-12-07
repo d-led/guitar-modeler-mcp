@@ -1390,11 +1390,14 @@ note value ("a dotted eighth at 96 bpm is 469 ms", which the hint records beside
 the number). Inside a terminal the questions are menus; in a script the flags
 answer them, so nothing has to wait for a person.
 
-The tempo is one number, so it is stored once: the echo's spacing is calculated
-from it, and the preset carries it (`tempo_bpm` in the neutral form) into every
-device that has a tempo field - the Gigboard's rig, the GP-200's preset, the
-THR's - so an effect the player adds on the unit follows the same beat. A
-slapback ignores the beat, but a song tempo a person named is still kept.
+The tempo is stored once: the preset carries `tempo_bpm` into every device with a
+tempo field, so an effect added on the unit follows the same beat.
+
+### Harvesting a tone you already play
+
+`recipe` `action=harvest` (CLI `gmm recipe harvest <preset> --out mine.json`) reads
+any preset this tool decodes into an entry; `--library` puts that file beside the
+shipped shelf, and a same-named entry wins.
 
 ### Starting from a recipe instead of a recording
 

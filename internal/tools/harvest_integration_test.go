@@ -1,0 +1,72 @@
+package tools
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/recipes"
+)
+
+// Harvesting through the tool is how an agent turns a preset a player already
+// uses into something the library can hand back by name.
+func TestIntegrationRecipeHarvestsAPresetIntoALibrary(t *testing.T) {
+	server := newIntegrationServer(t)
+	dir := t.TempDir()
+	library := filepath.Join(dir, "mine.json")
+
+	sketched := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "sketch_preset",
+		"arguments": map[string]any{
+			"file": writeSketchFixture(t, dir), "target_device": "gigboard", "name": "Harvested",
+		},
+	}))
+	deviceFile := deviceFilePath(t, sketched, dir)
+
+	out := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "recipe",
+		"arguments": map[string]any{
+			"action": "harvest", "preset_file": deviceFile, "name": "My Own Tone", "library": library,
+		},
+	}))
+	mustContain(t, out, `"library"`, "My Own Tone", `"gain_class"`)
+
+	entries, err := recipes.LoadFile(library)
+	if err != nil {
+		t.Fatalf("read the harvested library: %v", err)
+	}
+	if len(entries) != 1 || entries[0].Name != "My Own Tone" {
+		t.Fatalf("the entry was not kept: %+v", entries)
+	}
+
+	listed := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name":      "recipe",
+		"arguments": map[string]any{"action": "list", "words": []any{"own"}, "library": []any{library}},
+	}))
+	mustContain(t, listed, "My Own Tone")
+}
+
+// TestIntegrationRecipeHarvestPrintsWithoutALibrary: looking before keeping needs
+// no file at all.
+func TestIntegrationRecipeHarvestPrintsWithoutALibrary(t *testing.T) {
+	server := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	sketched := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "sketch_preset",
+		"arguments": map[string]any{
+			"file": writeSketchFixture(t, dir), "target_device": "gigboard", "name": "Look",
+		},
+	}))
+	deviceFile := deviceFilePath(t, sketched, dir)
+
+	out := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name":      "recipe",
+		"arguments": map[string]any{"action": "harvest", "preset_file": deviceFile},
+	}))
+
+	mustContain(t, out, `"note"`, "Harvested from", `"version"`)
+	if _, err := os.Stat(filepath.Join(dir, "Look.json")); err == nil {
+		t.Fatal("harvest without a library should write no file")
+	}
+}

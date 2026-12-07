@@ -253,6 +253,7 @@ mindmap
     read
     recipe
       apply
+      harvest
       list
       show
     report
