@@ -345,7 +345,7 @@ Flags:
 ## `guitar-modeler-mcp configure`
 
 ```text
-Answer a few questions in the words a player uses and get a preset out. Nothing asks for a unit: a space is named and an echo is named, and the milliseconds a delay takes are calculated from the tempo and the note value. Inside a terminal the questions are menus and a text box; in a script the flags answer them, so the same pipeline runs without anyone watching.
+Answer a few questions in the words a player uses and get a preset out. Nothing asks for a unit: a space is named and an echo is named, and the milliseconds a delay takes are calculated from the tempo and the note value. Inside a terminal the questions are a built-in wizard - the arrow keys move, enter picks, a number picks in one press and q leaves - with nothing to install; a pipe answers with the same numbers, and the flags answer everything, so the pipeline runs without anyone watching.
 
 Usage:
   guitar-modeler-mcp configure [flags]
