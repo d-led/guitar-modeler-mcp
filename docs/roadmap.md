@@ -41,9 +41,17 @@ entry, and `--library` puts your own shelf beside the shipped one. Still open:
   been studied, and their text is not copied without a licence.
 - **The dial travels, the cab does not.** A harvest carries the amp's front panel
   (gain, bass, mid, treble, presence), so re-applying a preset returns the dial as
-  well as the shape - a recording still outranks it. The cabinet does not: a cab
-  has no size or construction tags in the catalog, so a draft keeps the target's
-  first cab and says so.
+  well as the shape - a recording still outranks it. The cabinet stays behind and
+  the entry says so (`uncertain`).
+- **Why the cab cannot travel yet: the catalogs do not agree on what a cab is.**
+  The Gigboard catalog has a `speakers` field (1x8 … 4x15) and the THR names its
+  own size ("British 4x12", "American 4x10"), so those two could be matched. The
+  GP-200's cabs are model codes with no size in sight - `SUP ZEP`, `TWD CP`,
+  `DARK LUX`, ninety of them - and a Mooer's are only half readable ("US DLX
+  112"). A class would therefore match on some targets and fall back to the first
+  cab on others, which is worse than saying plainly that the cab did not travel.
+  Doing it properly needs a speaker size per cab model from the device's own
+  documentation, for every device that has cabs.
 - **More of the vocabulary.** One echo per choice, one room per choice. A player
   who wants "dotted eighth behind a plate, but only on the neck" writes it by
   hand in the intermediate preset.
