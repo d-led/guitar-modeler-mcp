@@ -250,6 +250,7 @@ mindmap
     mcp
       install
       uninstall
+    models
     read
     recipe
       apply

@@ -282,3 +282,50 @@ func gp200ParamNames(code uint32) []string {
 	sort.Strings(out)
 	return out
 }
+
+// Find lists the models a device can be asked for, filtered by kind and by words
+// that must each appear in the model's name, the hardware it emulates, or its
+// tags. It is what answers "which names may I pass to --amp", for every device,
+// where the rich catalog listing covers only the Gigboard.
+func Find(device, kind string, words []string) ([]cookbook.Ingredient, error) {
+	catalog, err := Lookup(device)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]cookbook.Ingredient, 0, len(catalog))
+	for _, ing := range catalog {
+		if kind != "" && !kindMatches(kind, ing.Kind) {
+			continue
+		}
+		if !hasWords(ing, words) {
+			continue
+		}
+		out = append(out, ing)
+	}
+	return out, nil
+}
+
+// kindMatches reads "amp" as both amp kinds, because a person asking for the amps
+// of a device means the bass amps too.
+func kindMatches(want, kind string) bool {
+	switch strings.ToLower(strings.TrimSpace(want)) {
+	case "amp":
+		return kind == cookbook.KindAmp || kind == cookbook.KindBassAmp
+	case "cab":
+		return kind == cookbook.KindCab
+	case "fx", "effect":
+		return kind == cookbook.KindFX
+	}
+	return kind == want
+}
+
+// hasWords reports whether every word is somewhere in the entry.
+func hasWords(ing cookbook.Ingredient, words []string) bool {
+	haystack := strings.ToLower(strings.Join(append([]string{ing.Name, ing.Ref}, ing.Tags...), " "))
+	for _, word := range words {
+		if !strings.Contains(haystack, strings.ToLower(strings.TrimSpace(word))) {
+			return false
+		}
+	}
+	return true
+}

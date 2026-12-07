@@ -58,6 +58,14 @@ entry, and `--library` puts your own shelf beside the shipped one. Still open:
 - **More than one block per kind.** Neither the library nor the configurator
   builds a two-amp or dual-delay chain.
 
+## A bass recipe on a device that does not tag its bass amps
+
+The Gigboard catalog marks its bass amps, so a bass profile drafts for it. The
+GP-200, whose 76 amps include `Classic Bass`, `Foxy Bass`, `Mess Bass`, `Mini
+Bass` and `Bass Pre`, tags them all as guitar amps, so a bass recipe refuses that
+target with "the gp200 catalog has no bassamp block" rather than picking one.
+Until the catalog says which are bass, `--amp` is the way through.
+
 ## Numbers a device cannot take
 
 A measurement is placed when a knob on the target measures the same thing, and

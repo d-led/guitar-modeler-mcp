@@ -194,3 +194,17 @@ edit there, bounce, measure here again.
    clip once normalised, so a bounce or a streaming target no longer needs
    another analyzer. Keep them out of the preset: they are delivery levels
    against full scale, not amp gain.
+
+## Why our numbers are not theirs
+
+Measured on one DI file, our `spectral_flatness` is 0.00097 where `audio-mcp`
+reports 0.021 and `audio-analyzer-rs` 0.0267 - ours is the power-domain figure over
+100 Hz-10 kHz and √0.00097 = 0.031 lands in their magnitude-domain range, so the
+gap is a convention. Those two also report LUFS −29.6 and −26.6 for the same file,
+three units apart, because one decodes to mono and the other sums stereo. Our
+`dynamics.loudness_range_db` (19.39 dB) is not their `crest_factor_db` (25.62 dB),
+and their band energies are RMS while ours are dB relative.
+
+Never convert a foreign number into ours: re-measure the file with the tool whose
+vocabulary you will use, and keep every number that reaches a recipe or a design in
+this tool's units. Unmeasured entries stay unmeasured rather than guessed.

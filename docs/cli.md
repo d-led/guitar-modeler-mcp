@@ -25,6 +25,7 @@ Available Commands:
   level        Estimate a rig's output level and recommend a RigVolume
   map          Map a preset from one device to another
   mcp          Install or uninstall the MCP server in a client
+  models       List the model names a device can be asked for by name
   read         Read any preset into the neutral form every device can be written from
   recipe       Browse the recipe library, apply one, or harvest one from a preset
   report       Render an HTML report for an existing .rig file

@@ -356,3 +356,55 @@ func namesOfKind(ingredients []cookbook.Ingredient, kind string) []string {
 	}
 	return out
 }
+
+// Find is what answers "which names may I pass to --amp", so it has to read a
+// person's kind word and narrow by words they would say.
+func TestFindListsTheNamesADeviceCanBeAsked(t *testing.T) {
+	found, err := Find("gp200", "amp", []string{"mess4"})
+	if err != nil {
+		t.Fatalf("Find: %v", err)
+	}
+	if len(found) == 0 {
+		t.Fatal("the GP-200 models a Mesa Mark IV, and the name should find it")
+	}
+	for _, in := range found {
+		if !strings.Contains(strings.ToLower(in.Name+" "+in.Ref), "mess4") &&
+			!strings.Contains(strings.ToLower(in.Ref), "mark iv") {
+			t.Fatalf("%q does not match the word asked for", in.Name)
+		}
+	}
+}
+
+// TestFindReadsAmpAsBothAmpKinds: a person asking for a device's amps means its
+// bass amps too.
+func TestFindReadsAmpAsBothAmpKinds(t *testing.T) {
+	found, err := Find("gigboard", "amp", nil)
+	if err != nil {
+		t.Fatalf("Find: %v", err)
+	}
+	bass := 0
+	for _, in := range found {
+		if in.Kind == cookbook.KindBassAmp {
+			bass++
+		}
+	}
+	if bass == 0 {
+		t.Fatalf("%d amps and not one bass amp: the Gigboard catalog has bass models", len(found))
+	}
+}
+
+// TestFindNarrowsByKind for the cabinets a draft's --cab can name.
+func TestFindNarrowsByKind(t *testing.T) {
+	found, err := Find("thr", "cab", []string{"4x12"})
+	if err != nil {
+		t.Fatalf("Find: %v", err)
+	}
+	if len(found) == 0 {
+		t.Fatal("the THR names its cabinets by speaker configuration")
+	}
+	for _, in := range found {
+		if in.Kind != cookbook.KindCab {
+			t.Fatalf("%q is a %s, and only cabinets were asked for", in.Name, in.Kind)
+		}
+	}
+}

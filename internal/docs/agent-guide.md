@@ -1267,17 +1267,11 @@ things it does not do, each with the next step:
   field, and only when both were captured the same way (`input` kind, pickup):
   the same amp through a DI and a close mic is not a like-for-like comparison.
 
-**Never convert a foreign number into ours.** Measured on one DI file, our
-`spectral_flatness` is 0.00097 where `audio-mcp` reports 0.021 and
-`audio-analyzer-rs` 0.0267 — ours is the power-domain figure over 100 Hz–10 kHz
-and √0.00097 = 0.031 lands in their magnitude-domain range, so the gap is a
-convention. Those two also report LUFS −29.6 and −26.6 for the same file, three
-units apart, because one decodes to mono and the other sums stereo. Our
-`dynamics.loudness_range_db` (19.39 dB) is not their `crest_factor_db` (25.62
-dB), and their band energies are RMS while ours are dB relative. Re-measure the
-file with the tool whose vocabulary you will use, and keep every number that
-reaches a recipe or a design in this tool's units. Unmeasured entries stay
-unmeasured here rather than guessed.
+**Never convert a foreign number into ours.** The same DI file reads 0.00097,
+0.021 and 0.0267 in the three analyzers, which is a difference of convention, not
+of sound; `docs/other-mcp-servers.md` records the figures and why they differ.
+Re-measure with the tool whose vocabulary you will use, and keep every number that
+reaches a recipe or a design in this tool's units.
 
 `docs/other-mcp-servers.md` in the repository records which of those servers
 were actually run, what they returned, and their licences.
@@ -1394,7 +1388,8 @@ tempo field, so an effect added on the unit follows the same beat.
 ### Naming the model yourself
 
 Some catalogs do not tag amps by gain, so a draft returns their first amp every
-time; `amp` and `cab` (`--amp`, `--cab`) say which model you mean.
+time; `amp` and `cab` (`--amp`, `--cab`) say which model, and `models`
+(`list_models`) lists the names a device takes.
 
 ### Harvesting a tone you already play
 

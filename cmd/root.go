@@ -87,6 +87,7 @@ func newRootCmd() *cobra.Command {
 	root.AddCommand(
 		newServeCmd(),
 		newCatalogCmd(),
+		newModelsCmd(),
 		newTranslateCmd(),
 		newSearchCmd(),
 		newFxPlacementCmd(),
