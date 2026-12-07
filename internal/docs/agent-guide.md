@@ -887,6 +887,15 @@ at 0%) is refused, with a hint on what to lower or raise. `design_rig`'s
 `output_level` (and the `input_gain`, amp `Master` and cab `OutGain`) are all
 capped, so an accidental `output_level: 100` is rejected rather than written.
 
+Whether a chain will *play* is a separate question, and `validate_preset` (CLI
+`gmm validate <preset>`) answers it for any format this tool reads: one amp, its
+cab after it, one of each model in a serial chain. Each finding names the rule,
+the block and the reason, so "the cab stands before the amp: a cabinet takes the
+amp's output and cannot feed it" is the report rather than a reading of the
+chain. A parallel chain is left alone - two amps in parallel is a rig somebody
+meant - and a finding is not a read error: the file may load and still be
+unplayable.
+
 ## Mooer devices & cross-device mapping
 
 Mooer devices use a **fixed nine-module chain** (FX, DS/OD, AMP, CAB, NS, EQ,

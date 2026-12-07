@@ -47,9 +47,23 @@ Still open:
 
 ## Legality rules for a chain
 
-Whether a chain is playable is checked by hand today: a cab after the amp, a gate
-before it, one block per slot on a fixed-chain device. Planned: deterministic
-rules in code first, then — only if interactions between them become the
-bottleneck — a compiled form (ROBDD, then ADD/SMT if numeric constraints must be
-solved together) so "is this chain legal, and why not" is a query rather than a
-review.
+**Started, deterministically.** `internal/chain` holds the rules a device plays
+by as plain code - one amp, its cab after it, one of each model in a serial chain
+- and answers with a named rule, the block and the reason. Reachable as
+`gmm validate <preset>` and the `validate_preset` tool, for any format the tool
+reads.
+
+Open, and deliberately not built yet:
+
+- **Rules beyond order.** A gate before the amp, a fixed slot per model, an
+  effect the device has no knob row for. Each is a rule like the four there are;
+  none needs more than the chain in hand.
+- **No compiled form.** A ROBDD was the fallback for rules that interact, and
+  four independent rules do not. Reach for it when a rule's validity depends on
+  another rule's outcome, not before; ADD/SMT only if numbers must be solved
+  together (a delay that must fit the tempo *and* the device's range, say).
+- **Parallel chains are unjudged.** Two amps in parallel, two cabs in lanes: a
+  rig somebody meant, and no rule here knows better.
+- **Only the neutral preset is checked.** Whether a *device file* violates the
+  device's own fixed chain (the Mooer's nine modules, the GP-200's order) is
+  still the encoder's business.

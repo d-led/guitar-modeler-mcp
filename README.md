@@ -263,6 +263,7 @@ mindmap
       amp
       cab
       mic
+    validate
 ```
 
 Every command with its description, and every MCP tool with its arguments,

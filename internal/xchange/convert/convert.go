@@ -107,6 +107,13 @@ func DefaultTarget(source string) string {
 	return DeviceGigboard
 }
 
+// Read decodes any preset file this tool can read into the neutral form,
+// without writing anything. source may be left to SourceDevice, which reads it
+// off the extension.
+func Read(source, path, serial string) (xchange.Preset, error) {
+	return decodeSource(source, path, serial)
+}
+
 // decodeSource reads the source file into the neutral form.
 func decodeSource(source, input, serial string) (xchange.Preset, error) {
 	switch source {
