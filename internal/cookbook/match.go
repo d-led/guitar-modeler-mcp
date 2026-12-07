@@ -199,8 +199,24 @@ func deviceOf(ingredients []Ingredient) string {
 	return ""
 }
 
-// bestMatch returns the highest-scoring target and whether it clears the bar.
+// sameModel is the target's block of the same name, when it has one.
+func sameModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
+	for _, t := range target {
+		if src.Kind == t.Kind && strings.EqualFold(strings.TrimSpace(src.Name), strings.TrimSpace(t.Name)) {
+			return t, true
+		}
+	}
+	return Ingredient{}, false
+}
+
+// bestMatch returns the highest-scoring target and whether it clears the bar. A
+// model the target already has is that model: scoring by kind, tags and hardware
+// alone picked the catalog's first block of a class, so writing a preset for the
+// device it came from could swap a named 4x12 for another 4x12.
 func bestMatch(src Ingredient, target []Ingredient) (Ingredient, float64, bool) {
+	if same, ok := sameModel(src, target); ok {
+		return same, 1, true
+	}
 	var best Ingredient
 	bestScore := -1.0
 	for _, t := range target {
@@ -238,6 +254,9 @@ func score(src, tgt Ingredient) float64 {
 
 // describe explains a match in one line: the shared tags that carried it.
 func describe(src, tgt Ingredient) string {
+	if strings.EqualFold(strings.TrimSpace(src.Name), strings.TrimSpace(tgt.Name)) {
+		return "same model"
+	}
 	shared := intersect(src.Tags, tgt.Tags)
 	if len(shared) == 0 {
 		if src.Kind == tgt.Kind {
