@@ -110,6 +110,25 @@ func TestEstimateReverbTailMeasuresTheDecay(t *testing.T) {
 	}
 }
 
+func TestEstimateReverbTailFindsATailBeforeTheLoudestPoint(t *testing.T) {
+	// A quiet note with room behind it, then the riff: the only exposed tail sits
+	// before the loudest point, and it is still the room.
+	quiet := reverbSignal(testRate, 0.15)
+	loud := make([]float64, testRate*2)
+	for i := range loud {
+		loud[i] = 2 * math.Sin(2*math.Pi*110*float64(i)/float64(testRate))
+	}
+	rt60, _ := EstimateReverbTail(signalAt(testRate, append(quiet, loud...)))
+
+	if !rt60.Valid() {
+		t.Fatal("no RT60, want the quiet opening's tail measured")
+	}
+	want := 60 / 8.686 * 0.15
+	if math.Abs(rt60.Value-want) > 0.3 {
+		t.Fatalf("RT60 = %.2f s, want %.2f s within 0.3 s", rt60.Value, want)
+	}
+}
+
 func TestEstimateReverbTailIsSilentOnASustainedNote(t *testing.T) {
 	rt60, drr := EstimateReverbTail(signalAt(testRate, sine(440, 1, testRate)))
 	if rt60.Valid() || drr.Valid() {

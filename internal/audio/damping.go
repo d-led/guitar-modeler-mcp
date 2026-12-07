@@ -104,11 +104,11 @@ func bandNoteOff(bands [][]float64, frameRate float64) (int, bool) {
 	for i := range mixed {
 		mixed[i] = bands[0][i] + bands[1][i]
 	}
-	peak, peakIndex := peakOf(mixed)
+	peak, _ := peakOf(mixed)
 	if peak < 1e-3 {
 		return 0, false
 	}
-	noteOff, dropDB := sharpestDrop(mixed, peakIndex, maxInt(1, int(noteOffWindowSeconds*frameRate)))
+	noteOff, dropDB := sharpestDrop(mixed, 0, maxInt(1, int(noteOffWindowSeconds*frameRate)))
 	if noteOff < 0 || dropDB < noteOffMinDropDB {
 		return 0, false
 	}

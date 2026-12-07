@@ -237,11 +237,11 @@ func reverbNoteOffs(s Signal) (envelope []float64, stops []int, ok bool) {
 	}
 	window := maxInt(1, int(0.01*float64(s.SampleRate)))
 	envelope = movingRMS(s.Samples, window)
-	peak, peakIndex := peakOf(envelope)
+	peak, _ := peakOf(envelope)
 	if peak < 1e-3 {
 		return nil, nil, false
 	}
-	stops = dropCandidates(envelope, peakIndex, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
+	stops = dropCandidates(envelope, 0, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
 	for _, stop := range stops {
 		if stop+int(0.05*float64(s.SampleRate)) >= len(envelope) {
 			continue
