@@ -25,6 +25,8 @@ func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 			"words":         arraySchema("Words to search for on list: any tag, the gain class, the instrument or part of a name.", stringSchema("One word.")),
 			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair or quad-cortex."),
 			"target_model":  stringSchema("Device model, where the device has more than one: the Mooer's GE150, GE200 or GE100Pro."),
+			"amp":           stringSchema("Optional amp model to use instead of the one the gain class picks."),
+			"cab":           stringSchema("Optional cabinet model to use instead of the catalog's first."),
 			"from":          stringSchema("Optional recording to take the front-panel knobs from on apply."),
 			"channel":       stringSchema("Channel to read of `from`: mix (default), left, right or side."),
 			"output_dir":    stringSchema("Directory to write into on apply (default: the current directory)."),
@@ -111,7 +113,8 @@ func (r *Registrar) recipeEntry(ctx context.Context, entries []recipes.Entry, ar
 	if err != nil {
 		return "", err
 	}
-	result, err := recipes.Draft(entry, profile, catalogDevice, sketch.Name(argString(args, "preset_name"), entry.Name))
+	result, err := recipes.Draft(entry, profile, catalogDevice, sketch.Name(argString(args, "preset_name"), entry.Name),
+		sketch.Choices(argString(args, "amp"), argString(args, "cab"))...)
 	if err != nil {
 		return "", err
 	}

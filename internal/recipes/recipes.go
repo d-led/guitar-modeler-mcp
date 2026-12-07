@@ -177,11 +177,11 @@ func (e Entry) validate() error {
 // Draft builds a preset from a library entry. A profile is optional: with one,
 // the front-panel knobs come from the recording and the recipe supplies the
 // chain; without one, the device's own defaults stand and the draft says so.
-func Draft(entry Entry, p *audio.Profile, device, name string) (sketch.Result, error) {
+func Draft(entry Entry, p *audio.Profile, device, name string, opts ...sketch.Option) (sketch.Result, error) {
 	if strings.TrimSpace(name) == "" {
 		name = entry.Name
 	}
-	return sketch.FromRecipe(entry.Recipe, p, device, name)
+	return sketch.FromRecipe(entry.Recipe, p, device, name, opts...)
 }
 
 // Find returns the entries matching every word: a tag, a gain class, an

@@ -78,6 +78,8 @@ type recipeApplyFlags struct {
 	outDir  string
 	from    string
 	channel string
+	amp     string
+	cab     string
 	irOnly  bool
 }
 
@@ -101,6 +103,8 @@ func newRecipeApplyCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&flags.outDir, "out", "o", "", "output directory (default: the current directory)")
 	cmd.Flags().StringVar(&flags.from, "from", "", "recording to take the front-panel knobs from")
 	cmd.Flags().StringVar(&flags.channel, "channel", "", "channel to read when --from is given: mix (default), left, right or side")
+	cmd.Flags().StringVar(&flags.amp, "amp", "", "amp model to use instead of the one the gain class picks")
+	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the catalog's first")
 	cmd.Flags().BoolVar(&flags.irOnly, "ir-only", false, "write only the neutral preset, no device file")
 	return cmd
 }
@@ -124,7 +128,8 @@ func runRecipeApply(cmd *cobra.Command, name string, flags recipeApplyFlags) err
 	if err != nil {
 		return err
 	}
-	result, err := recipes.Draft(entry, profile, catalogDevice, sketch.Name(flags.name, entry.Name))
+	result, err := recipes.Draft(entry, profile, catalogDevice, sketch.Name(flags.name, entry.Name),
+		sketch.Choices(flags.amp, flags.cab)...)
 	if err != nil {
 		return err
 	}

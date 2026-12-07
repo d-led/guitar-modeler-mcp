@@ -51,19 +51,19 @@ func Device(device, model string) (string, error) {
 
 // FromProfile sketches the first draft of a preset for device, named name.
 // device is a catalog name: any id ingredients.Lookup accepts (see Device).
-func FromProfile(p audio.Profile, device, name string) (Result, error) {
+func FromProfile(p audio.Profile, device, name string, opts ...Option) (Result, error) {
 	panel := voicing.Suggest(p)
 	catalog, err := ingredients.Lookup(device)
 	if err != nil {
 		return Result{}, err
 	}
-	return draft(catalog, &panel, recipe.FromProfile(p), device, name)
+	return draft(catalog, &panel, recipe.FromProfile(p), device, name, opts...)
 }
 
 // FromRecipe drafts a preset from a recipe that was written down rather than
 // measured - a starting point from the library - and, when a profile comes with
 // it, takes the front-panel knobs from that.
-func FromRecipe(rec recipe.Recipe, p *audio.Profile, device, name string) (Result, error) {
+func FromRecipe(rec recipe.Recipe, p *audio.Profile, device, name string, opts ...Option) (Result, error) {
 	catalog, err := ingredients.Lookup(device)
 	if err != nil {
 		return Result{}, err
@@ -73,13 +73,43 @@ func FromRecipe(rec recipe.Recipe, p *audio.Profile, device, name string) (Resul
 		suggested := voicing.Suggest(*p)
 		panel = &suggested
 	}
-	return draft(catalog, panel, rec, device, name)
+	return draft(catalog, panel, rec, device, name, opts...)
 }
+
+// An Option changes one decision a draft would otherwise make from the catalog's
+// own order: the amp, the cabinet, an effect. A person who knows what they want
+// says so, and the draft stops guessing.
+type Option func(*sketch)
+
+// WithAmp names the amp model instead of the one the gain class picks. It is how
+// a device whose catalog does not tag its amps by gain character stops returning
+// its first model every time.
+func WithAmp(model string) Option { return func(s *sketch) { s.ampModel = model } }
+
+// Choices turns the two models a command line can name into options, skipping
+// the ones nobody named.
+func Choices(amp, cab string) []Option {
+	var opts []Option
+	if strings.TrimSpace(amp) != "" {
+		opts = append(opts, WithAmp(amp))
+	}
+	if strings.TrimSpace(cab) != "" {
+		opts = append(opts, WithCab(cab))
+	}
+	return opts
+}
+
+// WithCab names the cabinet model instead of the catalog's first.
+func WithCab(model string) Option { return func(s *sketch) { s.cabModel = model } }
 
 // draft is the one path both entrances take: a recipe in, a preset and its
 // assumptions out.
-func draft(catalog []cookbook.Ingredient, panel *voicing.Suggestion, rec recipe.Recipe, device, name string) (Result, error) {
+func draft(catalog []cookbook.Ingredient, panel *voicing.Suggestion, rec recipe.Recipe, device, name string,
+	opts ...Option) (Result, error) {
 	s := &sketch{device: device, catalog: catalog, recipe: rec, measured: panel != nil}
+	for _, option := range opts {
+		option(s)
+	}
 	if panel != nil {
 		s.panel = s.verifiedPanel(*panel)
 	}
@@ -101,12 +131,19 @@ type sketch struct {
 	// measured anything.
 	measured bool
 	panel    voicing.DeviceView
+	// ampModel and cabModel are the models a person named, empty when the draft
+	// chooses.
+	ampModel string
+	cabModel string
 	notes    []string
 }
 
 // build lays the chain out as a guitar sees it: the pedals, then the amp, then
 // the cab.
 func (s *sketch) build(name string) (xchange.Preset, error) {
+	if err := s.checkNamedModels(); err != nil {
+		return xchange.Preset{}, err
+	}
 	amp, err := s.amp()
 	if err != nil {
 		return xchange.Preset{}, err
@@ -118,7 +155,11 @@ func (s *sketch) build(name string) (xchange.Preset, error) {
 		}
 	}
 	at = chain.Block(at, amp)
-	if cab, ok := s.cab(); ok {
+	cab, ok, err := s.cab()
+	if err != nil {
+		return xchange.Preset{}, err
+	}
+	if ok {
 		at = chain.Block(at, cab)
 	}
 	preset := xchange.Preset{
@@ -141,13 +182,9 @@ func (s *sketch) amp() (xchange.Block, error) {
 	if !ok {
 		return xchange.Block{}, fmt.Errorf("the recording's gain could not be measured, so there is no amp to choose")
 	}
-	model, tagged := s.pick(ing.Tag, ing.Kind)
-	if !tagged {
-		if model, ok = s.firstOfKind(ing.Kind); !ok {
-			return xchange.Block{}, fmt.Errorf("the %s catalog has no %s block", s.device, ing.Kind)
-		}
-		s.note("the %s catalog does not tag its amps by gain character, so %s, its first amp, stands in",
-			s.device, model.Name)
+	model, err := s.ampModelFor(ing)
+	if err != nil {
+		return xchange.Block{}, err
 	}
 	return xchange.Block{
 		Model:   model.Name,
@@ -157,6 +194,65 @@ func (s *sketch) amp() (xchange.Block, error) {
 		Params:  s.toneParams(ing, model),
 		Hint:    s.hintFor(ing, model),
 	}, nil
+}
+
+// checkNamedModels refuses a model the device does not have before anything is
+// drafted, so a typo is one clear error rather than a quiet substitution.
+func (s *sketch) checkNamedModels() error {
+	for _, named := range []struct {
+		model string
+		kinds []string
+	}{{s.ampModel, []string{cookbook.KindAmp, cookbook.KindBassAmp}}, {s.cabModel, []string{cookbook.KindCab}}} {
+		if strings.TrimSpace(named.model) == "" {
+			continue
+		}
+		if _, err := s.named(named.model, named.kinds...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ampModelFor is the amp model to draft with: the one a person named, else the
+// catalog's answer for the gain class, else its first amp with a note.
+func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error) {
+	if strings.TrimSpace(s.ampModel) != "" {
+		return s.named(s.ampModel, ing.Kind)
+	}
+	model, tagged := s.pick(ing.Tag, ing.Kind)
+	if tagged {
+		return model, nil
+	}
+	model, ok := s.firstOfKind(ing.Kind)
+	if !ok {
+		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s block", s.device, ing.Kind)
+	}
+	s.note("the %s catalog does not tag its amps by gain character, so %s, its first amp, stands in",
+		s.device, model.Name)
+	return model, nil
+}
+
+// named finds the model a person asked for, and says so when the device has no
+// such model rather than drafting something else.
+func (s *sketch) named(model string, kinds ...string) (cookbook.Ingredient, error) {
+	for _, ing := range s.catalog {
+		if !containsKind(kinds, ing.Kind) || !strings.EqualFold(strings.TrimSpace(ing.Name), strings.TrimSpace(model)) {
+			continue
+		}
+		return ing, nil
+	}
+	return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s called %q; `search` lists the models it has",
+		s.device, strings.Join(kinds, " or "), model)
+}
+
+// containsKind reports whether a block kind is one of the kinds a name may match.
+func containsKind(kinds []string, kind string) bool {
+	for _, k := range kinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
 }
 
 // ampRole is the block role of an amp ingredient: a bass profile gets a bass
@@ -314,15 +410,22 @@ var paramHuman = map[string]string{
 // cab is the speaker the recording cannot name, so the catalog's first cab
 // stands in: it is the device's own order, and the note says a person chose no
 // speaker here.
-func (s *sketch) cab() (xchange.Block, bool) {
+func (s *sketch) cab() (xchange.Block, bool, error) {
+	if strings.TrimSpace(s.cabModel) != "" {
+		chosen, err := s.named(s.cabModel, cookbook.KindCab)
+		if err != nil {
+			return xchange.Block{}, false, err
+		}
+		return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+	}
 	chosen, ok := s.firstOfKind(cookbook.KindCab)
 	if !ok {
 		s.note("the %s has no cab block, so the amp's own speaker stays as the device sets it", s.device)
-		return xchange.Block{}, false
+		return xchange.Block{}, false, nil
 	}
 	s.note("the cab is %s, the catalog's first: a recording does not say which speaker was in the room",
 		chosen.Name)
-	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true
+	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
 }
 
 // firstOfKind is the catalog's first block of a kind, which is the device's own

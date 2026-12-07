@@ -19,6 +19,8 @@ type sketchFlags struct {
 	channel  string
 	start    float64
 	duration float64
+	amp      string
+	cab      string
 	irOnly   bool
 }
 
@@ -54,6 +56,8 @@ func newSketchCmd() *cobra.Command {
 	cmd.Flags().StringVar(&flags.channel, "channel", "", "channel to read: mix (default), left, right or side")
 	cmd.Flags().Float64Var(&flags.start, "start", 0, "skip this many seconds from the beginning")
 	cmd.Flags().Float64Var(&flags.duration, "duration", 0, "analyze only this many seconds after --start (0 = to the end)")
+	cmd.Flags().StringVar(&flags.amp, "amp", "", "amp model to use instead of the one the gain class picks")
+	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the catalog's first")
 	cmd.Flags().BoolVar(&flags.irOnly, "ir-only", false, "write only the neutral preset, no device file")
 	return cmd
 }
@@ -79,7 +83,8 @@ func runSketch(cmd *cobra.Command, path string, flags sketchFlags) error {
 	if err != nil {
 		return err
 	}
-	result, err := sketch.FromProfile(profile, catalogDevice, sketch.Name(flags.name, path))
+	result, err := sketch.FromProfile(profile, catalogDevice, sketch.Name(flags.name, path),
+		sketch.Choices(flags.amp, flags.cab)...)
 	if err != nil {
 		return err
 	}

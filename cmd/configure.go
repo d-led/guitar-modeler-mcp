@@ -28,6 +28,8 @@ type configureFlags struct {
 	tempoBPM   float64
 	name       string
 	outDir     string
+	amp        string
+	cab        string
 	irOnly     bool
 }
 
@@ -54,6 +56,8 @@ func newConfigureCmd() *cobra.Command {
 	cmd.Flags().Float64Var(&flags.tempoBPM, "bpm", 0, "the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it")
 	cmd.Flags().StringVarP(&flags.name, "name", "n", "", "preset name (default: the gain and the space)")
 	cmd.Flags().StringVarP(&flags.outDir, "out", "o", "", "output directory (default: the current directory)")
+	cmd.Flags().StringVar(&flags.amp, "amp", "", "amp model to use instead of the one the gain class picks")
+	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the catalog's first")
 	cmd.Flags().BoolVar(&flags.irOnly, "ir-only", false, "write only the neutral preset, no device file")
 	return cmd
 }
@@ -77,7 +81,8 @@ func runConfigure(cmd *cobra.Command, flags configureFlags) error {
 	if err != nil {
 		return err
 	}
-	drafted, err := sketch.FromRecipe(rec, nil, device, sketch.Name(answers.Name, configure.Name(answers)))
+	drafted, err := sketch.FromRecipe(rec, nil, device, sketch.Name(answers.Name, configure.Name(answers)),
+		sketch.Choices(flags.amp, flags.cab)...)
 	if err != nil {
 		return err
 	}

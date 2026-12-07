@@ -1381,17 +1381,20 @@ from the hints without re-analysing the audio, and `map_preset` can take the
 
 ### Naming a tone in words, with no units asked for
 
-`configure` (CLI `gmm configure`) is the entrance for someone with no recording.
-It asks for a gain character, an instrument, a space and an echo - never a
-millisecond, never a decibel - and writes the neutral preset and the device file.
-A space comes with its own tail (a plate 1.6 s, a hall 2.4 s); an echo either
-keeps its own spacing (a slapback is 110 ms) or is calculated from a tempo and a
-note value ("a dotted eighth at 96 bpm is 469 ms", which the hint records beside
-the number). Inside a terminal the questions are menus; in a script the flags
-answer them, so nothing has to wait for a person.
+`configure` (CLI `gmm configure`) asks for a gain character, an instrument, a
+space and an echo - never a millisecond, never a decibel - and writes the neutral
+preset and the device file. A space carries its own tail and a slapback its own
+spacing; an echo measured against the beat is calculated from a tempo and a note
+value, and the hint records the arithmetic. Inside a terminal the questions are
+gum menus; in a script the flags answer them.
 
 The tempo is stored once: the preset carries `tempo_bpm` into every device with a
 tempo field, so an effect added on the unit follows the same beat.
+
+### Naming the model yourself
+
+Some catalogs do not tag amps by gain, so a draft returns their first amp every
+time; `amp` and `cab` (`--amp`, `--cab`) say which model you mean.
 
 ### Harvesting a tone you already play
 

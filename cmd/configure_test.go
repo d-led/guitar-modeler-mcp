@@ -90,6 +90,45 @@ func TestConfigureSaysHowToGetTheQuestionsWhenGumIsMissing(t *testing.T) {
 	}
 }
 
+// TestConfigureUsesTheModelsAPersonNames: a catalog that does not tag its amps by
+// gain character returns its first model every time, so the way out is to name
+// the one you mean.
+func TestConfigureUsesTheModelsAPersonNames(t *testing.T) {
+	dir := t.TempDir()
+
+	out, err := runCLIOutput("configure", "--device", "gp200", "--gain", "highgain",
+		"--amp", "Mess4 LD", "--cab", "Bad-KT", "--out", dir)
+	if err != nil {
+		t.Fatalf("configure with named models: %v", err)
+	}
+	report := decodeSketchReport(t, out)
+
+	preset := readPreset(t, report.DeviceFile)
+	if amp := blockOfRoleIn(t, preset, "amp"); amp.Model != "Mess4 LD" {
+		t.Errorf("amp = %q, want the model that was named", amp.Model)
+	}
+	if cab := blockOfRoleIn(t, preset, "cab"); cab.Model != "Bad-KT" {
+		t.Errorf("cab = %q, want the cabinet that was named", cab.Model)
+	}
+	if strings.Contains(strings.Join(report.Notes, " "), "stands in") || strings.Contains(strings.Join(report.Notes, " "), "catalog's first") {
+		t.Errorf("nothing stood in, a person chose: %v", report.Notes)
+	}
+}
+
+// TestConfigureRefusesAModelTheDeviceDoesNotHave: a typo is one clear error.
+func TestConfigureRefusesAModelTheDeviceDoesNotHave(t *testing.T) {
+	dir := t.TempDir()
+
+	_, err := runCLIOutput("configure", "--device", "gp200", "--gain", "highgain",
+		"--amp", "Not An Amp", "--out", dir)
+	if err == nil {
+		t.Fatal("the GP-200 has no such amp")
+	}
+	if !strings.Contains(err.Error(), "Not An Amp") {
+		t.Errorf("the error should name the model, got %q", err)
+	}
+}
+
 // TestConfigureNamesAValueTheDeviceCannotTake: the THR's reverb decay is a knob
 // position, not a measured tail, so the 1.6 s a plate costs is named rather
 // than left to look as if it were stored.
@@ -117,5 +156,17 @@ func blockNamed(t *testing.T, draft xchange.Preset, name string) xchange.Block {
 		}
 	}
 	t.Fatalf("the draft has no %s block: %+v", name, draft.Blocks())
+	return xchange.Block{}
+}
+
+// blockOfRoleIn returns the block of a role from a neutral preset.
+func blockOfRoleIn(t *testing.T, preset xchange.Preset, role string) xchange.Block {
+	t.Helper()
+	for _, block := range preset.Blocks() {
+		if string(block.Role) == role {
+			return block
+		}
+	}
+	t.Fatalf("the preset has no %s block: %+v", role, preset.Blocks())
 	return xchange.Block{}
 }

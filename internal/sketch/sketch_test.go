@@ -124,6 +124,69 @@ func TestAMeasuredToneIsSetOnTheAmpKnobsTheDeviceHas(t *testing.T) {
 	}
 }
 
+// TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose: a device whose catalog does
+// not tag its amps by gain still has the amp a person wants, and naming it is how
+// they get it instead of the first model every time.
+func TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose(t *testing.T) {
+	crunch := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+	}}
+
+	auto, err := FromRecipe(crunch, nil, "gp200", "Riff")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+	if !noteContains(auto.Notes, "its first amp, stands in") {
+		t.Fatalf("notes = %v, want the fallback named when nobody chooses", auto.Notes)
+	}
+
+	named, err := FromRecipe(crunch, nil, "gp200", "Riff", WithAmp("Mess4 LD"))
+	if err != nil {
+		t.Fatalf("FromRecipe with a named amp: %v", err)
+	}
+	if amp := blockOfRole(t, named.Preset.Blocks(), xchange.RoleAmp); amp.Model != "Mess4 LD" {
+		t.Fatalf("amp = %q, want the model that was named", amp.Model)
+	}
+	if noteContains(named.Notes, "stands in") {
+		t.Fatalf("notes = %v: nothing stood in, a person chose", named.Notes)
+	}
+}
+
+// TestANamedAmpTheDeviceDoesNotHaveIsAnError: a typo is one clear error, not a
+// silent substitution.
+func TestANamedAmpTheDeviceDoesNotHaveIsAnError(t *testing.T) {
+	crunch := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+	}}
+
+	_, err := FromRecipe(crunch, nil, "gp200", "Riff", WithAmp("Bogs Vee"))
+	if err == nil {
+		t.Fatal("the GP-200 has no such amp")
+	}
+	if !strings.Contains(err.Error(), "Bogs Vee") || !strings.Contains(err.Error(), "gp200") {
+		t.Errorf("the error should name the model and the device, got %q", err)
+	}
+}
+
+// TestANamedCabIsUsedInsteadOfTheFirst: a person who knows the speaker says it.
+func TestANamedCabIsUsedInsteadOfTheFirst(t *testing.T) {
+	crunch := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+	}}
+
+	result, err := FromRecipe(crunch, nil, "gigboard", "Riff", WithCab("4x12 65W"))
+	if err != nil {
+		t.Fatalf("FromRecipe with a named cab: %v", err)
+	}
+
+	if cab := blockOfRole(t, result.Preset.Blocks(), xchange.RoleCab); cab.Model != "4x12 65W" {
+		t.Fatalf("cab = %q, want the cabinet that was named", cab.Model)
+	}
+	if noteContains(result.Notes, "the catalog's first") {
+		t.Fatalf("notes = %v: the cab was chosen, so nothing stood in", result.Notes)
+	}
+}
+
 // TestARecordingOutranksTheDialInARecipe: a take is a measurement of this guitar
 // in this room, so it decides the front panel; a recipe's own dial only stands
 // in when nobody measured anything.
