@@ -81,3 +81,29 @@ func TestAllParamsHaveDescriptions(t *testing.T) {
 		}
 	}
 }
+
+// Some delay editors show only note divisions because every sampled block had
+// Sync on, but the device stores a plain time in milliseconds with Sync off
+// (+DEFAULT MONO.block: Delay 300, Sync off). The spec must say so, or a
+// measured time can never be written to those modules.
+func TestOverlayMarksDivisionOnlyTimeKnobsAsSynced(t *testing.T) {
+	for _, module := range []string{"AIR Delay", "Dyn Delay", "Pitch Delay"} {
+		m, ok := Get(module)
+		if !ok {
+			t.Fatalf("%s missing", module)
+		}
+		delay := m["Delay"]
+		if delay.Kind != "sync" {
+			t.Fatalf("%s.Delay kind = %q, want sync: it takes a time and a note value", module, delay.Kind)
+		}
+		if err := delay.Validate(320.0); err != nil {
+			t.Fatalf("%s.Delay 320 ms should be valid: %v", module, err)
+		}
+		if err := delay.Validate("1/4"); err != nil {
+			t.Fatalf("%s.Delay \"1/4\" should be valid: %v", module, err)
+		}
+		if err := delay.Validate("Bogus"); err == nil {
+			t.Fatalf("%s.Delay accepted a value that is no note division", module)
+		}
+	}
+}

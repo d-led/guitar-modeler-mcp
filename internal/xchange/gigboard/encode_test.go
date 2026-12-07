@@ -314,14 +314,12 @@ func containsText(values []string, want string) bool {
 	return false
 }
 
-// A measured value the target module cannot express must be named: the AIR
-// Delay's time knob lists note divisions, so a time in milliseconds has nowhere
-// to go, and a silent drop would leave the module playing its own default.
-func TestAValueTheDeviceKnobCannotTakeIsReported(t *testing.T) {
-	// given a draft whose delay time and repeat level are measured numbers
+// The time lands and the level does not: nothing on a delay module measures a
+// repeat level in decibels, so that one number is named instead of dropped in
+// silence, and the module keeps its own.
+func TestAMeasuredValueWithNoKnobIsNamed(t *testing.T) {
 	preset := delayDraft()
 
-	// when it is planned and encoded for the Gigboard
 	report, err := plan.Build(preset, "gigboard", ingredients.Lookup)
 	if err != nil {
 		t.Fatalf("plan.Build: %v", err)
@@ -331,15 +329,15 @@ func TestAValueTheDeviceKnobCannotTakeIsReported(t *testing.T) {
 		t.Fatalf("Encode: %v", err)
 	}
 
-	// then the delay block is there with nothing set on it, and the report says
-	// which values had no knob to land on
-	if params := blockOf(t, encoded, "AIR Delay").Params; len(params) != 0 {
-		t.Fatalf("AIR Delay params = %+v, want none: its time knob takes note divisions", params)
+	params := blockOf(t, encoded, "AIR Delay").Params
+	if params["Delay"] != 320.0 || params["Sync"] != false {
+		t.Fatalf("AIR Delay params = %+v, want the measured 320 ms with Sync off", params)
 	}
-	for _, want := range []string{"AIR Delay: delay = 320 ms", "AIR Delay: feedback = -6 dB"} {
-		if !lostContains(encoded.Lost, want) {
-			t.Fatalf("lost = %v, want %q", encoded.Lost, want)
-		}
+	if got, ok := params["Feedback"].(float64); !ok || math.Abs(got-50.1) > 0.2 {
+		t.Fatalf("Feedback = %v, want about 50 percent: minus 6 dB per repeat returns half the signal", params["Feedback"])
+	}
+	if lostContains(encoded.Lost, "AIR Delay: feedback") || lostContains(encoded.Lost, "AIR Delay: delay") {
+		t.Fatalf("lost = %v, want both measured values placed", encoded.Lost)
 	}
 }
 
@@ -395,4 +393,111 @@ func lostContains(lost []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// Everything a recording can say about a delay is calculable onto its knobs: the
+// time in milliseconds, and the repeat level, which is the fraction a knob in
+// per cent means. The one thing no delay takes is a measurement of something it
+// has no knob for.
+func TestTheModelsThatTakeTheValueAreTheOnesThatCarryIt(t *testing.T) {
+	time := xchange.Param{Name: "Delay", Canonical: "delay", Unit: xchange.UnitMillisecond, Value: 320,
+		Raw: xchange.RawValue{Value: 320, Min: 320, Max: 320, Curve: xchange.CurveLinear}}
+	level := xchange.Param{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitDecibel, Value: -6,
+		Raw: xchange.RawValue{Value: -6, Min: -6, Max: -6, Curve: xchange.CurveLinear}}
+	pitch := xchange.Param{Name: "Pitch", Canonical: "pitch", Unit: xchange.UnitHertz, Value: 440,
+		Raw: xchange.RawValue{Value: 440, Min: 440, Max: 440, Curve: xchange.CurveLinear}}
+
+	for _, model := range []string{"Tape Echo", "AIR Delay", "Dyn Delay", "Reverse Delay"} {
+		if !Carries(model, time) {
+			t.Fatalf("%s takes a time in milliseconds on its free-time face", model)
+		}
+		if !Carries(model, level) {
+			t.Fatalf("%s takes a repeat level: its percentage is the same fraction in decibels", model)
+		}
+		if Carries(model, pitch) {
+			t.Fatalf("%s has no pitch knob, so it cannot carry one", model)
+		}
+	}
+}
+
+// A measured time goes on the free-time face of the knob - the number, with Sync
+// off - which is the shape the device's own blocks store. Without this a measured
+// 320 ms had nowhere to land on a delay whose editor only offers divisions.
+func TestAMeasuredTimeGoesOnTheFreeFaceOfASyncedKnob(t *testing.T) {
+	preset := delayDraft()
+
+	report, err := plan.Build(preset, "gigboard", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(preset, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	if lostContains(encoded.Lost, "delay") {
+		t.Fatalf("lost = %v, want the measured time placed", encoded.Lost)
+	}
+
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		t.Fatalf("NewBuilder: %v", err)
+	}
+	file, err := builder.Build(encoded.Spec)
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	if got := moduleValue(t, summary, "AIR Delay", "Delay"); got != float64(320) {
+		t.Fatalf("Delay = %v, want the measured 320 ms", got)
+	}
+	if sync := moduleValue(t, summary, "AIR Delay", "Sync"); sync != false {
+		t.Fatalf("Sync = %v, want off: the free time only reaches the device with Sync off", sync)
+	}
+}
+
+// moduleValue is one written knob as the rig stores it: a number, a boolean or
+// a label.
+func moduleValue(t *testing.T, s rig.Summary, module, key string) any {
+	t.Helper()
+	for _, m := range s.Modules {
+		if m.Name == module {
+			return m.Params[key]
+		}
+	}
+	t.Fatalf("module %q not in the rig", module)
+	return nil
+}
+
+// A rate is the same two-faced knob as a time: the editor offers note divisions
+// while Sync is on and a rate in hertz while it is off, so a measured 5 Hz has to
+// switch Sync off to mean 5 Hz.
+func TestAMeasuredRateGoesOnTheFreeFaceOfItsKnob(t *testing.T) {
+	preset := delayDraft()
+	preset.Graph.Nodes[2].Block = &xchange.Block{
+		Model: "Tremolo", Role: xchange.RoleFX, Enabled: true,
+		Params: []xchange.Param{
+			{Name: "Rate", Canonical: "rate", Unit: xchange.UnitHertz, Value: 5,
+				Raw: xchange.RawValue{Value: 5, Min: 5, Max: 5, Curve: xchange.CurveLinear}},
+		},
+	}
+
+	report, err := plan.Build(preset, "gigboard", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(preset, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	params := blockOf(t, encoded, "Tremolo").Params
+	if params["Rate"] != 5.0 || params["Sync"] != false {
+		t.Fatalf("Tremolo params = %+v, want 5 Hz with Sync off", params)
+	}
+	if lostContains(encoded.Lost, "rate") {
+		t.Fatalf("lost = %v, want the rate placed", encoded.Lost)
+	}
 }

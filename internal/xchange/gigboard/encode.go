@@ -163,6 +163,29 @@ func (e *Encoded) rigBlock(entry plan.Entry, block xchange.Block) rig.Block {
 	return out
 }
 
+// Carries reports whether a model's own panel takes a value as it stands - the
+// same test the writer applies. It is what a chooser asks before it picks a
+// model, so a measured time lands on a model that plays it.
+func Carries(model string, param xchange.Param) bool {
+	spec, ok := modspec.Get(model)
+	if !ok {
+		return false
+	}
+	_, ok = placementOf(spec, sortedKeys(spec), param.Canonical, param)
+	return ok
+}
+
+// sortedKeys is a module's knob names in a fixed order, so the writer and the
+// chooser walk them the same way.
+func sortedKeys(spec modspec.Module) []string {
+	keys := make([]string, 0, len(spec))
+	for key := range spec {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
 // carry copies the knobs both devices measure the same way, or the option index
 // of a list knob onto the same option, or a unitless value as its dial position
 // on a percent knob.
@@ -171,73 +194,142 @@ func (e *Encoded) carry(source xchange.Block, specName string, carried []string,
 	if !ok {
 		return
 	}
-	keys := make([]string, 0, len(spec))
-	for key := range spec {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	keys := sortedKeys(spec)
 
 	for _, canonical := range carried {
 		param, ok := paramByCanonical(source, canonical)
 		if !ok {
 			continue
 		}
-		key, value, ok := specValue(spec, keys, canonical, param)
+		place, ok := placementOf(spec, keys, canonical, param)
 		if !ok {
-			// Nothing on this module takes the value: a measured delay time
-			// cannot sit on a knob that lists note divisions, and a level in dB
-			// cannot sit on a percentage. Saying so is the difference between a
+			// No knob here means what the measurement means: a level in dB has
+			// no percentage knob to sit on. Saying so is the difference between a
 			// preset that reads its default and one that plays the measurement.
-			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s = %g %s, and no knob on it takes that",
+			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s = %g %s stays where the device has it, because no knob there takes it",
 				source.Model, canonical, param.Value, param.Unit))
 			continue
 		}
-		out[key] = value
+		out[place.key] = place.value
+		if place.syncOff {
+			out["Sync"] = false
+		}
 		e.Verbatim = append(e.Verbatim, source.Model+"."+canonical)
 	}
 }
 
-func specValue(spec modspec.Module, keys []string, canonical string, param xchange.Param) (string, any, bool) {
+// placement is where a value goes on a module: the knob, the value, and whether
+// the module's Sync switch has to be off for the knob to mean it.
+type placement struct {
+	key     string
+	value   any
+	syncOff bool
+}
+
+// placementOf finds the knob that takes a value.
+//
+// A time knob on this device has two faces: a note division while Sync is on,
+// and a free time in milliseconds while it is off. The device's own blocks store
+// both - "+DEFAULT MONO SYNC.block" holds Delay "1/4" with Sync on, and
+// "+DEFAULT MONO.block" holds Delay 300 with Sync off - so a measured time is
+// always written on the free face: the number, with Sync switched off. That is
+// what lets a kick-measured 320 ms land on a delay whose editor only offers
+// divisions.
+func placementOf(spec modspec.Module, keys []string, canonical string, param xchange.Param) (placement, bool) {
+	// A free value - a time in milliseconds or a rate in hertz - only means what
+	// it is while the module's Sync switch is off: with Sync on the knob is a note
+	// division instead.
+	freeTime := (param.Unit == xchange.UnitMillisecond || param.Unit == xchange.UnitHertz) && hasSyncSwitch(spec)
 	for _, key := range keys {
 		p := spec[key]
 		if cookbook.Canonical(key) != canonical {
 			continue
 		}
-		switch p.Kind {
-		case "range", "sync":
-			if value, ok := rangeValue(p, param); ok {
-				return key, value, true
-			}
-		case "set":
-			if index := int(param.Value); param.Unit == xchange.UnitIndex && index >= 0 && index < len(p.Values) {
-				return key, p.Values[index], true
-			}
+		if value, ok := valueFor(p, canonical, param); ok {
+			return placement{key: key, value: value, syncOff: freeTime && p.Kind == "sync"}, true
 		}
 	}
-	return "", nil, false
+	return placement{}, false
+}
+
+// valueFor is the value a knob takes for a parameter, in the knob's own scale.
+func valueFor(p modspec.Param, canonical string, param xchange.Param) (any, bool) {
+	if p.Kind == "set" {
+		index := int(param.Value)
+		if param.Unit != xchange.UnitIndex || index < 0 || index >= len(p.Values) {
+			return nil, false
+		}
+		return p.Values[index], true
+	}
+	return rangeValue(p, canonical, param)
+}
+
+// hasSyncSwitch reports whether a module offers a Sync toggle, which is what
+// makes a time knob switch between divisions and free time.
+func hasSyncSwitch(spec modspec.Module) bool {
+	sync, ok := spec["Sync"]
+	return ok && sync.Kind == "toggle"
 }
 
 // rangeValue converts a knob value to the rig's own scale: the same unit as it
 // stands, or a unitless source's dial position on a percent knob.
-func rangeValue(p modspec.Param, param xchange.Param) (float64, bool) {
+func rangeValue(p modspec.Param, canonical string, param xchange.Param) (float64, bool) {
 	if p.Min == nil || p.Max == nil {
-		return 0, false
+		return freeValue(p, param)
 	}
 	unit, scale := unitOf(p.Unit, *p.Min, *p.Max)
+	if unit == xchange.UnitPercent && param.Unit == xchange.UnitDecibel && isLevel(canonical) {
+		return clamp(*p.Min, *p.Max, percentOfDecibel(param.Value)), true
+	}
 	if param.Unit == xchange.UnitRaw {
-		position, ok := param.Position()
-		if !ok || unit != xchange.UnitPercent {
-			return 0, false
-		}
-		return *p.Min + position*(*p.Max-*p.Min), true
+		return positionValue(p, unit, param)
 	}
-	if unit != param.Unit || scale != 1 {
+	return param.Value, unit == param.Unit && scale == 1 && within(p, param.Value)
+}
+
+// freeValue is a synced knob whose free-value bounds the extraction never
+// learned - a rate offered only as note divisions, or a division-only delay
+// time. The value is the measured time or rate itself, and the device's own
+// range is wider than any plausible measurement.
+func freeValue(p modspec.Param, param xchange.Param) (float64, bool) {
+	free := param.Unit == xchange.UnitMillisecond || param.Unit == xchange.UnitHertz
+	return param.Value, p.Kind == "sync" && free && param.Value > 0
+}
+
+// positionValue places a unitless source value at the same dial position on a
+// percent knob.
+func positionValue(p modspec.Param, unit xchange.Unit, param xchange.Param) (float64, bool) {
+	position, ok := param.Position()
+	if !ok || unit != xchange.UnitPercent {
 		return 0, false
 	}
-	if param.Value < *p.Min || param.Value > *p.Max {
-		return 0, false
+	return *p.Min + position*(*p.Max-*p.Min), true
+}
+
+// within reports whether a value sits inside the knob's own range.
+func within(p modspec.Param, value float64) bool {
+	return value >= *p.Min && value <= *p.Max
+}
+
+// isLevel reports whether a canonical knob sets how much of the signal comes
+// back, which is what a percentage and a decibel figure both describe.
+func isLevel(canonical string) bool {
+	switch canonical {
+	case "feedback", "mix", "wet", "level":
+		return true
 	}
-	return param.Value, true
+	return false
+}
+
+// percentOfDecibel turns a measured level into the fraction it describes: a
+// repeat 6 dB down returns half the signal, so the knob is at 50 per cent. That
+// is the same number the device's own scale means, not an approximation of it.
+func percentOfDecibel(db float64) float64 {
+	return 100 * math.Pow(10, db/20)
+}
+
+func clamp(low, high, v float64) float64 {
+	return math.Min(high, math.Max(low, v))
 }
 
 func paramByCanonical(block xchange.Block, canonical string) (xchange.Param, bool) {

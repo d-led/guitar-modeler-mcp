@@ -31,6 +31,13 @@ func applyOverlay() {
 // markSyncParams converts time/rate params to the "sync" kind in every module
 // that has a Sync (or TremSync) toggle: those params accept either a number or
 // a tempo note value, which the editor's range-only spec does not capture.
+//
+// A few delay editors show only the note divisions, because every block they were
+// extracted from had Sync on. The device still stores the free time as a number
+// of milliseconds when Sync is off - "+DEFAULT MONO.block" holds Delay 300 with
+// Sync off, its synced sibling holds Delay "1/4" - so a knob whose whole value
+// list is the note vocabulary is the same two-faced knob, and its free-time
+// bounds are simply not in the extracted data.
 func markSyncParams() {
 	for modName, params := range modules {
 		hasSync := params["Sync"].Kind == "toggle" || (modName == "Amp" && params["TremSync"].Kind == "toggle")
@@ -38,14 +45,41 @@ func markSyncParams() {
 			continue
 		}
 		for key, p := range params {
-			if p.Kind != "range" || !isTimeParam(key) {
-				continue
+			if synced, ok := asSynced(p, key); ok {
+				params[key] = synced
 			}
-			p.Kind = "sync"
-			p.Values = noteValues
-			params[key] = p
 		}
 	}
+}
+
+// asSynced rewrites a knob that has both a synced and a free face as the
+// two-faced "sync" kind, and leaves every other knob alone.
+func asSynced(p Param, key string) (Param, bool) {
+	switch {
+	case p.Kind == "range" && isTimeParam(key):
+		p.Kind = "sync"
+		p.Values = noteValues
+		return p, true
+	case p.Kind == "set" && isNoteDivisionSet(p.Values):
+		p.Kind = "sync"
+		return p, true
+	}
+	return p, false
+}
+
+// isNoteDivisionSet reports whether a list knob offers exactly the device's note
+// divisions and nothing else, which makes it a time knob seen from its synced
+// face.
+func isNoteDivisionSet(values []string) bool {
+	if len(values) == 0 || len(values) != len(noteValues) {
+		return false
+	}
+	for _, value := range values {
+		if !contains(noteValues, value) {
+			return false
+		}
+	}
+	return true
 }
 
 func isTimeParam(key string) bool {
