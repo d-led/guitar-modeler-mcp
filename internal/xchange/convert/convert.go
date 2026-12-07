@@ -107,6 +107,12 @@ func DefaultTarget(source string) string {
 	return DeviceGigboard
 }
 
+// Sources lists the identifiers Read accepts: every device a preset can be read
+// off, and the neutral form itself.
+func Sources() []string {
+	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceQC, DeviceIR}
+}
+
 // Read decodes any preset file this tool can read into the neutral form,
 // without writing anything. source may be left to SourceDevice, which reads it
 // off the extension.

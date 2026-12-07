@@ -887,6 +887,10 @@ at 0%) is refused, with a hint on what to lower or raise. `design_rig`'s
 `output_level` (and the `input_gain`, amp `Master` and cab `OutGain`) are all
 capped, so an accidental `output_level: 100` is rejected rather than written.
 
+Every format reads back the same way: `read_preset` (CLI `gmm read`) prints a
+preset in the neutral form, and a value the target had no knob for is named in
+`not_carried` ("Plate: decay = 1.6 s stays where the device has it").
+
 Whether a chain will *play* is a separate question, and `validate_preset` (CLI
 `gmm validate <preset>`) answers it for any format this tool reads: one amp, its
 cab after it, one of each model in a serial chain. Each finding names the rule,

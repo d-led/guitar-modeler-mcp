@@ -250,6 +250,7 @@ mindmap
     mcp
       install
       uninstall
+    read
     recipe
       apply
       list

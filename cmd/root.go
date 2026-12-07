@@ -93,6 +93,7 @@ func newRootCmd() *cobra.Command {
 		newDesignCmd(),
 		newReportCmd(),
 		newDecodeCmd(),
+		newReadCmd(),
 		newDiffCmd(),
 		newLevelCmd(),
 		newSetlistCmd(),

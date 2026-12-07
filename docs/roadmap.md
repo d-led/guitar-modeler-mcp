@@ -45,6 +45,17 @@ Still open:
 - **More than one block per kind.** Neither the library nor the configurator
   builds a two-amp or dual-delay chain.
 
+## Numbers a device cannot take
+
+A measurement is placed when a knob on the target measures the same thing, and
+named when none does - `not_carried` reads "Plate: decay = 1.6 s stays where the
+device has it, because no knob there takes it". The forward question ("does this
+model's knob take this measurement", answered per device by `convert.Carries`)
+exists only for the Gigboard, the GP-200 and the Mooer; for the THR, the Waza Air
+and Quad Cortex a draft keeps the catalog's own order, so it may pick a model
+whose knob cannot take the measurement when another model's could. The values are
+never dropped in silence either way - only chosen less well.
+
 ## Legality rules for a chain
 
 **Started, deterministically.** `internal/chain` holds the rules a device plays
