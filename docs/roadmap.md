@@ -24,16 +24,6 @@ Two things are deliberately not done, and are not roadmap items:
 
 
 
-## The model choice, on every device
-
-Every writer now either places a measured value or names it, and a level in
-decibels becomes the percentage a knob means on all of them. What is missing is
-the *choice*: only the Gigboard and the GP-200 can answer "does this model's knob
-take this value", so a draft for a Mooer, THR or Waza Air still takes the first
-model that carries the ingredient's tag. Their catalogs need the same per-knob
-unit table the other two have — the Mooer's above all, with 55 amps and 70
-effects to choose from.
-
 ## A searchable recipe library and a configurator
 
 The recipe the analysis produces is device-independent and carries its
