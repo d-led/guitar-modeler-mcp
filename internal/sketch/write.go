@@ -5,9 +5,19 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
+
+// Name is the preset name: the one a caller asked for, or the recording's own
+// file name, made safe to write.
+func Name(name, path string) string {
+	if strings.TrimSpace(name) != "" {
+		return fileutil.SanitizeName(name)
+	}
+	return fileutil.SanitizeName(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
+}
 
 // Written is what a sketch leaves on disk.
 type Written struct {

@@ -2,12 +2,10 @@ package cmd
 
 import (
 	"path/filepath"
-	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
-	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
@@ -77,15 +75,11 @@ func runSketch(cmd *cobra.Command, path string, flags sketchFlags) error {
 		return err
 	}
 
-	name := flags.name
-	if strings.TrimSpace(name) == "" {
-		name = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	}
 	catalogDevice, err := sketch.Device(flags.device, flags.model)
 	if err != nil {
 		return err
 	}
-	result, err := sketch.FromProfile(profile, catalogDevice, fileutil.SanitizeName(name))
+	result, err := sketch.FromProfile(profile, catalogDevice, sketch.Name(flags.name, path))
 	if err != nil {
 		return err
 	}

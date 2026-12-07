@@ -1,0 +1,83 @@
+package tools
+
+import (
+	"bytes"
+	"encoding/binary"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tphakala/go-wav/pcm"
+)
+
+// sketch_preset is the tool an agent uses when there is no preset to start
+// from, so what it answers has to carry both files, the draft itself and the
+// assumptions the draft rests on.
+func TestIntegrationSketchPresetWritesADraftAndADeviceFile(t *testing.T) {
+	server := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	out := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "sketch_preset",
+		"arguments": map[string]any{
+			"file": writeSketchFixture(t, dir), "target_device": "gigboard", "name": "Tool Draft",
+		},
+	}))
+
+	mustContain(t, out, `"intermediate"`, `"device_file"`, `"notes"`, `"preset"`, `"version"`, `"hint"`)
+	if !strings.Contains(out, filepath.Join(dir, "Tool Draft.ir.json")) {
+		t.Fatalf("the draft is not in the directory that was asked for:\n%s", out)
+	}
+}
+
+func TestIntegrationSketchPresetStopsAtTheDraftForCortexCloud(t *testing.T) {
+	server := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	out := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "sketch_preset",
+		"arguments": map[string]any{
+			"file": writeSketchFixture(t, dir), "target_device": "quad-cortex",
+		},
+	}))
+
+	if strings.Contains(out, `"device_file"`) {
+		t.Fatalf("a Quad Cortex draft claims a device file, and the unit takes none:\n%s", out)
+	}
+	mustContain(t, out, "Cortex Cloud")
+}
+
+// writeSketchFixture writes a 3 s harmonic tone: enough for a gain class and a
+// tone, and nothing else.
+func writeSketchFixture(t *testing.T, dir string) string {
+	t.Helper()
+	const (
+		sampleRate = 44100
+		seconds    = 3
+	)
+	samples := make([]int16, sampleRate*seconds)
+	for i := range samples {
+		position := float64(i) / sampleRate
+		value := 0.0
+		for harmonic := 1; harmonic <= 8; harmonic++ {
+			value += math.Sin(2*math.Pi*110*float64(harmonic)*position) / float64(harmonic)
+		}
+		samples[i] = int16(math.Round(0.15 * value * 32767))
+	}
+	raw := make([]byte, len(samples)*2)
+	for i, sample := range samples {
+		binary.LittleEndian.PutUint16(raw[i*2:], uint16(sample))
+	}
+
+	var buffer bytes.Buffer
+	if err := pcm.EncodeInterleaved(&buffer, pcm.Config{SampleRate: sampleRate, Channels: 1, BitDepth: 16}, raw); err != nil {
+		t.Fatalf("encode the fixture: %v", err)
+	}
+	path := filepath.Join(dir, "take.wav")
+	if err := os.WriteFile(path, buffer.Bytes(), 0o600); err != nil {
+		t.Fatalf("write the fixture: %v", err)
+	}
+	return path
+}
