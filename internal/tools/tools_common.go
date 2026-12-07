@@ -20,7 +20,7 @@ type catalogItem struct {
 func (r *Registrar) registerCommonTools(s *mcp.Server) {
 	s.Register(mcp.Tool{
 		Name:        "get_guide",
-		Description: "Return the agent guide: how the device's signal chain works, the parallel routing topologies and constraints, the effect categories, and the recommended workflow. Read this first when the task is unfamiliar.",
+		Description: "Return the agent guide: how the device's signal chain works, the parallel routing topologies and constraints, the effect categories, and the recommended workflow. Call it before designing a chain by hand, and whenever a reading looks surprising: it explains the profile field by field, including which readings the capture or the codec can fake.",
 		InputSchema: objectSchema(map[string]any{}),
 		Handler: func(_ context.Context, _ map[string]any) (string, error) {
 			return docs.Guide(), nil
