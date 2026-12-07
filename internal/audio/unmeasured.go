@@ -1,0 +1,51 @@
+package audio
+
+// An effect estimator runs out of material, not out of effects: a wall of notes
+// leaves no note-off for a tail and no gap for a repeat to stand in. Saying
+// nothing would read as "the player used nothing", so the profile names what it
+// could not measure instead.
+const (
+	// denseShare is the share of the envelope above the repeat threshold at
+	// which the notes run together and no repeat can be separated.
+	denseShare = 0.6
+)
+
+// unmeasuredEffects names the effect entries this recording did not support.
+func unmeasuredEffects(s Signal, fx FX) []string {
+	var unmeasured []string
+	if !fx.DelayMS.Valid() && repeatDensity(s) > denseShare {
+		unmeasured = append(unmeasured, "fx.delay_ms")
+	}
+	if !fx.ReverbRT60S.Valid() && !hasNoteOff(s) {
+		unmeasured = append(unmeasured, "fx.reverb_rt60_s")
+	}
+	return unmeasured
+}
+
+// repeatDensity is the share of the envelope loud enough to count as one note
+// run. A note with repeats drops below it between events; playing does not.
+func repeatDensity(s Signal) float64 {
+	levels := envelopeLevels(s, envelopeStepSeconds)
+	if len(levels) == 0 {
+		return 0
+	}
+	peak, _ := peakOf(levels)
+	if peak <= 0 {
+		return 0
+	}
+	threshold := minRepeatLevel * peak
+	loud := 0
+	for _, level := range levels {
+		if level >= threshold {
+			loud++
+		}
+	}
+	return float64(loud) / float64(len(levels))
+}
+
+// hasNoteOff reports whether the recording has an abrupt note-off at all, which
+// is the one thing a tail can be measured after.
+func hasNoteOff(s Signal) bool {
+	_, stops, ok := reverbNoteOffs(s)
+	return ok && len(stops) > 0
+}

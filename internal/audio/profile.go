@@ -151,8 +151,13 @@ type FX struct {
 	ReverbRT60S   Measurement `json:"reverb_rt60_s"`  // time to fall 60 dB
 	DampingRatio  Measurement `json:"reverb_damping"` // high-band RT60 over low-band RT60
 	DRRDB         Measurement `json:"drr_db"`
+	GapLevelDB    Measurement `json:"gap_level_db"` // gaps below the notes; the room standing in them
 	TremoloRateHz Measurement `json:"tremolo_rate_hz"`
 	TremoloDepth  Measurement `json:"tremolo_depth"`
+	// Unmeasured names the effect entries this recording could not support,
+	// e.g. "fx.delay_ms" under a wall of notes. An unmeasured effect is not an
+	// absent one, and a caller must not read the two alike.
+	Unmeasured []string `json:"unmeasured,omitempty"`
 }
 
 // Profile is one sample's tone, in canonical units.
@@ -248,6 +253,7 @@ var features = []feature{
 	{"fx.reverb_rt60_s", 0.05, func(p Profile) Measurement { return p.FX.ReverbRT60S }},
 	{"fx.reverb_damping", 0.1, func(p Profile) Measurement { return p.FX.DampingRatio }},
 	{"fx.drr_db", 0.5, func(p Profile) Measurement { return p.FX.DRRDB }},
+	{"fx.gap_level_db", 1, func(p Profile) Measurement { return p.FX.GapLevelDB }},
 	{"fx.tremolo_rate_hz", 0.2, func(p Profile) Measurement { return p.FX.TremoloRateHz }},
 	{"fx.tremolo_depth", 0.03, func(p Profile) Measurement { return p.FX.TremoloDepth }},
 }

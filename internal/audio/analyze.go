@@ -119,7 +119,9 @@ func fxFrom(ctx context.Context, s Signal) (FX, error) {
 	var fx FX
 	fx.DelayMS, fx.FeedbackDB, fx.WetMixDB = EstimateDelay(s)
 	fx.ReverbRT60S, fx.DRRDB = EstimateReverbTail(s)
+	fx.GapLevelDB = EstimateGapLevel(s)
 	fx.TremoloRateHz, fx.TremoloDepth = EstimateTremolo(s)
+	fx.Unmeasured = unmeasuredEffects(s, fx)
 	if !fx.ReverbRT60S.Valid() {
 		return fx, nil
 	}
@@ -441,5 +443,5 @@ func uncertainOf(p Profile) []string {
 	if p.Stereo.PartSplitCents.Valid() && p.Stereo.PartSplitCents.Value >= minPartSplitCents {
 		uncertain = append(uncertain, "instrument.multi")
 	}
-	return uncertain
+	return append(uncertain, p.FX.Unmeasured...)
 }
