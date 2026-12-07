@@ -1181,9 +1181,14 @@ things it does not do, each with the next step:
   reaching for a stem separator, try the side channel (`channel: "side"`): if
   the guitar is panned and the bass and drums are centred, it already isolates
   what you need, and it costs nothing. If the guitar is centred too, isolate it
-  with a stem-separation server (a Demucs-backed one with `htdemucs_6s` yields
-  a guitar stem), then analyze that stem. Do not infer pitch or pickup from the
-  mix.
+  with a stem separator: `htdemucs_6s` yields vocals, drums, bass, guitar, piano
+  and other. StemDeck runs that model locally and answers on
+  `POST /api/jobs` → `GET /api/jobs/{id}/stems/{name}.wav` (its endpoints are
+  not a stable contract), Demucs-Gui is the same model behind a desktop window,
+  and `demucs` itself is the scriptable engine both wrap. Analyze the guitar
+  stem, but read it as a stem and not as a DI: it already carries the amp, the
+  cabinet and bleed from the other parts, so trust its balance more than its
+  pickup or fingerprint. Do not infer pitch or pickup from the mix.
 - **Choose a capture or gear on another platform.** A `.nam` capture or an
   AmpliTube model is a different kind of choice from a device preset; a
   TONE3000-oriented server (ToneMakerMCP, tonesearch — both need a TONE3000

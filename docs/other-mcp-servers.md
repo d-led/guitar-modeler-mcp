@@ -91,6 +91,46 @@ mix into a guitar stem, so that `analyze_audio` here has a single instrument to
 measure. Its own `analyze_audio` output (tempo, key, centroid, rolloff, RMS) is
 coarser than our profile and does not need to be used.
 
+### Two local stem separators, read for the same job
+
+Both run Demucs on your own machine, so the audio is not uploaded; both were
+read, **not run** here.
+
+- **`stemdeckapp/stemdeck`** (StemDeck) — free, and it splits a song into
+  vocals, drums, bass, guitar, piano and other with `htdemucs_6s`, plus separate
+  lead and backing vocals except on Intel Macs. macOS (Apple Silicon and Intel),
+  Windows, Linux and Docker; a desktop app, a web server and a phone view over
+  your own Wi-Fi. It is a practice studio around the separation (mixer, speed,
+  key, loop, click, karaoke, performance video) and also reports key, tempo,
+  loudness and sections.
+  **The one interface an agent can drive:** `POST /api/jobs` takes a file
+  (multipart) or a URL plus the stems you want and returns a job id,
+  `GET /api/jobs/{id}` polls it, and
+  `GET /api/jobs/{id}/stems/{name}.wav` streams the stem as WAV. Its own API
+  page says those endpoints are *not* a stable public interface and can change
+  between releases, so treat them as a local convenience, not a contract.
+  Licence: **AGPL-3.0-only** from 0.21.0 (releases up to 0.20.0 were
+  Apache-2.0). That matters if we ever host it for other people; it does not
+  affect this repository, which calls it as a program.
+- **`CarlGao4/Demucs-Gui`** (a Qt GUI over Demucs) — GPL-3.0, binaries for
+  Windows, Linux and macOS 10.15+, CPU or Apple MPS. It loads `htdemucs` by
+  default and any model you point it at, and its mixer adds a *minus stem*
+  output (the mix with one stem removed), `segment`/`overlap`/`shifts` controls
+  and FFmpeg encoders, plus a batch queue. Its own usage notes say a HDemucs
+  model is about ten times **slower** on macOS via MPS than on the CPU, so pick
+  the CPU device there. It has no CLI of its own: the scriptable engine is
+  `demucs` itself, which is what both tools wrap.
+
+**Fits:** the same job as the MCP server above, with a machine interface
+(StemDeck) or for a person at the desk (Demucs-Gui). Two caveats carry over
+from the measurement side. A separated guitar stem is **not a DI**: it already
+contains the amp, the cabinet and bleed from the other stems, so read
+`uncertain` on it and trust the tone balance more than the pickup or the
+fingerprint fields. And it is the *expensive* isolation: when the guitars are
+panned and the rest is centred, `channel: "side"` (L−R) already isolates them
+exactly, for free — on our own test track it took the 63 Hz band from −9.5 dB to
+−28 dB with one flag.
+
 ### `chrissdks/ToneMakerMCP` — TypeScript, needs a TONE3000 secret key
 
 Read, **not run** (no key). Tools: `search_tone3000`, `get_tone3000_tone`,
