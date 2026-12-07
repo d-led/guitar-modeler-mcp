@@ -20,6 +20,7 @@ func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 			"action":        stringSchema("list, show, apply or harvest."),
 			"library":       stringSchema("Additional library file to search or harvest into (harvest creates it)."),
 			"preset_file":   stringSchema("Preset to harvest, on harvest: any format this tool decodes."),
+			"catalog":       stringSchema("On harvest, the device catalog to place the models against, when the file is a neutral preset (its own source device otherwise)."),
 			"name":          stringSchema("The recipe's name, for show and apply (e.g. High Gain Lead)."),
 			"words":         arraySchema("Words to search for on list: any tag, the gain class, the instrument or part of a name.", stringSchema("One word.")),
 			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair or quad-cortex."),
@@ -62,6 +63,10 @@ func (r *Registrar) recipeHarvest(args map[string]any) (string, error) {
 	if strings.TrimSpace(source) == "" {
 		source = convert.SourceDevice(path)
 	}
+	catalog := argString(args, "catalog")
+	if strings.TrimSpace(catalog) == "" {
+		catalog = source
+	}
 	preset, err := convert.Read(source, path, argString(args, "serial"))
 	if err != nil {
 		return "", err
@@ -70,7 +75,7 @@ func (r *Registrar) recipeHarvest(args map[string]any) (string, error) {
 	if strings.TrimSpace(name) == "" {
 		name = preset.Name
 	}
-	entry, err := recipes.Harvest(preset, source, name)
+	entry, err := recipes.Harvest(preset, catalog, name)
 	if err != nil {
 		return "", err
 	}

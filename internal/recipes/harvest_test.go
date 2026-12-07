@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
+	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
 
@@ -103,6 +104,59 @@ func TestHarvestingAPresetWithNoTaggedAmpSaysSo(t *testing.T) {
 	}
 }
 
+// TestHarvestingKeepsTheDial: the front panel a preset was played at is part of
+// what a person hears, so it travels with the entry.
+func TestHarvestingKeepsTheDial(t *testing.T) {
+	preset := presetOf("Dialled",
+		xchange.Block{Model: "11 EPB II Crunch", Role: xchange.RoleAmp, Enabled: true, Params: []xchange.Param{
+			{Name: "GainA", Canonical: "gain", Unit: xchange.UnitPercent, Value: 72},
+			{Name: "Bass", Canonical: "bass", Unit: xchange.UnitPercent, Value: 61},
+			{Name: "Mid", Canonical: "mid", Unit: xchange.UnitPercent, Value: 38},
+			{Name: "Presence", Canonical: "presence", Unit: xchange.UnitPercent, Value: 44},
+		}},
+	)
+
+	entry, err := Harvest(preset, "gigboard", "Dialled")
+	if err != nil {
+		t.Fatalf("harvest: %v", err)
+	}
+
+	tone := ingredientByTag(t, entry.Recipe, "crunch").Params
+	for name, want := range map[string]float64{recipe.ParamGain: 72, recipe.ParamBass: 61,
+		recipe.ParamMid: 38, recipe.ParamPresence: 44} {
+		if tone[name] != want {
+			t.Errorf("the dial should keep %s = %g, harvested %+v", name, want, tone)
+		}
+	}
+}
+
+// TestAHarvestedDialComesBackOutOfADraft: what was played comes out again, on the
+// knobs the target's amp actually has.
+func TestAHarvestedDialComesBackOutOfADraft(t *testing.T) {
+	preset := presetOf("Dialled",
+		xchange.Block{Model: "11 EPB II Crunch", Role: xchange.RoleAmp, Enabled: true, Params: []xchange.Param{
+			{Name: "GainA", Canonical: "gain", Unit: xchange.UnitPercent, Value: 72},
+			{Name: "Treble", Canonical: "treble", Unit: xchange.UnitPercent, Value: 55},
+		}},
+	)
+	entry, err := Harvest(preset, "gigboard", "Dialled")
+	if err != nil {
+		t.Fatalf("harvest: %v", err)
+	}
+
+	drafted, err := Draft(entry, nil, "gigboard", "")
+	if err != nil {
+		t.Fatalf("draft the harvested entry: %v", err)
+	}
+	amp := blockOfRoleFor(t, drafted, xchange.RoleAmp)
+	if got := paramValue(amp, "gain"); got != 72 {
+		t.Errorf("the harvested gain should come back out, got %g", got)
+	}
+	if got := paramValue(amp, "treble"); got != 55 {
+		t.Errorf("the harvested treble should come back out, got %g", got)
+	}
+}
+
 // TestAHarvestedEntryDraftsLikeAnyOther: what a person plays comes back out as a
 // preset on another device.
 func TestAHarvestedEntryDraftsLikeAnyOther(t *testing.T) {
@@ -162,4 +216,26 @@ func TestAPersonsOwnRecipeWinsOverOurs(t *testing.T) {
 	if merged[0].Note != "mine" {
 		t.Errorf("the later shelf should win, got %q", merged[0].Note)
 	}
+}
+
+// blockOfRoleFor returns the one block of a role in a drafted preset.
+func blockOfRoleFor(t *testing.T, drafted sketch.Result, role xchange.Role) xchange.Block {
+	t.Helper()
+	for _, block := range drafted.Preset.Blocks() {
+		if block.Role == role {
+			return block
+		}
+	}
+	t.Fatalf("the draft has no %s block: %+v", role, drafted.Preset.Blocks())
+	return xchange.Block{}
+}
+
+// paramValue reads a canonical value off a block.
+func paramValue(block xchange.Block, canonical string) float64 {
+	for _, p := range block.Params {
+		if p.Canonical == canonical {
+			return p.Value
+		}
+	}
+	return 0
 }

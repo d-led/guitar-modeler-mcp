@@ -154,7 +154,7 @@ func (s *sketch) amp() (xchange.Block, error) {
 		BasedOn: model.Ref,
 		Role:    ampRole(ing.Kind),
 		Enabled: true,
-		Params:  s.toneParams(model),
+		Params:  s.toneParams(ing, model),
 		Hint:    s.hintFor(ing, model),
 	}, nil
 }
@@ -336,9 +336,14 @@ func (s *sketch) firstOfKind(kind string) (cookbook.Ingredient, bool) {
 	return cookbook.Ingredient{}, false
 }
 
-// toneParams sets the tone controls from the profile's band deficits, on the
-// knobs the chosen amp actually has.
-func (s *sketch) toneParams(amp cookbook.Ingredient) []xchange.Param {
+// toneParams sets the amp's knobs on the ones the chosen model actually has. A
+// recording's panel wins when there is one; without it, a recipe that carries a
+// dial of its own - a harvested tone - keeps the numbers it was played at; with
+// neither, the device's own defaults stand and the draft says so.
+func (s *sketch) toneParams(ing recipe.Ingredient, amp cookbook.Ingredient) []xchange.Param {
+	if params := recipeToneParams(ing, amp); len(params) > 0 && s.panel.Device == "" {
+		return params
+	}
 	if s.panel.Device == "" {
 		if s.measured {
 			s.note("no verified knob row for the %s: its tone knobs stay at the device's own defaults", s.device)
@@ -360,6 +365,30 @@ func (s *sketch) toneParams(amp cookbook.Ingredient) []xchange.Param {
 			Unit:      xchange.UnitPercent,
 			Value:     float64(percent),
 			Raw:       dial(float64(percent)),
+		})
+	}
+	return out
+}
+
+// recipeToneParams puts the front panel a recipe carries onto the model's own
+// knobs, in per cent.
+func recipeToneParams(ing recipe.Ingredient, amp cookbook.Ingredient) []xchange.Param {
+	if len(ing.Params) == 0 {
+		return nil
+	}
+	out := make([]xchange.Param, 0, len(amp.Params))
+	for _, raw := range amp.Params {
+		canonical := cookbook.Canonical(raw)
+		value, carried := ing.Params[canonical]
+		if !carried || !recipe.IsToneKnob(canonical) {
+			continue
+		}
+		out = append(out, xchange.Param{
+			Name:      raw,
+			Canonical: canonical,
+			Unit:      xchange.UnitPercent,
+			Value:     value,
+			Raw:       dial(value),
 		})
 	}
 	return out

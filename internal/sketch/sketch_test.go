@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
 
@@ -120,6 +121,64 @@ func TestAMeasuredToneIsSetOnTheAmpKnobsTheDeviceHas(t *testing.T) {
 	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
 	if bass, treble := knob(t, amp, "bass"), knob(t, amp, "treble"); bass <= treble {
 		t.Fatalf("bass = %g, treble = %g: a bass-heavy recording must not get more treble than bass", bass, treble)
+	}
+}
+
+// TestARecordingOutranksTheDialInARecipe: a take is a measurement of this guitar
+// in this room, so it decides the front panel; a recipe's own dial only stands
+// in when nobody measured anything.
+func TestARecordingOutranksTheDialInARecipe(t *testing.T) {
+	recipeWithDial := recipe.Recipe{
+		GainClass:  "crunch",
+		Instrument: "guitar",
+		Ingredients: []recipe.Ingredient{{
+			Kind: "amp", Tag: "crunch", Confidence: 1,
+			Params: map[string]float64{recipe.ParamGain: 12, recipe.ParamBass: 90},
+		}},
+	}
+	measured := drivenReverb()
+	measured.Tone.OctaveBandsDB = [8]audio.Measurement{
+		audio.Measured(-18, 1), audio.Measured(-15, 1), audio.Measured(-12, 1), audio.Measured(-10, 1),
+		audio.Measured(-8, 1), audio.Measured(-6, 1), audio.Measured(-2, 1), audio.Measured(0, 1),
+	}
+
+	result, err := FromRecipe(recipeWithDial, &measured, "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+	if bass := knob(t, amp, "bass"); bass == 90 {
+		t.Fatalf("bass = %g, want the recording's treble-heavy reading to win over the recipe's dial", bass)
+	}
+	if noteContains(result.Notes, "no recording") {
+		t.Fatalf("notes = %v: a measured take should not claim nobody measured the tone", result.Notes)
+	}
+}
+
+// TestARecipeDialStandsInWithoutARecording: with nothing measured, the numbers a
+// tone was played at are what to play.
+func TestARecipeDialStandsInWithoutARecording(t *testing.T) {
+	recipeWithDial := recipe.Recipe{
+		GainClass:  "crunch",
+		Instrument: "guitar",
+		Ingredients: []recipe.Ingredient{{
+			Kind: "amp", Tag: "crunch", Confidence: 1,
+			Params: map[string]float64{recipe.ParamGain: 72},
+		}},
+	}
+
+	result, err := FromRecipe(recipeWithDial, nil, "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+	if got := knob(t, amp, "gain"); got != 72 {
+		t.Errorf("gain = %g, want the recipe's own dial", got)
+	}
+	if noteContains(result.Notes, "no recording") {
+		t.Errorf("notes = %v: the recipe carried a dial, so nothing is missing", result.Notes)
 	}
 }
 

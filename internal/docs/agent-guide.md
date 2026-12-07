@@ -1396,8 +1396,9 @@ tempo field, so an effect added on the unit follows the same beat.
 ### Harvesting a tone you already play
 
 `recipe` `action=harvest` (CLI `gmm recipe harvest <preset> --out mine.json`) reads
-any preset this tool decodes into an entry; `--library` puts that file beside the
-shipped shelf, and a same-named entry wins.
+any preset this tool decodes into an entry - chain, effects, the amp's front panel -
+and `--library` puts it beside the shipped shelf, a same-named entry winning. A
+recording outranks a stored dial.
 
 ### Starting from a recipe instead of a recording
 
@@ -1408,9 +1409,7 @@ searches them by any words - a tag such as metal or ambient, the gain, the
 instrument, the name - shows one in full, and applies one to a device.
 
 An applied recipe drafts through the same path a recording takes, so the device's
-own models, units and limits apply, and the notes say what the recipe left open:
-with no recording the amp's tone knobs stay at the device's defaults, which the
-notes name. Give the apply a recording and the front panel comes from the take
+own models, units and limits apply, and the notes name what the recipe left open. Give the apply a recording and the front panel comes from the take
 while the chain comes from the recipe - the two entrances meet in one chain.
 
 Two limits are structural rather than temporary. A recording whose gain cannot

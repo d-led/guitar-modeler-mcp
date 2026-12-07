@@ -39,9 +39,11 @@ entry, and `--library` puts your own shelf beside the shipped one. Still open:
 
 - **Nothing third-party.** Everything shipped is ours; no outside collection has
   been studied, and their text is not copied without a licence.
-- **Only the chain and its values.** A harvest names the gain class, the effects
-  and the numbers; the amp's own tone knobs and the cab are not part of a recipe
-  yet, so harvesting and re-applying a preset returns its shape, not its dial.
+- **The dial travels, the cab does not.** A harvest carries the amp's front panel
+  (gain, bass, mid, treble, presence), so re-applying a preset returns the dial as
+  well as the shape - a recording still outranks it. The cabinet does not: a cab
+  has no size or construction tags in the catalog, so a draft keeps the target's
+  first cab and says so.
 - **More of the vocabulary.** One echo per choice, one room per choice. A player
   who wants "dotted eighth behind a plate, but only on the neck" writes it by
   hand in the intermediate preset.

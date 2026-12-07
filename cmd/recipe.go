@@ -141,11 +141,12 @@ func runRecipeApply(cmd *cobra.Command, name string, flags recipeApplyFlags) err
 
 // recipeHarvestFlags are the harvest command's inputs.
 type recipeHarvestFlags struct {
-	device string
-	serial string
-	name   string
-	tags   []string
-	out    string
+	device  string
+	catalog string
+	serial  string
+	name    string
+	tags    []string
+	out     string
 }
 
 func newRecipeHarvestCmd() *cobra.Command {
@@ -164,6 +165,8 @@ func newRecipeHarvestCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVarP(&flags.device, "device", "d", "",
 		"source device, when the file's extension does not say it: "+strings.Join(convert.Sources(), ", "))
+	cmd.Flags().StringVar(&flags.catalog, "catalog", "",
+		"device catalog to place the models against, when the file is a neutral preset rather than a device's own")
 	cmd.Flags().StringVar(&flags.serial, "serial", "", "the Quad Cortex unit's serial, which its .pb files need")
 	cmd.Flags().StringVarP(&flags.name, "name", "n", "", "name for the entry (default: the preset's own name)")
 	cmd.Flags().StringArrayVar(&flags.tags, "tag", nil, "tags to add beyond the gain class and the effects (repeatable)")
@@ -186,7 +189,11 @@ func runRecipeHarvest(cmd *cobra.Command, path string, flags recipeHarvestFlags)
 	if strings.TrimSpace(name) == "" {
 		name = preset.Name
 	}
-	entry, err := recipes.Harvest(preset, source, name)
+	catalog, err := harvestCatalog(source, flags.catalog)
+	if err != nil {
+		return err
+	}
+	entry, err := recipes.Harvest(preset, catalog, name)
 	if err != nil {
 		return err
 	}
@@ -198,6 +205,18 @@ func runRecipeHarvest(cmd *cobra.Command, path string, flags recipeHarvestFlags)
 		return err
 	}
 	return printJSON(cmd.OutOrStdout(), harvested{Library: flags.out, Entry: entry})
+}
+
+// harvestCatalog is the catalog a harvest places the models against: the device
+// the file came off, unless the file is neutral, in which case the caller says.
+func harvestCatalog(source, named string) (string, error) {
+	if strings.TrimSpace(named) != "" {
+		return named, nil
+	}
+	if source == convert.DeviceIR {
+		return "", fmt.Errorf("a neutral preset does not name a device: --catalog takes the one whose models it holds, for example gigboard")
+	}
+	return source, nil
 }
 
 // harvested is what harvest prints when it wrote the entry to a library.

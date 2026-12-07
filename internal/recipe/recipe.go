@@ -45,12 +45,38 @@ const (
 	ParamDepth = "depth"
 	// ParamFlatness is the spectral flatness that named a fuzz.
 	ParamFlatness = "flatness"
+	// The amp's front panel, in per cent of each knob's own range. A recipe
+	// harvested from a preset carries these, so re-applying it returns the dial
+	// and not only the shape of the chain.
+	ParamGain     = "gain"
+	ParamBass     = "bass"
+	ParamMid      = "mid"
+	ParamTreble   = "treble"
+	ParamPresence = "presence"
 )
+
+// IsToneKnob reports whether a canonical name is one of the amp front-panel
+// knobs a recipe carries, so the reader and the writer cannot disagree about
+// which knobs a dial is made of.
+func IsToneKnob(canonical string) bool {
+	for _, name := range ToneParams() {
+		if name == canonical {
+			return true
+		}
+	}
+	return false
+}
+
+// ToneParams lists the amp front-panel knobs a recipe can carry.
+func ToneParams() []string {
+	return []string{ParamGain, ParamBass, ParamMid, ParamTreble, ParamPresence}
+}
 
 // ParamNames lists the whole vocabulary, so a consumer can reject a key it does
 // not know instead of silently ignoring a setting.
 func ParamNames() []string {
-	return []string{ParamTimeMS, ParamFeedbackDB, ParamWetDB, ParamRT60S, ParamDamping, ParamRateHz, ParamDepth, ParamFlatness}
+	return append([]string{ParamTimeMS, ParamFeedbackDB, ParamWetDB, ParamRT60S, ParamDamping, ParamRateHz, ParamDepth, ParamFlatness},
+		ToneParams()...)
 }
 
 // ParamUnits is the unit each parameter is measured in. A device knob takes the
@@ -67,6 +93,11 @@ func ParamUnits() map[string]string {
 		ParamRateHz:     "Hz",
 		ParamDepth:      "ratio",
 		ParamFlatness:   "ratio",
+		ParamGain:       "%",
+		ParamBass:       "%",
+		ParamMid:        "%",
+		ParamTreble:     "%",
+		ParamPresence:   "%",
 	}
 }
 

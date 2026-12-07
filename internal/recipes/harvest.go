@@ -32,7 +32,7 @@ func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 		}
 		if isAmp(block.Role) {
 			r.GainClass = gainOf(entry.Tags)
-			r.Ingredients = append(r.Ingredients, ampIngredient(entry, r.GainClass))
+			r.Ingredients = append(r.Ingredients, ampIngredient(block, entry, r.GainClass))
 			continue
 		}
 		if block.Role == xchange.RoleCab {
@@ -62,8 +62,10 @@ func indexCatalog(catalog []cookbook.Ingredient) map[string]cookbook.Ingredient 
 	return byName
 }
 
-// ampIngredient names the amp by the gain class its catalog tags give it.
-func ampIngredient(entry cookbook.Ingredient, gain string) recipe.Ingredient {
+// ampIngredient names the amp by the gain class its catalog tags give it, and
+// carries the front panel it was dialled to, so the recipe returns the dial and
+// not only the shape of the chain.
+func ampIngredient(block xchange.Block, entry cookbook.Ingredient, gain string) recipe.Ingredient {
 	kind := cookbook.KindAmp
 	if entry.Kind == cookbook.KindBassAmp {
 		kind = cookbook.KindBassAmp
@@ -73,7 +75,28 @@ func ampIngredient(entry cookbook.Ingredient, gain string) recipe.Ingredient {
 		Tag:        gain,
 		Reason:     fmt.Sprintf("harvested from %s, whose tags read %s", entry.Name, strings.Join(entry.Tags, ", ")),
 		Confidence: 1,
+		Params:     toneOf(block),
 	}
+}
+
+// toneOf reads the amp's front panel: the knobs, in per cent of their own range.
+// The first knob of each name wins, which on a two-channel amp is its primary
+// channel rather than the one sorted last.
+func toneOf(block xchange.Block) map[string]float64 {
+	tone := map[string]float64{}
+	for _, p := range block.Params {
+		if p.Unit != xchange.UnitPercent || !recipe.IsToneKnob(p.Canonical) {
+			continue
+		}
+		if _, seen := tone[p.Canonical]; seen {
+			continue
+		}
+		tone[p.Canonical] = p.Value
+	}
+	if len(tone) == 0 {
+		return nil
+	}
+	return tone
 }
 
 // fxIngredient names one effect and the values the preset sets on it.
