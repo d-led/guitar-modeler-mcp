@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/configure"
@@ -59,12 +61,16 @@ func newConfigureCmd() *cobra.Command {
 // runConfigure asks for whatever the flags left open, builds the recipe, drafts
 // it for the device and writes it.
 func runConfigure(cmd *cobra.Command, flags configureFlags) error {
-	answers, err := configure.Ask(asker(), configurableDevices(), flags.answers())
+	speaker := asker()
+	answers, err := configure.Ask(speaker, configurableDevices(), flags.answers())
 	if err != nil {
 		return err
 	}
 	rec, err := configure.Build(answers)
 	if err != nil {
+		if speaker == nil {
+			return fmt.Errorf("%w\ngum is not installed, so nothing can ask the questions: `brew install gum` gives you menus, or pass every answer as a flag", err)
+		}
 		return err
 	}
 	device, err := sketch.Device(answers.Device, flags.model)

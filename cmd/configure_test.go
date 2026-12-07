@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/configure"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
@@ -66,6 +67,23 @@ func TestConfigureWritesTheDeviceFileToo(t *testing.T) {
 	}
 	if moduleNamed(summary, "AIR Reverb") {
 		t.Error("no room was chosen, so no reverb should be in the chain")
+	}
+}
+
+// TestConfigureSaysHowToGetTheQuestionsWhenGumIsMissing: a person who ran the
+// command expecting menus should learn what to install, not only which flag is
+// empty.
+func TestConfigureSaysHowToGetTheQuestionsWhenGumIsMissing(t *testing.T) {
+	if configure.Available() {
+		t.Skip("gum is installed here, so the questions would have been asked")
+	}
+
+	_, err := runCLIOutput("configure", "--device", "gigboard")
+	if err == nil {
+		t.Fatal("no gain character was given, so configure cannot finish")
+	}
+	if !strings.Contains(err.Error(), "gum") {
+		t.Errorf("the error should say how to get the menus, got %q", err)
 	}
 }
 
