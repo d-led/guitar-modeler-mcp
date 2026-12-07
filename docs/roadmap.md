@@ -24,16 +24,15 @@ Two things are deliberately not done, and are not roadmap items:
 
 
 
-## The values, on every device
+## The model choice, on every device
 
-The Gigboard now takes a measured time, rate and repeat level: its editor spec
-gives each knob's unit, the writer puts a time or rate on the free face of a
-synced knob with Sync off, and a level in dB becomes the percentage the knob
-means. The other writers do not check units yet, so a draft for a Mooer, GP-200,
-THR or Waza Air keeps the catalog's order and quietly loses a dB or Hz value.
-What is missing is the same spec table for those devices — which knob takes what,
-in which unit — so the chooser can ask them too and the encoder can report what it
-cannot place.
+Every writer now either places a measured value or names it, and a level in
+decibels becomes the percentage a knob means on all of them. What is missing is
+the *choice*: only the Gigboard and the GP-200 can answer "does this model's knob
+take this value", so a draft for a Mooer, THR or Waza Air still takes the first
+model that carries the ingredient's tag. Their catalogs need the same per-knob
+unit table the other two have — the Mooer's above all, with 55 amps and 70
+effects to choose from.
 
 ## A searchable recipe library and a configurator
 
