@@ -63,3 +63,30 @@ func TestLinkParams(t *testing.T) {
 		t.Fatal("TONE must not link to TREBLE")
 	}
 }
+
+// An amp's output level is Master on some devices and Volume on others.
+func TestAnAmpsMasterLinksToTheTargetAmpsVolume(t *testing.T) {
+	src := Ingredient{Kind: "amp", Params: []string{"GainA", "Master"}}
+	tgt := Ingredient{Kind: "amp", Params: []string{"Gain", "Volume"}}
+
+	links := linkParams(src, tgt)
+	for _, l := range links {
+		if l.Canonical == "master" {
+			if l.Source != "Master" || l.Target != "Volume" {
+				t.Fatalf("master link = %+v, want Master -> Volume", l)
+			}
+			return
+		}
+	}
+	t.Fatalf("no master link in %+v", links)
+}
+
+// A pedal's Volume is its output level, which is not an amp's master volume.
+func TestAPedalsVolumeDoesNotBecomeAnAmpsMaster(t *testing.T) {
+	src := Ingredient{Kind: "amp", Params: []string{"Master"}}
+	tgt := Ingredient{Kind: "fx", Params: []string{"Volume"}}
+
+	if links := linkParams(src, tgt); len(links) != 0 {
+		t.Fatalf("an amp master linked into a pedal: %+v", links)
+	}
+}

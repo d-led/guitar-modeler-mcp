@@ -280,6 +280,9 @@ func linkParams(src, tgt Ingredient) []ParamLink {
 			tgtByCanon[c] = p
 		}
 	}
+	if isAmp(src.Kind) && isAmp(tgt.Kind) {
+		linkAmpOutput(tgtByCanon)
+	}
 
 	var out []ParamLink
 	for canon, sp := range srcByCanon {
@@ -291,4 +294,19 @@ func linkParams(src, tgt Ingredient) []ParamLink {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Canonical < out[j].Canonical })
 	return out
+}
+
+// isAmp reports whether a block kind carries an amplifier's output level.
+func isAmp(kind string) bool { return kind == "amp" || kind == "bassamp" }
+
+// linkAmpOutput lets an amp's Volume answer to Master. The two names are the
+// same knob inside an amplifier, but a pedal's Volume canonicalises to "level"
+// so it can link to another pedal's Level, which is a different job.
+func linkAmpOutput(tgtByCanon map[string]string) {
+	if tgtByCanon["master"] != "" {
+		return
+	}
+	if volume, ok := tgtByCanon["level"]; ok {
+		tgtByCanon["master"] = volume
+	}
 }

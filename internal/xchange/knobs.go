@@ -56,6 +56,19 @@ func (k Knobs) Measure(canonical string, unit Unit) (float64, bool) {
 	return knob.Value, true
 }
 
+// AmpOutput reads an amplifier's output level, which devices name differently:
+// Master on the Gigboard and the THR, Volume (canonical "level") on the Waza
+// Air. A value carried under either name answers both, and the unit check keeps
+// a millisecond knob out of it.
+func (k Knobs) AmpOutput() (int, bool) {
+	for _, name := range []string{"master", "level"} {
+		if value, ok := k.Rounded(name, UnitPercent); ok {
+			return value, true
+		}
+	}
+	return 0, false
+}
+
 // Names lists the carried knobs as "block.knob" for the verbatim report.
 func (k Knobs) Names(block Block) []string {
 	out := make([]string, 0, len(k))

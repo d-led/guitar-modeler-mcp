@@ -57,7 +57,9 @@ are supported:
   way (percent, ms, Hz, option index) or when the source value is unitless and
   the target knob is a percentage, where it travels as its dial position; any
   other knob is reported in the conversion's "knob not carried" lines rather
-  than guessed. Setup cards and reports are named
+  than guessed. An amplifier's output level travels between the names the two
+  devices give it — Master on the Gigboard and the THR, Volume on the Waza Air —
+  because inside an amp block they are one control. Setup cards and reports are named
   `<preset>.<device>.html` (e.g. `Brown Sound.ge200.html`), while preset files
   keep the terse `<preset>.mo` / `.rig` / `.tsl` scheme.
 

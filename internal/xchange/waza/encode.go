@@ -60,7 +60,9 @@ func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
 	k := xchange.Carry(block, entry.Carried)
 	e.Spec.Amp = entry.Target
 	e.Spec.Gain = intOf(k, "gain")
-	e.Spec.Volume = intOf(k, "level")
+	if volume, ok := k.AmpOutput(); ok {
+		e.Spec.Volume = volume
+	}
 	e.Spec.Bass = intOf(k, "bass")
 	e.Spec.Middle = intOf(k, "mid")
 	e.Spec.Treble = intOf(k, "treble")

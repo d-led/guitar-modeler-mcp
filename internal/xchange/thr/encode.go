@@ -66,10 +66,13 @@ func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
 	e.Spec.Amp = entry.Target
 	e.Spec.AmpParams = device.AmpParams{
 		Gain:   percentOf(k, "gain"),
-		Master: percentOf(k, "master"),
+		Master: device.Unset,
 		Bass:   percentOf(k, "bass"),
 		Mid:    percentOf(k, "mid"),
 		Treble: percentOf(k, "treble"),
+	}
+	if master, ok := k.AmpOutput(); ok {
+		e.Spec.AmpParams.Master = master
 	}
 	e.noteVerbatim(block, k)
 }
