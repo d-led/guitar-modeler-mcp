@@ -24,7 +24,7 @@ import (
 
 // Source is the source identifier a sketched preset carries: it was derived
 // from a recording rather than read off a device.
-const Source = "sketch"
+const Source = xchange.SourceSketch
 
 // Result is a sketched preset and the assumptions it rests on.
 type Result struct {

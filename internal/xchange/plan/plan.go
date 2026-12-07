@@ -41,13 +41,15 @@ type Catalogs func(device string) ([]cookbook.Ingredient, error)
 // Build matches every block of the neutral preset against the target device's
 // ingredients and records which of its knobs the target block can carry.
 func Build(p xchange.Preset, target string, catalogs Catalogs) (Report, error) {
-	source, err := catalogs(p.Source)
-	if err != nil {
-		return Report{}, fmt.Errorf("source %s: %w", p.Source, err)
-	}
 	ingredients, err := catalogs(target)
 	if err != nil {
 		return Report{}, fmt.Errorf("target %s: %w", target, err)
+	}
+	source := ingredients
+	if p.Source != xchange.SourceSketch {
+		if source, err = catalogs(p.Source); err != nil {
+			return Report{}, fmt.Errorf("source %s: %w", p.Source, err)
+		}
 	}
 
 	blocks := p.Blocks()

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
@@ -54,6 +55,67 @@ func TestBuildMapsBlocksAndReportsWhatCannotTravel(t *testing.T) {
 func TestBuildRefusesAnUnknownDevice(t *testing.T) {
 	if _, err := Build(gigboardTone(), "boss-katana", ingredients.Lookup); err == nil {
 		t.Fatal("expected an error for an unknown target device")
+	}
+}
+
+// A draft from a recording was read off no device, so it has no source catalog:
+// its blocks were chosen from the target's own catalog, and that is where they
+// must be found again.
+func TestADraftPlansOntoItsOwnDevice(t *testing.T) {
+	preset := draftTone()
+	var asked []string
+	catalogs := func(device string) ([]cookbook.Ingredient, error) {
+		asked = append(asked, device)
+		return ingredients.Lookup(device)
+	}
+
+	report, err := Build(preset, "gigboard", catalogs)
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	if len(asked) != 1 || asked[0] != "gigboard" {
+		t.Fatalf("catalogs asked for %v, want only the target: a draft has no source device", asked)
+	}
+	amp := entryForBlock(t, report, "82 Lead 800 100W")
+	if !amp.Matched || amp.Target != "82 Lead 800 100W" {
+		t.Fatalf("amp entry = %+v, want the model the draft already named", amp)
+	}
+	if report.Coverage != 1 {
+		t.Fatalf("coverage = %g, want 1: every block of a draft comes from the target catalog", report.Coverage)
+	}
+}
+
+// draftTone is what the sketch writes: blocks named from the target's catalog
+// and no source device.
+func draftTone() xchange.Preset {
+	return xchange.Preset{
+		Version: xchange.CurrentVersion,
+		Name:    "Draft",
+		Source:  xchange.SourceSketch,
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "82 Lead 800 100W", Role: xchange.RoleAmp, Enabled: true,
+					Params: []xchange.Param{{
+						Name: "Gain", Canonical: "gain", Unit: xchange.UnitPercent, Value: 70,
+						Raw: xchange.RawValue{Value: 70, Min: 0, Max: 100, Curve: xchange.CurveLinear},
+					}},
+				}},
+				{ID: "cab", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "4x12 Green 25W", Role: xchange.RoleCab, Enabled: true,
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{
+				{From: "in", To: "amp"},
+				{From: "amp", To: "cab"},
+				{From: "cab", To: "out"},
+			},
+		},
 	}
 }
 

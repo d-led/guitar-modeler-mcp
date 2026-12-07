@@ -29,6 +29,11 @@ import "math"
 // added.
 const CurrentVersion = 1
 
+// SourceSketch marks a preset that was derived from a recording rather than read
+// off a device. Such a preset has no source catalog: its blocks were chosen from
+// the target device's own catalog, so the planner reads them there.
+const SourceSketch = "sketch"
+
 // Role is what a block is for on the device.
 type Role string
 
