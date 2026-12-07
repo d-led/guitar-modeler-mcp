@@ -39,19 +39,19 @@ entry, and `--library` puts your own shelf beside the shipped one. Still open:
 
 - **Nothing third-party.** Everything shipped is ours; no outside collection has
   been studied, and their text is not copied without a licence.
-- **The dial travels, the cab does not.** A harvest carries the amp's front panel
-  (gain, bass, mid, treble, presence), so re-applying a preset returns the dial as
-  well as the shape - a recording still outranks it. The cabinet stays behind and
-  the entry says so (`uncertain`).
-- **Why the cab cannot travel yet: the catalogs do not agree on what a cab is.**
-  The Gigboard catalog has a `speakers` field (1x8 … 4x15) and the THR names its
-  own size ("British 4x12", "American 4x10"), so those two could be matched. The
-  GP-200's cabs are model codes with no size in sight - `SUP ZEP`, `TWD CP`,
-  `DARK LUX`, ninety of them - and a Mooer's are only half readable ("US DLX
-  112"). A class would therefore match on some targets and fall back to the first
-  cab on others, which is worse than saying plainly that the cab did not travel.
-  Doing it properly needs a speaker size per cab model from the device's own
-  documentation, for every device that has cabs.
+- **The dial and the cabinet both travel.** A harvest carries the amp's front
+  panel (gain, bass, mid, treble, presence) and the cabinet's speaker
+  configuration, so re-applying a preset returns the dial and the kind of speaker
+  it was played through - a recording still outranks the dial.
+- **Where the speaker configuration comes from.** Not from a new table: the
+  catalogs already state it, and `cookbook.CabClass` reads it from the text the
+  device's own documentation gives - the Gigboard's `speakers` field, a THR name
+  ("British 4x12"), a GP-200 description (`SUP ZEP` is "Supro® 1x6" cabinet"), a
+  Mooer reference ("Fender Deluxe Reverb 1x12"). Coverage measured with that
+  parser: Gigboard 15/15, THR 16/16, Mooer GE150 24/26, GP-200 56/90. Only an
+  explicit `NxM` counts, so a code like `J-120` states nothing.
+- **A cabinet that states nothing** falls back to the target's first cabinet and
+  the note says which class was missing (`Uncertain` on the harvested entry).
 - **More of the vocabulary.** One echo per choice, one room per choice. A player
   who wants "dotted eighth behind a plate, but only on the neck" writes it by
   hand in the intermediate preset.

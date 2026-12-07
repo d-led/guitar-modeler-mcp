@@ -1394,9 +1394,9 @@ time; `amp` and `cab` (`--amp`, `--cab`) say which model, and `models`
 ### Harvesting a tone you already play
 
 `recipe` `action=harvest` (CLI `gmm recipe harvest <preset> --out mine.json`) reads
-any preset this tool decodes into an entry - chain, effects, the amp's front panel -
-and `--library` puts it beside the shipped shelf, a same-named entry winning. A
-recording outranks a stored dial.
+any preset this tool decodes into an entry - chain, effects, the amp's front panel,
+the cabinet's speakers - and `--library` puts it beside the shipped shelf, a
+same-named entry winning. A recording outranks a stored dial.
 
 ### Starting from a recipe instead of a recording
 

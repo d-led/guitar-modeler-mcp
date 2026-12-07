@@ -10,6 +10,7 @@
 package cookbook
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 	"unicode"
@@ -108,6 +109,59 @@ var keywordTags = []struct {
 	{"freeze", "freeze"},
 	{"hold", "freeze"},
 	{"fuzz", "fuzz"},
+}
+
+// CabClass is the speaker configuration a cabinet's name or the hardware it
+// emulates states, written the way a musician writes it: "1x12", "4x12", "8x10".
+// Only an explicit configuration counts - a model code alone ("SUP ZEP") says
+// nothing about its speakers, and an empty answer means exactly that, so a draft
+// keeps the catalog's own order rather than guessing.
+func CabClass(name, ref string) string {
+	for _, text := range []string{ref, name} {
+		if class := cabClassIn(text); class != "" {
+			return class
+		}
+	}
+	return ""
+}
+
+// cabClassIn finds the first "NxM" in a text, which is how both the device's own
+// documentation and the descriptions we embed spell a speaker configuration.
+func cabClassIn(text string) string {
+	lower := strings.ToLower(text)
+	for i := 0; i < len(lower); i++ {
+		class, ok := cabClassAt(lower, i)
+		if ok {
+			return class
+		}
+	}
+	return ""
+}
+
+// cabClassAt reads "NxM" at a position: one to eight speakers of 6, 8, 10, 12 or
+// 15 inches, which is every cabinet either catalog names.
+func cabClassAt(text string, i int) (string, bool) {
+	speakers, width := digitsAt(text, i)
+	if speakers < 1 || speakers > 8 || i+width >= len(text) || text[i+width] != 'x' {
+		return "", false
+	}
+	inches, _ := digitsAt(text, i+width+1)
+	for _, size := range []int{6, 8, 10, 12, 15} {
+		if inches == size {
+			return fmt.Sprintf("%dx%d", speakers, inches), true
+		}
+	}
+	return "", false
+}
+
+// digitsAt reads the positive integer at a position, and how many bytes it took.
+func digitsAt(text string, i int) (int, int) {
+	value, width := 0, 0
+	for j := i; j < len(text) && text[j] >= '0' && text[j] <= '9'; j++ {
+		value = value*10 + int(text[j]-'0')
+		width++
+	}
+	return value, width
 }
 
 // Ingredient is one block reduced to its kind and feature tags.

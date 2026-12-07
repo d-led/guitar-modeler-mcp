@@ -157,9 +157,9 @@ func TestAHarvestedDialComesBackOutOfADraft(t *testing.T) {
 	}
 }
 
-// TestAHarvestSaysTheCabinetStaysBehind: a cab is not part of a recipe yet, and
-// saying so is better than a draft silently choosing another speaker.
-func TestAHarvestSaysTheCabinetStaysBehind(t *testing.T) {
+// TestAHarvestCarriesTheCabinetAsItsClass: the model name does not survive a
+// change of device, but the speakers do, so that is what travels.
+func TestAHarvestCarriesTheCabinetAsItsClass(t *testing.T) {
 	preset := presetOf("With A Cab",
 		xchange.Block{Model: "11 EPB II Crunch", Role: xchange.RoleAmp, Enabled: true},
 		xchange.Block{Model: "4x12 65W", Role: xchange.RoleCab, Enabled: true},
@@ -170,15 +170,51 @@ func TestAHarvestSaysTheCabinetStaysBehind(t *testing.T) {
 		t.Fatalf("harvest: %v", err)
 	}
 
+	cab := ingredientByKind(t, entry.Recipe, "cab")
+	if cab.Tag != "4x12" {
+		t.Errorf("a 4x12 cabinet should travel as 4x12, got %q", cab.Tag)
+	}
+	for _, line := range entry.Recipe.Uncertain {
+		if strings.Contains(line, "cabinet") {
+			t.Errorf("nothing about the cabinet is uncertain: %v", entry.Recipe.Uncertain)
+		}
+	}
+}
+
+// TestAHarvestNamesACabinetThatSaysNothing: a model code with no speaker count
+// anywhere leaves the draft to the target's own order, and the entry says so.
+func TestAHarvestNamesACabinetThatSaysNothing(t *testing.T) {
+	preset := presetOf("Opaque Cab",
+		xchange.Block{Model: "Mess4 LD", Role: xchange.RoleAmp, Enabled: true},
+		xchange.Block{Model: "US STO", Role: xchange.RoleCab, Enabled: true},
+	)
+
+	entry, err := Harvest(preset, "gp200", "Opaque Cab")
+	if err != nil {
+		t.Fatalf("harvest: %v", err)
+	}
+
 	said := false
 	for _, line := range entry.Recipe.Uncertain {
-		if strings.Contains(line, "4x12 65W") && strings.Contains(line, "cabinet") {
+		if strings.Contains(line, "US STO") && strings.Contains(line, "speakers") {
 			said = true
 		}
 	}
 	if !said {
-		t.Fatalf("the cab that stays behind should be named, got %v", entry.Recipe.Uncertain)
+		t.Fatalf("a cabinet with no speaker count should be named, got %v", entry.Recipe.Uncertain)
 	}
+}
+
+// ingredientByKind returns the harvested ingredient of a kind.
+func ingredientByKind(t *testing.T, r recipe.Recipe, kind string) recipe.Ingredient {
+	t.Helper()
+	for _, ingredient := range r.Ingredients {
+		if ingredient.Kind == kind {
+			return ingredient
+		}
+	}
+	t.Fatalf("the harvested recipe names no %s: %+v", kind, r.Ingredients)
+	return recipe.Ingredient{}
 }
 
 // TestAHarvestedEntryDraftsLikeAnyOther: what a person plays comes back out as a

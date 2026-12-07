@@ -445,6 +445,9 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 		}
 		return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
 	}
+	if class, ok := s.cabClass(); ok {
+		return s.cabOfClass(class)
+	}
 	chosen, ok := s.firstOfKind(cookbook.KindCab)
 	if !ok {
 		s.note("the %s has no cab block, so the amp's own speaker stays as the device sets it", s.device)
@@ -452,6 +455,35 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 	}
 	s.note("the cab is %s, the catalog's first: a recording does not say which speaker was in the room",
 		chosen.Name)
+	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+}
+
+// cabClass is the speaker configuration the recipe carries, which is what a
+// harvested cabinet leaves behind when the model name cannot travel.
+func (s *sketch) cabClass() (string, bool) {
+	for _, ing := range s.recipe.Ingredients {
+		if ing.Kind == cookbook.KindCab && strings.TrimSpace(ing.Tag) != "" {
+			return ing.Tag, true
+		}
+	}
+	return "", false
+}
+
+// cabOfClass is the catalog's first cabinet that states the class the recipe
+// asks for, and the catalog's first cabinet with a note when it states none.
+func (s *sketch) cabOfClass(class string) (xchange.Block, bool, error) {
+	for _, ing := range s.catalog {
+		if ing.Kind == cookbook.KindCab && cookbook.CabClass(ing.Name, ing.Ref) == class {
+			return xchange.Block{Model: ing.Name, BasedOn: ing.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+		}
+	}
+	chosen, ok := s.firstOfKind(cookbook.KindCab)
+	if !ok {
+		s.note("the %s has no cab block, so a %s cabinet cannot be drafted and the amp's own speaker stays as the device sets it",
+			s.device, class)
+		return xchange.Block{}, false, nil
+	}
+	s.note("the %s catalog names no %s cabinet, so %s, its first, stands in", s.device, class, chosen.Name)
 	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
 }
 

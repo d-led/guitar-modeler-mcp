@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
@@ -181,6 +182,45 @@ func TestANamedModelThatIsNearlyRightSuggestsTheRealOne(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "Mess4 LD") {
 		t.Errorf("the error should offer the catalog's spelling, got %q", err)
+	}
+}
+
+// TestARecipeCabComesOutAsTheSameSpeakerConfiguration: a harvested 4x12 is
+// drafted as a 4x12 on another device, not as whichever cabinet the catalog lists
+// first.
+func TestARecipeCabComesOutAsTheSameSpeakerConfiguration(t *testing.T) {
+	recipeWithCab := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+		{Kind: "cab", Tag: "4x12", Confidence: 1},
+	}}
+
+	for _, device := range []string{"gp200", "thr", "ge150"} {
+		result, err := FromRecipe(recipeWithCab, nil, device, "Riff")
+		if err != nil {
+			t.Fatalf("FromRecipe for %s: %v", device, err)
+		}
+		cab := blockOfRole(t, result.Preset.Blocks(), xchange.RoleCab)
+		if class := cookbook.CabClass(cab.Model, cab.BasedOn); class != "4x12" {
+			t.Errorf("%s: cab = %q (%q), want a 4x12", device, cab.Model, class)
+		}
+	}
+}
+
+// TestARecipeCabTheDeviceCannotMatchIsNamed: a class the catalog does not state
+// falls back to its first cabinet, and the note says which one stood in.
+func TestARecipeCabTheDeviceCannotMatchIsNamed(t *testing.T) {
+	recipeWithCab := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+		{Kind: "cab", Tag: "2x18", Confidence: 1},
+	}}
+
+	result, err := FromRecipe(recipeWithCab, nil, "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+
+	if !noteContains(result.Notes, "names no 2x18 cabinet") {
+		t.Fatalf("notes = %v, want the missing class named", result.Notes)
 	}
 }
 

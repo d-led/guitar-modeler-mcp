@@ -36,9 +36,7 @@ func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 			continue
 		}
 		if block.Role == xchange.RoleCab {
-			uncertain = append(uncertain, fmt.Sprintf(
-				"the cabinet, %s, does not travel: a catalog has no speaker size to match on, so a draft keeps the target's own first cab",
-				block.Model))
+			r.Ingredients = append(r.Ingredients, cabIngredient(block, entry, &uncertain))
 			continue
 		}
 		r.Ingredients = append(r.Ingredients, fxIngredient(block, entry, &uncertain))
@@ -63,6 +61,25 @@ func indexCatalog(catalog []cookbook.Ingredient) map[string]cookbook.Ingredient 
 		byName[item.Name] = item
 	}
 	return byName
+}
+
+// cabIngredient carries the speaker configuration a cabinet states, which is the
+// part of it that travels: the model name does not survive a change of device.
+// A cabinet whose own documentation says nothing is named in uncertain, because
+// then a draft keeps the target's first cab and a player should know it.
+func cabIngredient(block xchange.Block, entry cookbook.Ingredient, uncertain *[]string) recipe.Ingredient {
+	class := cookbook.CabClass(entry.Name, entry.Ref)
+	if class == "" {
+		*uncertain = append(*uncertain, fmt.Sprintf(
+			"the cabinet, %s, does not say which speakers it has, so a draft keeps the target's own first cab", block.Model))
+		return recipe.Ingredient{Kind: cookbook.KindCab, Reason: fmt.Sprintf("harvested from %s", entry.Name), Confidence: 1}
+	}
+	return recipe.Ingredient{
+		Kind:       cookbook.KindCab,
+		Tag:        class,
+		Reason:     fmt.Sprintf("harvested from %s, a %s cabinet", entry.Name, class),
+		Confidence: 1,
+	}
 }
 
 // ampIngredient names the amp by the gain class its catalog tags give it, and
