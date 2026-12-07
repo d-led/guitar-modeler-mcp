@@ -57,11 +57,16 @@ func stereoPCMToMono(pcm []byte) ([]float64, error) {
 }
 
 // sampleValue reads one signed 16-bit little-endian value as a fraction of full
-// scale. The stored value is unsigned with an offset, so the offset is removed
-// rather than the bits reinterpreted.
+// scale. The two halves of a negative number's range are read separately rather
+// than the bits being reinterpreted, which keeps the conversion honest for a
+// static checker and the arithmetic exact.
 func sampleValue(raw []byte) float64 {
-	const offset, fullScale = 32768, 32768
-	return (float64(binary.LittleEndian.Uint16(raw)) - offset) / fullScale
+	const fullScale = 32768
+	value := binary.LittleEndian.Uint16(raw)
+	if value >= fullScale {
+		return (float64(value) - 2*fullScale) / fullScale
+	}
+	return float64(value) / fullScale
 }
 
 // bytesPerSample is the width of one 16-bit channel value.

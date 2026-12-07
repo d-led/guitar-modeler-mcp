@@ -29,6 +29,14 @@ func TestAnMP3IsReadableAsATake(t *testing.T) {
 	if math.Abs(f0.Hz-440) > 5 {
 		t.Errorf("decoded pitch = %.1f Hz, want 440", f0.Hz)
 	}
+	// A tone that decodes as sound has no offset and keeps a sine's peak-to-RMS
+	// ratio: a misread sign bit would shift every sample and flatten both.
+	if offset := meanOf(signal.Samples); math.Abs(offset) > 0.01 {
+		t.Errorf("the decoded tone sits at %+.3f, want it centred on zero", offset)
+	}
+	if crest := EstimateCrestFactor(signal); math.Abs(crest.Value-3.01) > 1 {
+		t.Errorf("the decoded sine has a %.2f dB crest, want it near a sine's 3", crest.Value)
+	}
 }
 
 // TestAnMP3IsAnalysedLikeAnyOtherTake: the price of a compressed take is a

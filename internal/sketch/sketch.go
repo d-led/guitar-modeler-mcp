@@ -214,13 +214,19 @@ func (s *sketch) checkNamedModels() error {
 }
 
 // ampModelFor is the amp model to draft with: the one a person named, else the
-// catalog's answer for the gain class, else its first amp with a note.
+// catalog's answer for the gain class, else its nearest neighbour, else its first
+// amp with a note.
 func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error) {
 	if strings.TrimSpace(s.ampModel) != "" {
 		return s.named(s.ampModel, ing.Kind)
 	}
 	model, tagged := s.pick(ing.Tag, ing.Kind)
 	if tagged {
+		return model, nil
+	}
+	if model, ok := s.nearestGain(ing); ok {
+		s.note("the %s has no %s amp, so %s, the nearest it has, stands in",
+			s.device, ing.Tag, model.Name)
 		return model, nil
 	}
 	model, ok := s.firstOfKind(ing.Kind)
@@ -230,6 +236,26 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 	s.note("the %s catalog does not tag its amps by gain character, so %s, its first amp, stands in",
 		s.device, model.Name)
 	return model, nil
+}
+
+// gainNeighbours is the order a gain class borrows from when the device has no
+// model of its own: an edge-of-breakup take sits between clean and crunch, so a
+// catalog that names only one of them gets the crunch side.
+var gainNeighbours = map[string][]string{
+	"clean":    {"edge"},
+	"edge":     {"crunch", "clean"},
+	"crunch":   {"edge", "highgain"},
+	"highgain": {"crunch"},
+}
+
+// nearestGain is the closest gain class the catalog does model.
+func (s *sketch) nearestGain(ing recipe.Ingredient) (cookbook.Ingredient, bool) {
+	for _, neighbour := range gainNeighbours[ing.Tag] {
+		if model, ok := s.pick(neighbour, ing.Kind); ok {
+			return model, true
+		}
+	}
+	return cookbook.Ingredient{}, false
 }
 
 // named finds the model a person asked for, and says so when the device has no

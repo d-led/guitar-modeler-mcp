@@ -122,6 +122,15 @@ const (
 	crunchMaxDB = 15
 )
 
+// Crest thresholds in dB of peak above RMS. Distortion lifts the RMS towards the
+// peaks, so the crest falls as a take is driven: a plucked note keeps its 12 dB
+// or more, an amp that is only just breaking up holds 9, and anything squashed
+// below that has been clipped.
+const (
+	crestCleanMinDB = 12
+	crestEdgeMinDB  = 9
+)
+
 // fuzzFlatness is the Wiener entropy above which the spectrum is noisy enough
 // to be a fuzz rather than a tonally clipped distortion.
 const fuzzFlatness = 0.15
@@ -146,22 +155,48 @@ func FromProfile(p audio.Profile) Recipe {
 	return r
 }
 
-// gainClass maps harmonic richness to the cookbook's gain tags.
+// gainClass names the gain character a take was played with. Harmonic richness
+// decides; the crest factor overrules it when the transients are still there,
+// because a plucked clean note carries plenty of harmonics and only a driven
+// amp flattens its peaks.
 func gainClass(p audio.Profile) string {
 	richness := p.Gain.HarmonicRichnessDB
 	if !richness.Valid() {
 		return "unknown"
 	}
+	class := classFromRichness(richness.Value)
+	if crest := p.Gain.CrestFactorDB; crest.Valid() {
+		class = cappedByCrest(class, crest.Value)
+	}
+	return class
+}
+
+// classFromRichness is the gain character the harmonic content alone implies.
+func classFromRichness(richness float64) string {
 	switch {
-	case richness.Value < cleanMaxDB:
+	case richness < cleanMaxDB:
 		return "clean"
-	case richness.Value < edgeMaxDB:
+	case richness < edgeMaxDB:
 		return "edge"
-	case richness.Value < crunchMaxDB:
+	case richness < crunchMaxDB:
 		return "crunch"
 	default:
 		return "highgain"
 	}
+}
+
+// cappedByCrest lowers a class whose gain the crest factor does not support: a
+// tall crest is a take nobody squashed, whatever its harmonics say.
+func cappedByCrest(class string, crestDB float64) string {
+	switch {
+	case class == "highgain" && crestDB >= crestCleanMinDB:
+		return "edge"
+	case class == "highgain" && crestDB >= crestEdgeMinDB:
+		return "crunch"
+	case class == "crunch" && crestDB >= crestCleanMinDB:
+		return "edge"
+	}
+	return class
 }
 
 // ampIngredients names the amp block, or the bass amp for a bass profile.
