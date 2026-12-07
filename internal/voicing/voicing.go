@@ -125,12 +125,21 @@ func (s *Suggestion) addMidFrequency(p audio.Profile) {
 		"%.0f Hz stands %.1f dB above the next band between 250 Hz and 2 kHz", centre, margin))
 }
 
+// captureName names the capture in a sentence. A caller that did not say what it
+// recorded gets a sentence that says so, rather than a hole where the word goes.
+func captureName(kind audio.InputKind) string {
+	if kind == "" {
+		return "an unstated capture"
+	}
+	return string(kind)
+}
+
 // gainCaveats names the ways a measured gain can be wrong.
 func gainCaveats(p audio.Profile) []string {
 	var caveats []string
 	if p.Provenance.Input != audio.InputDI {
 		caveats = append(caveats, fmt.Sprintf(
-			"captured as %s, not as a DI: harmonic richness under-reads on a compressed mix, so gain is a floor — raise it by ear if the tone is thin", p.Provenance.Input))
+			"captured as %s, not as a DI: harmonic richness under-reads on a compressed mix, so gain is a floor — raise it by ear if the tone is thin", captureName(p.Provenance.Input)))
 	}
 	if rolloff := p.Tone.CabHighRolloffHz; rolloff.Valid() && rolloff.Value < 7000 {
 		caveats = append(caveats, fmt.Sprintf(

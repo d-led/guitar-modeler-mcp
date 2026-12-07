@@ -94,6 +94,19 @@ func TestSuggestIsQuietAboutAGainFloorForADI(t *testing.T) {
 	}
 }
 
+func TestSuggestSaysWhenTheCaptureWasNotStated(t *testing.T) {
+	p := lessonSolo()
+	p.Provenance.Input = ""
+
+	caveats := strings.Join(Suggest(p).Caveats, "\n")
+	if strings.Contains(caveats, "as , not as a DI") {
+		t.Fatalf("caveats = %q, want no hole where the capture kind belongs", caveats)
+	}
+	if !strings.Contains(caveats, "an unstated capture") {
+		t.Fatalf("caveats = %q, want the unstated capture named", caveats)
+	}
+}
+
 func TestSuggestGivesACleanNoteALowGain(t *testing.T) {
 	// given a single clean DI note, whose harmonic envelope is almost bare
 	p := audio.Profile{Provenance: audio.Provenance{Input: audio.InputDI}}
