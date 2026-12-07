@@ -58,6 +58,31 @@ func TestCleanToneHasNoDrive(t *testing.T) {
 	}
 }
 
+func TestAFallTooShortToBeARoomNamesNoReverb(t *testing.T) {
+	r := FromProfile(audio.Profile{
+		Instrument: audio.Instrument{Class: "guitar"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(1, 1)},
+		FX:         audio.FX{ReverbRT60S: audio.Measured(0.18, 0.9)},
+	})
+
+	if hasTag(r, "reverb") {
+		t.Fatalf("tags = %v, must not name a room for a fall of 0.18 s: that is the note stopping",
+			tags(r))
+	}
+}
+
+func TestAGatedLoopWithSilentGapsIsNoRoom(t *testing.T) {
+	r := FromProfile(audio.Profile{
+		Instrument: audio.Instrument{Class: "guitar"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(1, 1)},
+		FX:         audio.FX{ReverbRT60S: audio.Measured(0.18, 0.9), GapLevelDB: audio.Measured(-59.6, 1)},
+	})
+
+	if hasTag(r, "reverb") {
+		t.Fatalf("tags = %v, must not name a room over gaps 60 dB down", tags(r))
+	}
+}
+
 func TestFilledGapsNameARoomWithoutADecayTime(t *testing.T) {
 	r := FromProfile(audio.Profile{
 		Instrument: audio.Instrument{Class: "guitar"},

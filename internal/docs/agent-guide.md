@@ -1091,7 +1091,10 @@ design tool.
   very note-offs the fit needs: on our riff with a 1.2 s room added there is no
   20 ms window that falls 6 dB anywhere in the file, so no RT60 can be read at
   all — that is the case `gap_level_db` exists for, and it read −8.1 dB where
-  the dry take read −15.5 dB. `delay_ms` needs two repeats after the dry
+  the dry take read −15.5 dB. Read a fitted RT60 under about 0.3 s as the note
+  stopping rather than a room: a gated dry loop fits 0.18 s on its own note
+  tails, and the recipe refuses to name a reverb for it. `delay_ms` needs two
+  repeats after the dry
   note (a single repeat is indistinguishable from a second player), and its
   `feedback_db` needs one more pair on top of that. When the repeats never
   separate — which is every part dense enough to hide an echo — the delay is

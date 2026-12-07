@@ -128,15 +128,24 @@ func effectIngredients(p audio.Profile) []Ingredient {
 	return append(ingredients, reverbOf(p)...)
 }
 
-// minGapLevelDB is how far below the notes a gap may sit and still count as
-// filled with a room. A dry performance leaves them 15 dB down or more.
-const minGapLevelDB = -12
+const (
+	// minGapLevelDB is how far below the notes a gap may sit and still count as
+	// filled with a room. A dry performance leaves them 15 dB down or more.
+	minGapLevelDB = -12
+	// minReverbRT60S is the shortest decay that is a room rather than a note
+	// stopping. A dry loop that gates its notes fits 0.18 s on the tail of the
+	// note itself, which is not a reverb setting a player would dial.
+	minReverbRT60S = 0.3
+)
 
 // reverbOf names the room the profile found. A tail a note-off exposed gives
 // the decay itself; material that never exposes one is read from the level the
 // room leaves standing in the gaps between notes.
 func reverbOf(p audio.Profile) []Ingredient {
 	if reverb := p.FX.ReverbRT60S; reverb.Valid() {
+		if reverb.Value < minReverbRT60S {
+			return nil
+		}
 		reason := fmt.Sprintf("RT60 %.1f s", reverb.Value)
 		if damping := p.FX.DampingRatio; damping.Valid() {
 			reason += fmt.Sprintf(", highs decay at %.2f of the lows", damping.Value)
