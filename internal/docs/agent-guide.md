@@ -1366,6 +1366,20 @@ behind it, and the candidate models with their scores. A translator can re-choos
 from the hints without re-analysing the audio, and `map_preset` can take the
 `.ir.json` to any other device the same way as a device file.
 
+### Starting from a recipe instead of a recording
+
+When there is no recording, the library holds starting points written down: a
+gain class, the ingredients a tone is built from, the numbers between them and a
+note on where those numbers came from. `recipe` (CLI `gmm recipe`) lists and
+searches them by any words - a tag such as metal or ambient, the gain, the
+instrument, the name - shows one in full, and applies one to a device.
+
+An applied recipe drafts through the same path a recording takes, so the device's
+own models, units and limits apply, and the notes say what the recipe left open:
+with no recording the amp's tone knobs stay at the device's defaults, which the
+notes name. Give the apply a recording and the front panel comes from the take
+while the chain comes from the recipe - the two entrances meet in one chain.
+
 Two limits are structural rather than temporary. A recording whose gain cannot
 be measured (a mix, a drum loop, a silence) is refused instead of guessed: the
 amp is what the whole draft rests on. And a cab is never measured from a

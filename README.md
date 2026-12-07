@@ -249,6 +249,10 @@ mindmap
     mcp
       install
       uninstall
+    recipe
+      apply
+      list
+      show
     report
     search
     serve
