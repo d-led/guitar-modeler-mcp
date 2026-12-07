@@ -131,6 +131,16 @@ panned and the rest is centred, `channel: "side"` (L−R) already isolates them
 exactly, for free — on our own test track it took the 63 Hz band from −9.5 dB to
 −28 dB with one flag.
 
+**Measured, once it was run.** `htdemucs_6s --two-stems=guitar` on the same
+30 s window took about 23 s of CPU for 30 s of audio on this Mac, and the stem
+it produced read **31.6 dB** of harmonic richness where the same window of a
+hand-separated stem of the same performance reads **10.3 dB**. Separation
+artefacts land in the harmonics, so a demucs guitar stem is good for the shape
+of the tone and not for the gain character: over it, every gain recipe comes out
+one class too hot. Prefer a stem the player has, then `side`, then a separator —
+and when only a separator is available, read `gap_level_db`, the bands and the
+cabinet cut-offs rather than the richness.
+
 ### `chrissdks/ToneMakerMCP` — TypeScript, needs a TONE3000 secret key
 
 Read, **not run** (no key). Tools: `search_tone3000`, `get_tone3000_tone`,
