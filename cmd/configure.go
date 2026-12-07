@@ -1,9 +1,13 @@
 package cmd
 
 import (
+	"bufio"
+	"errors"
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/configure"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
@@ -41,8 +45,10 @@ func newConfigureCmd() *cobra.Command {
 		Long: "Answer a few questions in the words a player uses and get a preset out. Nothing " +
 			"asks for a unit: a space is named and an echo is named, and the milliseconds a " +
 			"delay takes are calculated from the tempo and the note value. Inside a terminal " +
-			"the questions are menus and a text box; in a script the flags answer them, so the " +
-			"same pipeline runs without anyone watching.",
+			"the questions are a built-in wizard - the arrow keys move, enter picks, a number " +
+			"picks in one press and q leaves - with nothing to install; a pipe answers with " +
+			"the same numbers, and the flags answer everything, so the pipeline runs without " +
+			"anyone watching.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return runConfigure(cmd, flags) },
 	}
@@ -65,15 +71,22 @@ func newConfigureCmd() *cobra.Command {
 // runConfigure asks for whatever the flags left open, builds the recipe, drafts
 // it for the device and writes it.
 func runConfigure(cmd *cobra.Command, flags configureFlags) error {
-	speaker := asker()
+	speaker, done := asker()
+	defer done()
 	answers, err := configure.Ask(speaker, configurableDevices(), flags.answers())
 	if err != nil {
+		if errors.Is(err, configure.ErrCancelled) {
+			return fmt.Errorf("nothing was written: the wizard was left before the questions were answered")
+		}
+		if errors.Is(err, configure.ErrNoInput) {
+			return fmt.Errorf("%w\nnothing can ask the questions here, so the answers have to be flags: `gmm configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
+		}
 		return err
 	}
 	rec, err := configure.Build(answers)
 	if err != nil {
 		if speaker == nil {
-			return fmt.Errorf("%w\ngum is not installed, so nothing can ask the questions: `brew install gum` gives you menus, or pass every answer as a flag", err)
+			return fmt.Errorf("%w\nnothing can ask the questions without a terminal, so the answers have to be flags: `gmm configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
 		}
 		return err
 	}
@@ -97,13 +110,18 @@ func runConfigure(cmd *cobra.Command, flags configureFlags) error {
 	return printJSON(cmd.OutOrStdout(), written)
 }
 
-// asker is the terminal, when there is one that can ask. Without gum the flags
-// have to carry every answer, and the errors say which one is missing.
-func asker() configure.Asker {
-	if configure.Available() {
-		return configure.Gum{}
+// asker is the wizard: the arrow keys on a terminal, the numbered list when the
+// input already holds answers, and nothing at all when nobody is answering.
+func asker() (configure.Asker, func()) {
+	if term.IsTerminal(int(os.Stdin.Fd())) {
+		wizard := configure.NewTerminal(os.Stdin, os.Stdout)
+		return wizard, wizard.Restore
 	}
-	return nil
+	reader := bufio.NewReader(os.Stdin)
+	if _, err := reader.Peek(1); err != nil {
+		return nil, func() {}
+	}
+	return configure.NewTUIFrom(reader, os.Stdout), func() {}
 }
 
 // answers reads the flags as the answers they are.

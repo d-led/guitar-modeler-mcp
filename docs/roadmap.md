@@ -31,8 +31,10 @@ Two things are deliberately not done, and are not roadmap items:
 as `gmm recipe list|show|apply` and one MCP tool with three actions; and
 `gmm configure`, which asks for a gain character, a space and an echo in the
 words a player uses and calculates the milliseconds and seconds itself. Inside a
-terminal the questions are gum menus; with gum absent the flags answer them, so
-the pipeline runs unattended.
+terminal the questions are a built-in wizard — arrow keys, enter, or the number
+beside an option — with nothing to install; from a pipe the same wizard reads
+numbered answers; and the flags answer every question, so the pipeline runs
+unattended.
 
 **Harvesting works**: `recipe harvest` reads a preset you already play into an
 entry, and `--library` puts your own shelf beside the shipped one. Still open:

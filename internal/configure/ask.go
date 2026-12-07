@@ -1,13 +1,5 @@
 package configure
 
-import (
-	"fmt"
-	"os"
-	"os/exec"
-	"strconv"
-	"strings"
-)
-
 // An Asker puts one question to a person and returns the answer. A terminal
 // program answers it; the next one answers it from the flags. Keeping the two
 // behind one interface is what stops the interactive path and the scripted path
@@ -15,49 +7,6 @@ import (
 type Asker interface {
 	Choose(header string, options []string) (string, error)
 	Number(header string, def float64) (float64, error)
-}
-
-// Gum asks through charmbracelet/gum, which chooses with the arrow keys and
-// takes a number in a one-line box.
-type Gum struct{}
-
-// Available reports whether the gum program is installed, so a caller can fall
-// back to flags instead of failing.
-func Available() bool {
-	_, err := exec.LookPath("gum")
-	return err == nil
-}
-
-// Choose shows the options and returns the one picked.
-func (Gum) Choose(header string, options []string) (string, error) {
-	return gum(append([]string{"choose", "--header", header}, options...)...)
-}
-
-// Number asks for a number, offering def so a person can press enter.
-func (Gum) Number(header string, def float64) (float64, error) {
-	text, err := gum("input", "--header", header, "--value", fmt.Sprintf("%g", def))
-	if err != nil {
-		return 0, err
-	}
-	value, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
-	if err != nil {
-		return 0, fmt.Errorf("%s wants a number, and %q is not one", header, text)
-	}
-	return value, nil
-}
-
-// gum runs the program with the terminal attached, so the arrows and the
-// cursor work, and reads back what it printed. No shell is involved and the
-// arguments are the vocabulary above, never a string a person typed into a
-// command.
-func gum(args ...string) (string, error) {
-	cmd := exec.Command("gum", args...) // #nosec G204 -- a fixed program and our own menu words
-	cmd.Stdin, cmd.Stderr = os.Stdin, os.Stderr
-	out, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("gum %s: %w", strings.Join(args, " "), err)
-	}
-	return strings.TrimSpace(string(out)), nil
 }
 
 // Ask fills in whatever the flags left open, one question at a time. A nil
