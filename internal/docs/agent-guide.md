@@ -1093,6 +1093,21 @@ design tool.
   `reverb_damping` is the high band's decay time over the low band's: near 1
   for a bright plate or hall, well below 1 when the top end dies first, as in a
   spring tank or a dark room.
+  `gap_level_db` is the level in the gaps between notes relative to the notes,
+  and it is the one effect reading a wall of notes still allows: no note-off is
+  exposed for a tail and no repeat separates out, but the room still stands in
+  the gaps. About -15 dB is a dry part, a few dB is a filled one. It cannot
+  tell a room from a delay or from legato playing, so read it beside `fx.*`
+  rather than alone.
+  An effect that the material did not allow is named in `fx.unmeasured` (and
+  again in `uncertain`): `fx.delay_ms` when the notes run together and no
+  repeat can be separated, `fx.reverb_rt60_s` when there is no abrupt note-off
+  to fit a tail after. Unmeasured is not absent — a double-tracked riff that
+  measured no delay and no tail is a performance that hid them, and the fix is
+  a sparser window of it, not a reverb block. Measured on one such riff,
+  `gap_level_db` reads -15.5 dB; the same performance with a 1.2 s room added
+  reads -8.2 dB and `reverb_rt60_s` still stays unmeasured, because the room
+  filled every gap that would have shown the tail.
 - **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase),
   broadband side-to-mid width in dB, and the width of three bands (below
   250 Hz, 250 Hz to 2 kHz, above 2 kHz), when the file has two channels. A
