@@ -86,6 +86,18 @@ func TestAnEffectNeverInventsAParameterItDidNotMeasure(t *testing.T) {
 	wantEqFloat(t, "delay time", delay.Params[ParamTimeMS], 120)
 }
 
+func TestEveryParameterDeclaresItsUnit(t *testing.T) {
+	units := ParamUnits()
+	for _, name := range ParamNames() {
+		if units[name] == "" {
+			t.Fatalf("parameter %q has no unit, so a consumer cannot tell whether a device knob takes it", name)
+		}
+	}
+	if len(units) != len(ParamNames()) {
+		t.Fatalf("units cover %d names, the vocabulary has %d", len(units), len(ParamNames()))
+	}
+}
+
 func TestEveryParameterComesFromThePublishedVocabulary(t *testing.T) {
 	known := map[string]bool{}
 	for _, name := range ParamNames() {

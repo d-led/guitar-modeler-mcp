@@ -1275,7 +1275,12 @@ under `params`, in canonical units: a delay has `time_ms`, and `feedback_db` /
 from `gap_level_db` instead; a tremolo has `rate_hz` and `depth`; a fuzz has
 `flatness`. Set the device block from those numbers, not from the reason
 sentence, and treat a missing key as a setting the recording did not measure:
-the delay the ripple reads carries `time_ms` alone. `map_ingredients` maps an
+the delay the ripple reads carries `time_ms` alone. Each parameter publishes its
+unit, and a device knob takes the value only when it takes the same unit —
+`time_ms` into a millisecond delay time, `rt60_s` into a decay in seconds — so
+pass those and report the rest: a repeat level in dB has no device equivalent in
+per cent, and inventing the curve is how a preset ends up with a delay nobody
+measured. `map_ingredients` maps an
 existing preset's blocks; it does not build an effect from a measurement, so a
 recipe ingredient is turned into a device block by the design tool you pass it
 to.

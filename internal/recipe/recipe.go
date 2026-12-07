@@ -53,6 +53,23 @@ func ParamNames() []string {
 	return []string{ParamTimeMS, ParamFeedbackDB, ParamWetDB, ParamRT60S, ParamDamping, ParamRateHz, ParamDepth, ParamFlatness}
 }
 
+// ParamUnits is the unit each parameter is measured in. A device knob takes the
+// value only when it takes the same unit: milliseconds of delay time and seconds
+// of decay travel exactly, while a repeat level in dB has no device equivalent in
+// per cent, so it is reported and not converted.
+func ParamUnits() map[string]string {
+	return map[string]string{
+		ParamTimeMS:     "ms",
+		ParamFeedbackDB: "dB",
+		ParamWetDB:      "dB",
+		ParamRT60S:      "s",
+		ParamDamping:    "ratio",
+		ParamRateHz:     "Hz",
+		ParamDepth:      "ratio",
+		ParamFlatness:   "ratio",
+	}
+}
+
 // Recipe is the device-independent half of a preset.
 type Recipe struct {
 	GainClass   string       `json:"gain_class"` // clean, edge, crunch, highgain or unknown

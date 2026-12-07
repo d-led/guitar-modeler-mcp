@@ -60,6 +60,18 @@ func argFloat(args map[string]any, key string) float64 {
 	return 0
 }
 
+// argFloatFirst is the first of the given argument names the caller set. The
+// preset readers report a delay time as delay_time_ms while the writer takes
+// delay_time, so a preset that was read and handed back is not silently dropped.
+func argFloatFirst(args map[string]any, keys ...string) float64 {
+	for _, key := range keys {
+		if value := argFloat(args, key); value != 0 {
+			return value
+		}
+	}
+	return 0
+}
+
 func argInt(args map[string]any, key string, def int) int {
 	if v, ok := args[key]; ok {
 		switch n := v.(type) {

@@ -755,6 +755,28 @@ func TestIntegrationWazaTSLAndCard(t *testing.T) {
 		`"reverb": "HALL REVERB"`, `"reverb_level": 45`,
 	)
 
+	// A preset read back in and handed to the writer again keeps its times: the
+	// reader's names (delay_time_ms, reverb_time_s) are accepted by the writer.
+	roundTrip := resultText(t, rpc(t, s, 41, "tools/call", map[string]any{
+		"name": "waza_write_tsl",
+		"arguments": map[string]any{
+			"name":                "Brown Echo",
+			"output_dir":          dir,
+			"amp":                 "BROWN",
+			"delay":               "TAPE ECHO",
+			"delay_time_ms":       420,
+			"reverb":              "HALL REVERB",
+			"reverb_time_s":       2.4,
+			"reverb_pre_delay_ms": 30,
+		},
+	}))
+	mustContain(t, roundTrip, "Brown Echo")
+	echo := resultText(t, rpc(t, s, 42, "tools/call", map[string]any{
+		"name":      "waza_read_tsl",
+		"arguments": map[string]any{"input_file": singleGlob(t, filepath.Join(dir, "*Echo*.tsl"))[0]},
+	}))
+	mustContain(t, echo, `"delay_time_ms": 420`, `"reverb_time_s": 2.4`, `"reverb_pre_delay_ms": 30`)
+
 	// The setup card is still produced.
 	card := resultText(t, rpc(t, s, 4, "tools/call", map[string]any{
 		"name": "waza_setup_card",
