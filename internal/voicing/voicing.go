@@ -9,6 +9,7 @@ package voicing
 
 import (
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
@@ -63,14 +64,14 @@ const minSymmetricClipDB = 6.0
 // Suggest reads the profile and returns the knobs it implies.
 func Suggest(p audio.Profile) Suggestion {
 	s := Suggestion{Knobs: map[string]Knob{}}
-	strongest, deficits, bandsOK := bandDeficits(p)
+	_, deficits, bandsOK := bandDeficits(p)
 	if bandsOK {
 		s.add("bass", interpolate(bassAnchors, deficits[band63]), deficitReason(deficits[band63], "63 Hz"))
 		s.add("mid", interpolate(midAnchors, deficits[band500]), deficitReason(deficits[band500], "500 Hz"))
 		s.add("treble", interpolate(trebleAnchors, deficits[band8000]), deficitReason(deficits[band8000], "8 kHz"))
 		s.add("presence", interpolate(presenceAnchors, (deficits[band2000]+deficits[band4000])/2),
 			fmt.Sprintf("2 kHz and 4 kHz sit %.1f dB below the strongest band", (deficits[band2000]+deficits[band4000])/2))
-		s.addMidFrequency(p, strongest)
+		s.addMidFrequency(p)
 	}
 	s.addGain(p)
 	s.Caveats = append(s.Caveats, gainCaveats(p)...)
@@ -105,14 +106,23 @@ func (s *Suggestion) addGain(p audio.Profile) {
 	s.add("gain", gain, reason)
 }
 
+// midFrequencyMarginDB is how far the strongest band must stand above the next
+// one before the mid control is placed on it. The octave bands of a dense part
+// sit within a decibel of each other, and a pick decided by 0.2 dB names a
+// frequency the next measurement moves an octave: measured on one track, the
+// downmix put the mid at 250 Hz and a stem of the same 30 s at 2000 Hz.
+const midFrequencyMarginDB = 1.5
+
 // addMidFrequency places the mid control on the strongest band in the guitar's
-// range, so a device with a sweepable mid sits where the energy is.
-func (s *Suggestion) addMidFrequency(p audio.Profile, strongest float64) {
-	centre, ok := strongestBandCentre(p, strongest, band250, band2000)
-	if !ok {
+// range, so a device with a sweepable mid sits where the energy is. A pool of
+// near-ties is left to the player rather than guessed.
+func (s *Suggestion) addMidFrequency(p audio.Profile) {
+	centre, margin, ok := leadingMidBand(p, band250, band2000)
+	if !ok || margin < midFrequencyMarginDB {
 		return
 	}
-	s.add("mid_hz", int(centre), fmt.Sprintf("%.0f Hz is the strongest band between 250 Hz and 2 kHz", centre))
+	s.add("mid_hz", int(centre), fmt.Sprintf(
+		"%.0f Hz stands %.1f dB above the next band between 250 Hz and 2 kHz", centre, margin))
 }
 
 // gainCaveats names the ways a measured gain can be wrong.
@@ -178,14 +188,27 @@ func bandDeficits(p audio.Profile) (float64, [8]float64, bool) {
 	return strongest, deficits, true
 }
 
-// strongestBandCentre is the centre of the strongest band between two indices.
-func strongestBandCentre(p audio.Profile, strongest float64, low, high int) (float64, bool) {
+// leadingMidBand is the strongest band between two indices and how far it
+// stands above the next one, which is what makes the pick worth reporting.
+func leadingMidBand(p audio.Profile, low, high int) (centre, margin float64, ok bool) {
+	best, runnerUp := math.Inf(-1), math.Inf(-1)
 	for i := low; i <= high; i++ {
-		if p.Tone.OctaveBandsDB[i].Valid() && p.Tone.OctaveBandsDB[i].Value == strongest {
-			return audio.OctaveBandCentersHz[i], true
+		band := p.Tone.OctaveBandsDB[i]
+		if !band.Valid() {
+			continue
+		}
+		switch {
+		case band.Value > best:
+			runnerUp, best = best, band.Value
+			centre = audio.OctaveBandCentersHz[i]
+		case band.Value > runnerUp:
+			runnerUp = band.Value
 		}
 	}
-	return 0, false
+	if math.IsInf(best, -1) || math.IsInf(runnerUp, -1) {
+		return 0, 0, false
+	}
+	return centre, best - runnerUp, true
 }
 
 // deficitReason names a band's shortfall in the same words as the knob.

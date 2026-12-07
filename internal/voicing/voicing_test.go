@@ -50,6 +50,31 @@ func TestSuggestReproducesTheDialledLessonSolo(t *testing.T) {
 	}
 }
 
+// A pool of near-ties names a frequency the next measurement moves an octave:
+// measured on one track, the downmix put the mid at 250 Hz and a stem of the
+// same 30 s at 2000 Hz, on a 0.3 dB margin.
+func TestANearTieLeavesTheMidFrequencyToThePlayer(t *testing.T) {
+	p := audio.Profile{}
+	for i, value := range []float64{-20, -12, -6.0, -6.4, -8.0, -6.6, -15, -25} {
+		p.Tone.OctaveBandsDB[i] = audio.Measured(value, 1)
+	}
+
+	if _, ok := Suggest(p).Knobs["mid_hz"]; ok {
+		t.Fatalf("a 0.4 dB tie named a mid frequency: %v", Suggest(p).Knobs["mid_hz"])
+	}
+}
+
+func TestAClearPeakPlacesTheMidFrequency(t *testing.T) {
+	p := audio.Profile{}
+	for i, value := range []float64{-20, -14, -9, -8, -4, -9, -16, -26} {
+		p.Tone.OctaveBandsDB[i] = audio.Measured(value, 1)
+	}
+
+	if got := Suggest(p).Knobs["mid_hz"].Value; got != 1000 {
+		t.Fatalf("mid_hz = %d, want the 1 kHz band that stands 4 dB clear", got)
+	}
+}
+
 func TestSuggestTurnsARecordingIntoAGainFloor(t *testing.T) {
 	caveats := strings.Join(Suggest(lessonSolo()).Caveats, "\n")
 	if !strings.Contains(caveats, "gain is a floor") {
