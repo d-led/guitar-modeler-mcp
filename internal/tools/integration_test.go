@@ -1263,12 +1263,12 @@ func TestIntegrationCreateSetlist(t *testing.T) {
 func TestIntegrationGuideAndFxCategories(t *testing.T) {
 	s := newIntegrationServer(t)
 
-	guide := resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
+	full := resultText(t, rpc(t, s, 1, "tools/call", map[string]any{
 		"name":      "get_guide",
-		"arguments": map[string]any{},
+		"arguments": map[string]any{"depth": "full"},
 	}))
-	if !strings.Contains(guide, "SPS-1") || !strings.Contains(guide, "parallel") {
-		t.Fatalf("get_guide missing routing guidance: %s", guide)
+	if !strings.Contains(full, "SPS-1") || !strings.Contains(full, "parallel") {
+		t.Fatalf("get_guide missing routing guidance: %s", full)
 	}
 
 	categories := resultText(t, rpc(t, s, 2, "tools/call", map[string]any{

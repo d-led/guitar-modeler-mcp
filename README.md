@@ -154,7 +154,9 @@ per-device backend supplies the model catalog and preset file format:
   from the device backup, used as defaults for every effect module).
 - `internal/docs/agent-guide.md` — the agent-facing guide (signal-chain topology,
   parallel routing constraints, effect categories, workflow). It is embedded in
-  the binary and exposed to agents through the `get_guide` MCP tool.
+  the binary and exposed to agents through the `get_guide` MCP tool, which
+  serves it in three depths — a 1.4 kB rule sheet, the 18 kB opening with a
+  chapter index, or one chapter — with the whole 83 kB only on request.
 
 ## Build
 
@@ -323,7 +325,8 @@ is being used.
 ## Signal chain & parallel routing
 
 The full agent-facing guide lives in `internal/docs/agent-guide.md` and is
-embedded in the binary — agents read it via the `get_guide` tool. In short, the
+embedded in the binary — agents read it via the `get_guide` tool, chapter by
+chapter unless they ask for all of it. In short, the
 Gigboard's 11 chain slots can split into **two parallel paths**; the `Routing`
 field takes exactly three values in the device backups:
 

@@ -15,6 +15,12 @@ const (
 	// maxGuideBytes bounds the whole guide. It is about 83 kB of signal-chain,
 	// placement and per-field material today.
 	maxGuideBytes = 90000
+	// maxCoreBytes bounds the default get_guide response: the opening plus the
+	// chapter index, about 18 kB today.
+	maxCoreBytes = 20000
+	// maxChapterBytes bounds one chapter, which is read on request; the longest,
+	// the audio analysis, is about 19 kB.
+	maxChapterBytes = 22000
 	// repoRoot is the module root from this package.
 	repoRoot = "../.."
 )
@@ -35,6 +41,32 @@ func TestTheGuideStaysWithinItsBudget(t *testing.T) {
 	if size := len(Guide()); size > maxGuideBytes {
 		t.Fatalf("the guide is %d bytes, over the %d budget: move the settled material to the docs/ "+
 			"pages and keep the guide to what an agent needs while designing", size, maxGuideBytes)
+	}
+}
+
+func TestTheCoreStaysASummary(t *testing.T) {
+	if size := len(Core()); size > maxCoreBytes {
+		t.Fatalf("the core guide is %d bytes, over the %d budget: it is the opening and an index, "+
+			"and every chapter is a call away", size, maxCoreBytes)
+	}
+}
+
+func TestNoChapterIsLongerThanASitting(t *testing.T) {
+	for _, section := range sections {
+		if size := len(section.Body); size > maxChapterBytes {
+			t.Fatalf("chapter %q is %d bytes, over the %d budget: split it", section.ID, size, maxChapterBytes)
+		}
+	}
+}
+
+func TestTheChaptersLoseNothingFromTheFullGuide(t *testing.T) {
+	total := len(preamble)
+	for _, section := range sections {
+		total += len(section.Body)
+	}
+	if lost := total - len(Guide()); lost < -len(sections) || lost > 0 {
+		t.Fatalf("the opening and chapters cover %d bytes of the %d-byte guide: the split is dropping text",
+			total, len(Guide()))
 	}
 }
 
