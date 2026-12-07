@@ -39,6 +39,81 @@ func TestHighGainToneNamesItsEffects(t *testing.T) {
 	}
 }
 
+func TestAnEffectCarriesTheNumbersBehindIt(t *testing.T) {
+	r := FromProfile(audio.Profile{
+		Instrument: audio.Instrument{Class: "guitar"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(20, 1)},
+		FX: audio.FX{
+			DelayMS:       audio.Measured(380, 1),
+			FeedbackDB:    audio.Measured(-6, 1),
+			WetMixDB:      audio.Measured(-9, 1),
+			ReverbRT60S:   audio.Measured(1.2, 1),
+			DampingRatio:  audio.Measured(0.7, 1),
+			TremoloRateHz: audio.Measured(5, 1),
+			TremoloDepth:  audio.Measured(0.6, 1),
+		},
+	})
+
+	delay := ingredient(r, "delay")
+	wantEqFloat(t, "delay time", delay.Params[ParamTimeMS], 380)
+	wantEqFloat(t, "delay feedback", delay.Params[ParamFeedbackDB], -6)
+	wantEqFloat(t, "delay wet", delay.Params[ParamWetDB], -9)
+
+	reverb := ingredient(r, "reverb")
+	wantEqFloat(t, "reverb rt60", reverb.Params[ParamRT60S], 1.2)
+	wantEqFloat(t, "reverb damping", reverb.Params[ParamDamping], 0.7)
+
+	tremolo := ingredient(r, "tremolo")
+	wantEqFloat(t, "tremolo rate", tremolo.Params[ParamRateHz], 5)
+	wantEqFloat(t, "tremolo depth", tremolo.Params[ParamDepth], 0.6)
+}
+
+func TestAnEffectNeverInventsAParameterItDidNotMeasure(t *testing.T) {
+	// The ripple reads a delay's spacing and never its repeat level.
+	r := FromProfile(audio.Profile{
+		Instrument: audio.Instrument{Class: "guitar"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(20, 1)},
+		FX:         audio.FX{DelayMS: audio.Measured(120, 1)},
+	})
+
+	delay := ingredient(r, "delay")
+	if _, invented := delay.Params[ParamFeedbackDB]; invented {
+		t.Fatalf("params = %v, want no feedback the profile never measured", delay.Params)
+	}
+	if _, invented := delay.Params[ParamWetDB]; invented {
+		t.Fatalf("params = %v, want no wet level the profile never measured", delay.Params)
+	}
+	wantEqFloat(t, "delay time", delay.Params[ParamTimeMS], 120)
+}
+
+func TestEveryParameterComesFromThePublishedVocabulary(t *testing.T) {
+	known := map[string]bool{}
+	for _, name := range ParamNames() {
+		known[name] = true
+	}
+	profiles := []audio.Profile{
+		{
+			Instrument: audio.Instrument{Class: "guitar"},
+			Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(20, 1), SpectralFlatness: audio.Measured(0.3, 1)},
+			FX: audio.FX{
+				DelayMS: audio.Measured(380, 1), FeedbackDB: audio.Measured(-6, 1), WetMixDB: audio.Measured(-9, 1),
+				ReverbRT60S: audio.Measured(1.2, 1), DampingRatio: audio.Measured(0.7, 1),
+				TremoloRateHz: audio.Measured(5, 1), TremoloDepth: audio.Measured(0.6, 1),
+			},
+		},
+	}
+	for _, profile := range profiles {
+		for _, ingredient := range FromProfile(profile).Ingredients {
+			for name := range ingredient.Params {
+				if !known[name] {
+					t.Fatalf("%s carries the unpublished parameter %q: a consumer cannot know what it means",
+						ingredient.Tag, name)
+				}
+			}
+		}
+	}
+}
+
 func TestCleanToneHasNoDrive(t *testing.T) {
 	r := FromProfile(audio.Profile{
 		Instrument: audio.Instrument{Class: "guitar"},
@@ -185,4 +260,12 @@ func contains(values []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// wantEqFloat asserts a parameter the recipe published.
+func wantEqFloat(t *testing.T, what string, got, want float64) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("%s = %v, want %v", what, got, want)
+	}
 }

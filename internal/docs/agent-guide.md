@@ -1265,6 +1265,21 @@ were actually run, what they returned, and their licences.
 Scripting needs no MCP host: the CLI runs the same tools (`analyze`, `design`,
 `map`, `decode`, …). A host is only needed to reach another server's tools.
 
+### From a recipe to effect blocks
+
+`recipe: true` (CLI `analyze --recipe`) returns the device-independent
+ingredients, and every `fx` ingredient carries the measurement it was named from
+under `params`, in canonical units: a delay has `time_ms`, and `feedback_db` /
+`wet_db` only when the repeats separated enough to time them; a reverb has
+`rt60_s` and `damping` when a tail was exposed, and nothing when it was read
+from `gap_level_db` instead; a tremolo has `rate_hz` and `depth`; a fuzz has
+`flatness`. Set the device block from those numbers, not from the reason
+sentence, and treat a missing key as a setting the recording did not measure:
+the delay the ripple reads carries `time_ms` alone. `map_ingredients` maps an
+existing preset's blocks; it does not build an effect from a measurement, so a
+recipe ingredient is turned into a device block by the design tool you pass it
+to.
+
 ### From a profile to front-panel knobs
 
 Ask for `suggest: true` (CLI `analyze --suggest`) to get the knobs a profile

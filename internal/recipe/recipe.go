@@ -19,6 +19,38 @@ type Ingredient struct {
 	Tag        string  `json:"tag"`  // clean, edge, crunch, highgain, drive, fuzz, delay, reverb, tremolo
 	Reason     string  `json:"reason"`
 	Confidence float64 `json:"confidence"`
+	// Params are the measured values behind the ingredient, in canonical units,
+	// so a device block can be set from numbers rather than from the reason
+	// sentence. Keys come from a fixed vocabulary (see ParamNames): an effect
+	// carries the ones its tag has.
+	Params map[string]float64 `json:"params,omitempty"`
+}
+
+// The parameter vocabulary, keyed by canonical name. A device block is set from
+// these; the unit is the one the name carries.
+const (
+	// ParamTimeMS is a delay's spacing between repeats, in milliseconds.
+	ParamTimeMS = "time_ms"
+	// ParamFeedbackDB is a delay's repeat-to-repeat level drop, in dB.
+	ParamFeedbackDB = "feedback_db"
+	// ParamWetDB is a delay's first repeat against the dry note, in dB.
+	ParamWetDB = "wet_db"
+	// ParamRT60S is a reverb's time to fall 60 dB, in seconds.
+	ParamRT60S = "rt60_s"
+	// ParamDamping is a reverb's high-band decay time over the low band's.
+	ParamDamping = "damping"
+	// ParamRateHz is a tremolo's rate, in Hz.
+	ParamRateHz = "rate_hz"
+	// ParamDepth is a tremolo's depth, 0-1.
+	ParamDepth = "depth"
+	// ParamFlatness is the spectral flatness that named a fuzz.
+	ParamFlatness = "flatness"
+)
+
+// ParamNames lists the whole vocabulary, so a consumer can reject a key it does
+// not know instead of silently ignoring a setting.
+func ParamNames() []string {
+	return []string{ParamTimeMS, ParamFeedbackDB, ParamWetDB, ParamRT60S, ParamDamping, ParamRateHz, ParamDepth, ParamFlatness}
 }
 
 // Recipe is the device-independent half of a preset.
@@ -105,25 +137,20 @@ func effectIngredients(p audio.Profile) []Ingredient {
 	var ingredients []Ingredient
 
 	if flatness := p.Gain.SpectralFlatness; flatness.Valid() && flatness.Value >= fuzzFlatness {
-		ingredients = append(ingredients, fx("fuzz", fmt.Sprintf("spectral flatness %.2f", flatness.Value), flatness.Confidence))
+		ingredients = append(ingredients, effect("fuzz", fmt.Sprintf("spectral flatness %.2f", flatness.Value),
+			flatness.Confidence, named{ParamFlatness, flatness}))
 	}
 
 	if delay := p.FX.DelayMS; delay.Valid() {
-		reason := fmt.Sprintf("%.0f ms between repeats", delay.Value)
-		if feedback := p.FX.FeedbackDB; feedback.Valid() {
-			reason += fmt.Sprintf(", %.0f dB per repeat", feedback.Value)
-		}
-		if mix := p.FX.WetMixDB; mix.Valid() {
-			reason += fmt.Sprintf(", %.0f dB wet", mix.Value)
-		}
-		ingredients = append(ingredients, fx("delay", reason, delay.Confidence))
+		ingredients = append(ingredients, delayIngredient(p, delay))
 	}
 	if tremolo := p.FX.TremoloRateHz; tremolo.Valid() {
 		reason := fmt.Sprintf("%.1f Hz", tremolo.Value)
 		if depth := p.FX.TremoloDepth; depth.Valid() {
 			reason += fmt.Sprintf(", depth %.2f", depth.Value)
 		}
-		ingredients = append(ingredients, fx("tremolo", reason, tremolo.Confidence))
+		ingredients = append(ingredients, effect("tremolo", reason, tremolo.Confidence,
+			named{ParamRateHz, tremolo}, named{ParamDepth, p.FX.TremoloDepth}))
 	}
 	return append(ingredients, reverbOf(p)...)
 }
@@ -138,6 +165,22 @@ const (
 	minReverbRT60S = 0.3
 )
 
+// delayIngredient names the echo with the numbers behind it: the spacing always,
+// and the repeat level only when the repeats separated enough to time it.
+func delayIngredient(p audio.Profile, delay audio.Measurement) Ingredient {
+	reason := fmt.Sprintf("%.0f ms between repeats", delay.Value)
+	if feedback := p.FX.FeedbackDB; feedback.Valid() {
+		reason += fmt.Sprintf(", %.0f dB per repeat", feedback.Value)
+	}
+	if mix := p.FX.WetMixDB; mix.Valid() {
+		reason += fmt.Sprintf(", %.0f dB wet", mix.Value)
+	}
+	return effect("delay", reason, delay.Confidence,
+		named{ParamTimeMS, delay},
+		named{ParamFeedbackDB, p.FX.FeedbackDB},
+		named{ParamWetDB, p.FX.WetMixDB})
+}
+
 // reverbOf names the room the profile found. A tail a note-off exposed gives
 // the decay itself; material that never exposes one is read from the level the
 // room leaves standing in the gaps between notes.
@@ -150,17 +193,41 @@ func reverbOf(p audio.Profile) []Ingredient {
 		if damping := p.FX.DampingRatio; damping.Valid() {
 			reason += fmt.Sprintf(", highs decay at %.2f of the lows", damping.Value)
 		}
-		return []Ingredient{fx("reverb", reason, reverb.Confidence)}
+		return []Ingredient{effect("reverb", reason, reverb.Confidence,
+			named{ParamRT60S, reverb}, named{ParamDamping, p.FX.DampingRatio})}
 	}
 	gap := p.FX.GapLevelDB
 	if !gap.Valid() || gap.Value <= minGapLevelDB {
 		return nil
 	}
+	// The gaps say a room is there and not how long it rings, so this ingredient
+	// carries the level and no decay time: a device is set from what was measured.
 	reason := fmt.Sprintf("the gaps sit only %.1f dB below the notes, which a room or a delay would both do", -gap.Value)
 	return []Ingredient{fx("reverb", reason, gap.Confidence)}
 }
 
-// fx is one effect ingredient.
+// named is one canonical parameter and the measurement it came from.
+type named struct {
+	name  string
+	value audio.Measurement
+}
+
+// effect is one fx ingredient with the measured parameters it can carry.
+func effect(tag, reason string, confidence float64, params ...named) Ingredient {
+	ingredient := fx(tag, reason, confidence)
+	for _, param := range params {
+		if !param.value.Valid() {
+			continue
+		}
+		if ingredient.Params == nil {
+			ingredient.Params = map[string]float64{}
+		}
+		ingredient.Params[param.name] = param.value.Value
+	}
+	return ingredient
+}
+
+// fx is one effect ingredient with no parameters of its own.
 func fx(tag, reason string, confidence float64) Ingredient {
 	return Ingredient{Kind: cookbook.KindFX, Tag: tag, Reason: reason, Confidence: confidence}
 }

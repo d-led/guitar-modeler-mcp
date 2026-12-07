@@ -41,7 +41,7 @@ func (r *Registrar) registerCommonTools(s *mcp.Server) {
 			"note":             stringSchema("Optional free-form note about the sample."),
 			"max_seconds":      numberSchema("Refuse the sample when its estimated analysis time exceeds this many seconds (default 90)."),
 			"estimate_only":    boolSchema("Return only the runtime estimate, without analysing."),
-			"recipe":           boolSchema("Return the device-independent recipe (gain class and ingredients) instead of the raw profile."),
+			"recipe":           boolSchema("Return the device-independent recipe (gain class and ingredients) instead of the raw profile; each fx ingredient carries the measurement as numbers under `params` (time_ms, feedback_db, wet_db, rt60_s, damping, rate_hz, depth, flatness), so a device block is set from the values and not from the reason sentence."),
 			"suggest":          boolSchema("Return the front-panel knobs the profile implies, with reasons, caveats and a per-device view."),
 		}),
 		Handler: func(ctx context.Context, args map[string]any) (string, error) {
