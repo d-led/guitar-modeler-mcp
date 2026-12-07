@@ -122,7 +122,59 @@ func CabClass(name, ref string) string {
 			return class
 		}
 	}
+	// Mooer names its cabinets compactly - "CITRUS 412", "US DLX 112" - so the
+	// same fact sometimes arrives as one three-digit token. It is read only as a
+	// standalone word and only for a speaker size that exists, which is what keeps
+	// "J-120" (a Jazz Chorus, and a 2x12) from being read as one.
+	return compactCabClassIn(name)
+}
+
+// compactCabClassIn reads the three-digit form of a configuration: speakers,
+// then the inches in two digits.
+func compactCabClassIn(name string) string {
+	for _, token := range strings.FieldsFunc(name, isSeparator) {
+		if class := compactClass(token); class != "" {
+			return class
+		}
+	}
 	return ""
+}
+
+// compactClass decodes one standalone token as a speaker configuration. "412" is
+// four twelves; "120" is not a cabinet, which is the whole reason the inches have
+// to be a size that exists before the token counts as one.
+func compactClass(token string) string {
+	if len(token) != 3 {
+		return ""
+	}
+	digits, width := digitsAt(token, 0)
+	if width != 3 {
+		return ""
+	}
+	speakers, inches := digits/100, digits%100
+	if !knownSpeakerCount(speakers) || !knownCabinetInches(inches) {
+		return ""
+	}
+	return fmt.Sprintf("%dx%d", speakers, inches)
+}
+
+func isSeparator(r rune) bool {
+	return r == ' ' || r == '-' || r == '\t' || r == '(' || r == ')'
+}
+
+// knownSpeakerCount is every speaker count either catalog names a cabinet in.
+func knownSpeakerCount(speakers int) bool {
+	return speakers == 1 || speakers == 2 || speakers == 4 || speakers == 8
+}
+
+// knownCabinetInches is every speaker size either catalog names a cabinet in.
+func knownCabinetInches(inches int) bool {
+	for _, size := range []int{6, 8, 10, 12, 15} {
+		if inches == size {
+			return true
+		}
+	}
+	return false
 }
 
 // cabClassIn finds the first "NxM" in a text, which is how both the device's own
@@ -146,12 +198,10 @@ func cabClassAt(text string, i int) (string, bool) {
 		return "", false
 	}
 	inches, _ := digitsAt(text, i+width+1)
-	for _, size := range []int{6, 8, 10, 12, 15} {
-		if inches == size {
-			return fmt.Sprintf("%dx%d", speakers, inches), true
-		}
+	if !knownCabinetInches(inches) {
+		return "", false
 	}
-	return "", false
+	return fmt.Sprintf("%dx%d", speakers, inches), true
 }
 
 // digitsAt reads the positive integer at a position, and how many bytes it took.

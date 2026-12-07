@@ -408,3 +408,40 @@ func TestFindNarrowsByKind(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryNamedCabinetStatesItsSpeakers holds the catalog to the fact a draft
+// relies on: a cabinet either says which speakers it has, or it is a slot that is
+// not a cabinet at all - a user IR, an acoustic instrument simulation, or the one
+// model the documentation describes only as the amp it belongs to.
+func TestEveryNamedCabinetStatesItsSpeakers(t *testing.T) {
+	documentedExceptions := map[string]bool{
+		// The community list describes it as "Fender® '65 Twin Reverb", the amp,
+		// rather than as a cabinet - so no speaker count is stated anywhere.
+		"Dark Twin": true,
+	}
+	for _, device := range []string{"gigboard", "gp200", "thr", "ge200", "ge150"} {
+		found, err := Find(device, "cab", nil)
+		if err != nil {
+			t.Fatalf("Find(%q): %v", device, err)
+		}
+		for _, in := range found {
+			if isNotACabinetSlot(in) || documentedExceptions[in.Name] {
+				continue
+			}
+			if class := cookbook.CabClass(in.Name, in.Ref); class == "" {
+				t.Errorf("%s: cabinet %q states no speaker configuration (%q), so it cannot travel",
+					device, in.Name, in.Ref)
+			}
+		}
+	}
+}
+
+// isNotACabinetSlot reports whether a CAB-module entry is a slot rather than a
+// cabinet: a user IR, or one of the acoustic instrument simulations the GP-200
+// keeps in the same module.
+func isNotACabinetSlot(in cookbook.Ingredient) bool {
+	lower := strings.ToLower(in.Name + " " + in.Ref)
+	return strings.HasPrefix(strings.ToLower(in.Name), "ir-") ||
+		strings.Contains(lower, "user ir") ||
+		strings.Contains(lower, "simulat")
+}

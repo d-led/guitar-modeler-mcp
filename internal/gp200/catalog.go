@@ -47,10 +47,18 @@ func SlotModules() []string {
 }
 
 // supplementalInspiredBy fills the few effect names whose original hardware is
-// only documented in the community tone reference (valeton-gp200-referencias).
+// only documented in the community tone reference (valeton-gp200-referencias),
+// or which the generated table leaves blank - including cabinets, whose text has
+// to state a speaker count for the cabinet to travel to another device.
 // It is keyed by display name and merged after the generated table, so the
 // generated file never has to be hand-edited.
 var supplementalInspiredBy = map[string]string{
+	// Three cabinets blank in the generated table; the community FX list documents
+	// them.
+	"US STO":    `1980's Mesa/Boogie® 1x12" cabinet`,
+	"Bellman 2": `Fender® '59 Bassman® 4x10" cabinet`,
+	"Workman 2": `SWR® Workingman's 4x10" bass cabinet`,
+
 	"Gate 3":       "Inverse expander (dynamic signal processor)",
 	"Hammy":        "DigiTech® Whammy® (monophonic pitch shifter)",
 	"Harmonizer 1": "Monophonic single-voice harmonizer",
@@ -119,7 +127,9 @@ func CodesForName(name string) []uint32 {
 func InspiredBy(name string) string {
 	for _, e := range effects {
 		if strings.EqualFold(e.Name, name) {
-			if d, ok := inspiredBy[e.Name]; ok {
+			// A blank in the generated table means "not documented there", not
+			// "documented as nothing": the supplement gets its turn.
+			if d := inspiredBy[e.Name]; d != "" {
 				return d
 			}
 			return supplementalInspiredBy[e.Name]

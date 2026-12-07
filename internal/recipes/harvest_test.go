@@ -183,10 +183,12 @@ func TestAHarvestCarriesTheCabinetAsItsClass(t *testing.T) {
 
 // TestAHarvestNamesACabinetThatSaysNothing: a model code with no speaker count
 // anywhere leaves the draft to the target's own order, and the entry says so.
+// "Dark Twin" is the catalog's one such cabinet: its documented text names the
+// amp the model emulates, not the cabinet.
 func TestAHarvestNamesACabinetThatSaysNothing(t *testing.T) {
 	preset := presetOf("Opaque Cab",
 		xchange.Block{Model: "Mess4 LD", Role: xchange.RoleAmp, Enabled: true},
-		xchange.Block{Model: "US STO", Role: xchange.RoleCab, Enabled: true},
+		xchange.Block{Model: "Dark Twin", Role: xchange.RoleCab, Enabled: true},
 	)
 
 	entry, err := Harvest(preset, "gp200", "Opaque Cab")
@@ -196,7 +198,7 @@ func TestAHarvestNamesACabinetThatSaysNothing(t *testing.T) {
 
 	said := false
 	for _, line := range entry.Recipe.Uncertain {
-		if strings.Contains(line, "US STO") && strings.Contains(line, "speakers") {
+		if strings.Contains(line, "Dark Twin") && strings.Contains(line, "speakers") {
 			said = true
 		}
 	}

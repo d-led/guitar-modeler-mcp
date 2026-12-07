@@ -47,9 +47,16 @@ entry, and `--library` puts your own shelf beside the shipped one. Still open:
   catalogs already state it, and `cookbook.CabClass` reads it from the text the
   device's own documentation gives - the Gigboard's `speakers` field, a THR name
   ("British 4x12"), a GP-200 description (`SUP ZEP` is "Supro® 1x6" cabinet"), a
-  Mooer reference ("Fender Deluxe Reverb 1x12"). Coverage measured with that
-  parser: Gigboard 15/15, THR 16/16, Mooer GE150 24/26, GP-200 56/90. Only an
-  explicit `NxM` counts, so a code like `J-120` states nothing.
+  Mooer reference ("Fender Deluxe Reverb 1x12") or a Mooer code that is one
+  (`CITRUS 412` is a 4x12, while `J-120` is only a model number). Measured with
+  that parser, every named cabinet of every modeled device states its speakers:
+  Gigboard 15/15, THR 16/16, both Mooers 26/26, GP-200 59/59. The GP-200's three
+  blanks (`US STO`, `Bellman 2`, `Workman 2`) came from the community FX list the
+  crate already credits; the only cabinet that still states nothing is
+  `Dark Twin`, documented as the amp rather than the cabinet. The ten acoustic
+  instrument simulations and the user-IR slots are not cabinets and carry no class.
+  A test holds this: a named cabinet either states its speakers or is listed as a
+  documented exception.
 - **A cabinet that states nothing** falls back to the target's first cabinet and
   the note says which class was missing (`Uncertain` on the harvested entry).
 - **More of the vocabulary.** One echo per choice, one room per choice. A player
