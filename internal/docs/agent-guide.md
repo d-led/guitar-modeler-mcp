@@ -1349,9 +1349,17 @@ Read the response in this order:
    had to. Each one is a decision worth a second look, not a failure: the cab is
    the catalog's first (a recording does not say which speaker was in the room),
    a catalog that does not tag its amps by gain character stands its first amp
-   in, a device without a verified knob row keeps its own tone defaults, and a
-   measured value with no matching knob stays where the device sets it.
+   in, and a device without a verified knob row keeps its own tone defaults.
 3. `not_carried` is the converter's report of what the device could not take.
+
+Set the value, not the unit. A delay's time knob on the Gigboard has two faces -
+a note division while `Sync` is on, a free time in milliseconds while it is off -
+and the writer puts a measured time on the free face with `Sync` off, so 320 ms
+lands as 320. A rate works the same way in hertz. A measured repeat level in dB
+is the fraction a percentage knob means (-6 dB per repeat is 50), so it is
+calculated rather than dropped. When several models carry the ingredient, the
+draft asks them what their knobs take and picks the one that holds the most:
+prefer that draft over picking a model by name.
 
 Every block carries a `hint`: the ingredient that asked for it, the measurement
 behind it, and the candidate models with their scores. A translator can re-choose

@@ -24,16 +24,16 @@ Two things are deliberately not done, and are not roadmap items:
 
 
 
-## Sketching: choose a model that can take the measurement
+## The values, on every device
 
-`sketch_preset` picks the catalog's first model that carries the ingredient's
-tag. On the Gigboard that can be a tempo-synced module whose time knob lists note
-divisions, so a measured delay time has no knob to land on: the converter reports
-`AIR Delay: delay = 320 ms, and no knob on it takes that` and the module plays its
-own default. What is missing is a per-device capability query — which knobs take a
-time in milliseconds, which a level in decibels — so the sketch can prefer a model
-that can express what was measured. The Gigboard's modspec overlay already has
-these units; the other devices need theirs before the rule can be uniform.
+The Gigboard now takes a measured time, rate and repeat level: its editor spec
+gives each knob's unit, the writer puts a time or rate on the free face of a
+synced knob with Sync off, and a level in dB becomes the percentage the knob
+means. The other writers do not check units yet, so a draft for a Mooer, GP-200,
+THR or Waza Air keeps the catalog's order and quietly loses a dB or Hz value.
+What is missing is the same spec table for those devices — which knob takes what,
+in which unit — so the chooser can ask them too and the encoder can report what it
+cannot place.
 
 ## A searchable recipe library and a configurator
 
