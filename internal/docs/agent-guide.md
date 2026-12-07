@@ -1366,6 +1366,17 @@ behind it, and the candidate models with their scores. A translator can re-choos
 from the hints without re-analysing the audio, and `map_preset` can take the
 `.ir.json` to any other device the same way as a device file.
 
+### Naming a tone in words, with no units asked for
+
+`configure` (CLI `gmm configure`) is the entrance for someone with no recording.
+It asks for a gain character, an instrument, a space and an echo - never a
+millisecond, never a decibel - and writes the neutral preset and the device file.
+A space comes with its own tail (a plate 1.6 s, a hall 2.4 s); an echo either
+keeps its own spacing (a slapback is 110 ms) or is calculated from a tempo and a
+note value ("a dotted eighth at 96 bpm is 469 ms", which the hint records beside
+the number). Inside a terminal the questions are menus; in a script the flags
+answer them, so nothing has to wait for a person.
+
 ### Starting from a recipe instead of a recording
 
 When there is no recording, the library holds starting points written down: a

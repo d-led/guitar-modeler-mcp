@@ -1,0 +1,83 @@
+package cmd
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+)
+
+// `configure` is the entrance for a player who has no recording: they name a
+// gain character, a space and an echo, and the numbers a device wants come out
+// of those words.
+func TestConfigureTurnsWordsIntoADevicePreset(t *testing.T) {
+	dir := t.TempDir()
+
+	out, err := runCLIOutput("configure", "--device", "gigboard", "--gain", "crunch",
+		"--room", "hall", "--echo", "in tempo", "--division", "dotted eighth",
+		"--bpm", "96", "--out", dir)
+	if err != nil {
+		t.Fatalf("configure: %v", err)
+	}
+	report := decodeSketchReport(t, out)
+	draft, err := xchange.ReadFile(report.Intermediate)
+	if err != nil {
+		t.Fatalf("read the draft: %v", err)
+	}
+
+	if draft.Name != "Crunch hall" {
+		t.Errorf("the draft should be named after the words chosen, got %q", draft.Name)
+	}
+	delay := blockNamed(t, draft, "Delay")
+	if got := delay.Params[0]; got.Canonical != "time" || got.Value != 469 {
+		t.Errorf("a dotted eighth at 96 bpm is 469 ms, got %+v", got)
+	}
+	if !strings.Contains(delay.Hint.Reason, "96 bpm") {
+		t.Errorf("the hint should say where the milliseconds came from, got %q", delay.Hint.Reason)
+	}
+}
+
+// TestConfigureWritesTheDeviceFileToo: the words reach the device's own preset,
+// not only the neutral draft.
+func TestConfigureWritesTheDeviceFileToo(t *testing.T) {
+	dir := t.TempDir()
+
+	out, err := runCLIOutput("configure", "--device", "gigboard", "--gain", "clean",
+		"--room", "no room", "--out", dir, "--name", "Dry Clean")
+	if err != nil {
+		t.Fatalf("configure: %v", err)
+	}
+	report := decodeSketchReport(t, out)
+	if report.DeviceFile == "" {
+		t.Fatal("a gigboard takes a preset file, and none was written")
+	}
+
+	file, err := readRigFile(report.DeviceFile)
+	if err != nil {
+		t.Fatalf("read the written rig: %v", err)
+	}
+	summary, err := rig.Describe(file)
+	if err != nil {
+		t.Fatalf("describe the written rig: %v", err)
+	}
+	if !moduleNamed(summary, "Amp") {
+		t.Errorf("modules = %+v, want the chosen amp on the device", summary.Modules)
+	}
+	if moduleNamed(summary, "AIR Reverb") {
+		t.Error("no room was chosen, so no reverb should be in the chain")
+	}
+}
+
+// blockNamed finds the block whose model contains name, so a test can read the
+// parameters it was given.
+func blockNamed(t *testing.T, draft xchange.Preset, name string) xchange.Block {
+	t.Helper()
+	for _, block := range draft.Blocks() {
+		if strings.Contains(block.Model, name) {
+			return block
+		}
+	}
+	t.Fatalf("the draft has no %s block: %+v", name, draft.Blocks())
+	return xchange.Block{}
+}

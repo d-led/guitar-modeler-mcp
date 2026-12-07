@@ -237,6 +237,7 @@ mindmap
       fish
       powershell
       zsh
+    configure
     decode
     design
     device

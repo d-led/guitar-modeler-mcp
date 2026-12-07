@@ -25,6 +25,7 @@ mindmap
       fish
       powershell
       zsh
+    configure
     decode
     design
     device
@@ -73,6 +74,7 @@ mindmap
 | `guitar-modeler-mcp completion fish` | Generate the autocompletion script for fish |
 | `guitar-modeler-mcp completion powershell` | Generate the autocompletion script for powershell |
 | `guitar-modeler-mcp completion zsh` | Generate the autocompletion script for zsh |
+| `guitar-modeler-mcp configure` | Build a preset from words: a gain character, a space, an echo |
 | `guitar-modeler-mcp decode` | Decode a .rig file into its signal chain and parameter values |
 | `guitar-modeler-mcp design` | Dial in a tone and write a .rig patch plus an HTML report |
 | `guitar-modeler-mcp device` | List the devices the tool can target |
