@@ -1,6 +1,7 @@
 package xchange
 
 import (
+	"fmt"
 	"math"
 	"sort"
 )
@@ -15,11 +16,29 @@ type Knob struct {
 // Knobs are one block's carried values, keyed by canonical knob name.
 type Knobs map[string]Knob
 
+// PercentOfDecibel is a measured level as the fraction a per cent knob means: a
+// repeat 6 dB down returns half the signal, so it sits at 50. The writers and a
+// chooser share it, so the two cannot disagree about what a level means.
+func PercentOfDecibel(db float64) float64 {
+	return 100 * math.Pow(10, db/20)
+}
+
+// IsLevelKnob reports whether a canonical knob sets how much of the signal comes
+// back, which is what a percentage and a decibel figure both describe.
+func IsLevelKnob(canonical string) bool {
+	switch canonical {
+	case "feedback", "mix", "wet", "level":
+		return true
+	}
+	return false
+}
+
 // Carry reads the block's values for the given canonical knobs. A unitless
 // value travels as its dial position on a percent scale, and a unit no encoder
 // can take is left out rather than guessed.
-func Carry(block Block, carried []string) Knobs {
+func Carry(block Block, carried []string) (Knobs, []string) {
 	out := make(Knobs, len(carried))
+	var lost []string
 	for _, canonical := range carried {
 		p, ok := paramByCanonical(block, canonical)
 		if !ok {
@@ -27,14 +46,28 @@ func Carry(block Block, carried []string) Knobs {
 		}
 		switch p.Unit {
 		case UnitRaw:
-			if position, ok := p.Position(); ok {
-				out[canonical] = Knob{Value: position * 100, Unit: UnitPercent}
+			position, ok := p.Position()
+			if !ok {
+				lost = append(lost, carryLoss(block.Model, p))
+				continue
 			}
+			out[canonical] = Knob{Value: position * 100, Unit: UnitPercent}
 		case UnitPercent, UnitMillisecond, UnitSecond:
 			out[canonical] = Knob{Value: p.Value, Unit: p.Unit}
+		default:
+			// A level in decibels and a rate in hertz have no field on these
+			// devices: named rather than dropped, so a reader knows which number
+			// the module plays and which the recording measured.
+			lost = append(lost, carryLoss(block.Model, p))
 		}
 	}
-	return out
+	return out, lost
+}
+
+// carryLoss says, in a sentence, that a value stayed behind.
+func carryLoss(model string, p Param) string {
+	return fmt.Sprintf("%s: %s = %g %s stays where the device has it, because no knob there takes it",
+		model, p.Canonical, p.Value, p.Unit)
 }
 
 // Rounded reports the value measured in the given unit, rounded to a whole

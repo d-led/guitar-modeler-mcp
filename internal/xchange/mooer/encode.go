@@ -45,7 +45,8 @@ func (e *Encoded) place(model device.Model, entry plan.Entry, block xchange.Bloc
 			return fmt.Errorf("the %s has one amp", model.Display)
 		}
 		taken["amp"] = true
-		k := xchange.Carry(block, entry.Carried)
+		k, lost := xchange.Carry(block, entry.Carried)
+		e.Lost = append(e.Lost, lost...)
 		e.Spec.Amp = entry.Target
 		e.Spec.AmpParams = carried("amp", k)
 		e.noteVerbatim(block, "amp", k)
@@ -55,7 +56,8 @@ func (e *Encoded) place(model device.Model, entry plan.Entry, block xchange.Bloc
 			return fmt.Errorf("the %s has one cab", model.Display)
 		}
 		taken["cab"] = true
-		k := xchange.Carry(block, entry.Carried)
+		k, lost := xchange.Carry(block, entry.Carried)
+		e.Lost = append(e.Lost, lost...)
 		e.Spec.Cab = entry.Target
 		e.Spec.CabParams = carried("cab", k)
 		e.noteVerbatim(block, "cab", k)
@@ -77,7 +79,8 @@ func (e *Encoded) placeFX(model device.Model, entry plan.Entry, block xchange.Bl
 		return fmt.Errorf("the %s's %s block is taken", model.Display, module)
 	}
 	taken[module] = true
-	k := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.Carry(block, entry.Carried)
+	e.Lost = append(e.Lost, lost...)
 	e.Spec.FX = append(e.Spec.FX, device.FXSpec{
 		Module: module, Type: entry.Target, Enabled: block.Enabled, Params: carried(module, k),
 	})

@@ -278,8 +278,8 @@ func rangeValue(p modspec.Param, canonical string, param xchange.Param) (float64
 		return freeValue(p, param)
 	}
 	unit, scale := unitOf(p.Unit, *p.Min, *p.Max)
-	if unit == xchange.UnitPercent && param.Unit == xchange.UnitDecibel && isLevel(canonical) {
-		return clamp(*p.Min, *p.Max, percentOfDecibel(param.Value)), true
+	if unit == xchange.UnitPercent && param.Unit == xchange.UnitDecibel && xchange.IsLevelKnob(canonical) {
+		return clamp(*p.Min, *p.Max, xchange.PercentOfDecibel(param.Value)), true
 	}
 	if param.Unit == xchange.UnitRaw {
 		return positionValue(p, unit, param)
@@ -311,23 +311,7 @@ func within(p modspec.Param, value float64) bool {
 	return value >= *p.Min && value <= *p.Max
 }
 
-// isLevel reports whether a canonical knob sets how much of the signal comes
-// back, which is what a percentage and a decibel figure both describe.
-func isLevel(canonical string) bool {
-	switch canonical {
-	case "feedback", "mix", "wet", "level":
-		return true
-	}
-	return false
-}
-
-// percentOfDecibel turns a measured level into the fraction it describes: a
-// repeat 6 dB down returns half the signal, so the knob is at 50 per cent. That
-// is the same number the device's own scale means, not an approximation of it.
-func percentOfDecibel(db float64) float64 {
-	return 100 * math.Pow(10, db/20)
-}
-
+// clamp keeps a calculated value inside the knob's own range.
 func clamp(low, high, v float64) float64 {
 	return math.Min(high, math.Max(low, v))
 }

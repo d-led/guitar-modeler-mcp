@@ -5,6 +5,7 @@ import (
 
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
+	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 )
 
 // Carries reports whether a device model's own knob takes a value as it stands.
@@ -18,6 +19,8 @@ func Carries(device, model string, param xchange.Param) bool {
 	switch strings.ToLower(strings.TrimSpace(device)) {
 	case DeviceGigboard, "headrush":
 		return gigboard.Carries(model, param)
+	case DeviceGP200:
+		return xgp200.Carries(model, param)
 	}
 	return false
 }

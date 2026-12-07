@@ -197,6 +197,41 @@ func neutralTone() xchange.Preset {
 	}
 }
 
+// delayDraft is what the sketch writes for a device whose own catalog it used:
+// the amp it picked, and a delay whose time and repeat level were measured.
+func delayDraft() xchange.Preset {
+	return xchange.Preset{
+		Version: xchange.CurrentVersion,
+		Name:    "Draft",
+		Source:  xchange.SourceSketch,
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "UK 800", Role: xchange.RoleAmp, Enabled: true,
+				}},
+				{ID: "delay", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "Tape", Role: xchange.RoleFX, Enabled: true,
+					Params: []xchange.Param{
+						{Name: "Time", Canonical: "time", Unit: xchange.UnitMillisecond, Value: 380,
+							Raw: xchange.RawValue{Value: 380, Min: 380, Max: 380, Curve: xchange.CurveLinear}},
+						{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitDecibel, Value: -6,
+							Raw: xchange.RawValue{Value: -6, Min: -6, Max: -6, Curve: xchange.CurveLinear}},
+					},
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{
+				{From: "in", To: "amp"},
+				{From: "amp", To: "delay"},
+				{From: "delay", To: "out"},
+			},
+		},
+	}
+}
+
 func slotOf(t *testing.T, module string) int {
 	t.Helper()
 	for i, m := range device.SlotModules() {
@@ -235,4 +270,54 @@ func containsText(values []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// The GP-200 delay's time knob is in milliseconds and its feedback is a
+// percentage, so a measured time lands as it is and a measured level becomes the
+// fraction it describes. A chooser can ask the same question the writer answers.
+func TestAMeasuredDelayLandsOnTheGP200(t *testing.T) {
+	neutral := delayDraft()
+
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	if len(encoded.Lost) > 0 {
+		t.Fatalf("nothing should be lost: %v", encoded.Lost)
+	}
+
+	preset, rejected, err := device.BuildPreset(encoded.Spec)
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+	if len(rejected) > 0 {
+		t.Fatalf("rejected params: %v", rejected)
+	}
+	delay := preset.Blocks[slotOf(t, "DLY")]
+	time := defNamed(t, delay.EffectID, "time")
+	if got := delay.Params[time.Index]; got != 380 {
+		t.Fatalf("Time = %v, want the measured 380 ms", got)
+	}
+	feedback := defNamed(t, delay.EffectID, "feedback")
+	if got := delay.Params[feedback.Index]; got < 49 || got > 51 {
+		t.Fatalf("Feedback = %v, want about 50: minus 6 dB per repeat returns half the signal", got)
+	}
+}
+
+func TestTheGP200AnswersWhatItsModelsTake(t *testing.T) {
+	time := xchange.Param{Name: "Time", Canonical: "time", Unit: xchange.UnitMillisecond, Value: 380,
+		Raw: xchange.RawValue{Value: 380, Min: 380, Max: 380, Curve: xchange.CurveLinear}}
+	pitch := xchange.Param{Name: "Pitch", Canonical: "pitch", Unit: xchange.UnitHertz, Value: 440,
+		Raw: xchange.RawValue{Value: 440, Min: 440, Max: 440, Curve: xchange.CurveLinear}}
+
+	if !Carries("Tape", time) {
+		t.Fatal("the GP-200 Tape delay's time knob is in milliseconds, so it carries 380 ms")
+	}
+	if Carries("Tape", pitch) {
+		t.Fatal("no GP-200 delay has a pitch knob")
+	}
 }

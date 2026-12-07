@@ -57,7 +57,8 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 }
 
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
-	k := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.Carry(block, entry.Carried)
+	e.Lost = append(e.Lost, lost...)
 	e.Spec.Amp = entry.Target
 	e.Spec.Gain = intOf(k, "gain")
 	if volume, ok := k.AmpOutput(); ok {
@@ -83,7 +84,8 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 		return fmt.Errorf("the Waza Air's %s block is taken", family)
 	}
 	taken[family] = true
-	k := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.Carry(block, entry.Carried)
+	e.Lost = append(e.Lost, lost...)
 	e.fillFamily(family, entry.Target, k)
 	e.noteVerbatim(block, k)
 	return nil

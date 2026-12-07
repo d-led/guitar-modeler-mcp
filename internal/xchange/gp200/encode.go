@@ -51,9 +51,10 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 		}
 		taken["amp"] = true
 		e.Spec.Amp = entry.Target
-		params, verbatim := carriedValues(block, entry.Target, entry.Carried)
+		params, verbatim, lost := carriedValues(block, entry.Target, entry.Carried)
 		e.Spec.AmpParams = params
 		e.Verbatim = append(e.Verbatim, verbatim...)
+		e.Lost = append(e.Lost, lost...)
 		return nil
 	case xchange.RoleCab:
 		if taken["cab"] {
@@ -61,9 +62,10 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 		}
 		taken["cab"] = true
 		e.Spec.Cab = entry.Target
-		params, verbatim := carriedValues(block, entry.Target, entry.Carried)
+		params, verbatim, lost := carriedValues(block, entry.Target, entry.Carried)
 		e.Spec.CabParams = params
 		e.Verbatim = append(e.Verbatim, verbatim...)
+		e.Lost = append(e.Lost, lost...)
 		return nil
 	case xchange.RoleFX:
 		module, ok := moduleOf(entry.Target)
@@ -74,8 +76,9 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 			return fmt.Errorf("the %s block is taken", module)
 		}
 		taken[module] = true
-		params, verbatim := carriedValues(block, entry.Target, entry.Carried)
+		params, verbatim, lost := carriedValues(block, entry.Target, entry.Carried)
 		e.Verbatim = append(e.Verbatim, verbatim...)
+		e.Lost = append(e.Lost, lost...)
 		e.Spec.FX = append(e.Spec.FX, device.FXSpec{
 			Slot: strings.ToLower(module), Type: entry.Target, Enabled: block.Enabled, Params: params,
 		})
@@ -106,37 +109,62 @@ func moduleOf(name string) (string, bool) {
 	return "", false
 }
 
-// carriedValues copies the knobs both devices measure the same way.
-func carriedValues(block xchange.Block, target string, carried []string) (map[string]float32, []string) {
+// Carries reports whether a GP-200 model's own knob takes a value as it stands,
+// which is the test the writer applies: a chooser asks before it picks a model,
+// so a measured time lands on a delay that plays it.
+func Carries(target string, param xchange.Param) bool {
 	code, ok := device.EffectCode(target)
 	if !ok {
-		return nil, nil
+		return false
 	}
-	defs := device.Params(code)
-	byCanon := make(map[string]device.ParamDef, len(defs))
-	for _, def := range defs {
-		byCanon[cookbook.Canonical(def.Name)] = def
+	def, ok := paramDef(code, param.Canonical)
+	if !ok {
+		return false
+	}
+	_, ok = sameUnitValue(param, def)
+	return ok
+}
+
+// paramDef is the model's knob for a canonical name.
+func paramDef(code uint32, canonical string) (device.ParamDef, bool) {
+	for _, def := range device.Params(code) {
+		if cookbook.Canonical(def.Name) == canonical {
+			return def, true
+		}
+	}
+	return device.ParamDef{}, false
+}
+
+// carriedValues copies the knobs both devices measure the same way, calculates a
+// measured level into the percentage a knob means, and names every value that has
+// no knob to land on rather than dropping it in silence.
+func carriedValues(block xchange.Block, target string, carried []string) (map[string]float32, []string, []string) {
+	code, ok := device.EffectCode(target)
+	if !ok {
+		return nil, nil, nil
 	}
 
 	params := make(map[string]float32, len(carried))
-	var verbatim []string
+	var verbatim, lost []string
 	for _, canonical := range carried {
 		param, ok := paramByCanonical(block, canonical)
 		if !ok {
 			continue
 		}
-		def, ok := byCanon[canonical]
+		def, ok := paramDef(code, canonical)
 		if !ok {
 			continue
 		}
 		value, ok := sameUnitValue(param, def)
 		if !ok {
+			lost = append(lost, fmt.Sprintf("%s: %s = %g %s stays where the device has it, because no knob there takes it",
+				block.Model, canonical, param.Value, param.Unit))
 			continue
 		}
 		params[def.Name] = float32(value)
 		verbatim = append(verbatim, block.Model+"."+canonical)
 	}
-	return params, verbatim
+	return params, verbatim, lost
 }
 
 func paramByCanonical(block xchange.Block, canonical string) (xchange.Param, bool) {
@@ -158,6 +186,11 @@ func sameUnitValue(p xchange.Param, def device.ParamDef) (float64, bool) {
 			return 0, false
 		}
 		return def.Min + position*(def.Max-def.Min), true
+	}
+	// A level in decibels is the fraction a percentage knob means: minus 6 dB per
+	// repeat is half the signal back, so the knob sits at 50.
+	if p.Unit == xchange.UnitDecibel && percentKnob(def) && xchange.IsLevelKnob(p.Canonical) {
+		return math.Min(def.Max, math.Max(def.Min, xchange.PercentOfDecibel(p.Value))), true
 	}
 	if !unitAgrees(p, def) || p.Value < def.Min || p.Value > def.Max {
 		return 0, false
