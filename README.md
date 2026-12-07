@@ -305,6 +305,17 @@ the delivery level (LUFS, true peak) — but it does not separate stems, search
 guide says what to hand to another MCP server in each of those cases, and how to
 compare two profiles honestly.
 
+A reference recording is measured on its own terms: pick the passage and the
+channel, and the tool reads only that.
+
+```bash
+# one window of one channel: the side channel cancels centred bass and drums,
+# leaving the panned guitars of a mix
+guitar-modeler-mcp analyze song.wav --channel side --start 52 --duration 14
+# is this the same take with only the level moved? (a reamp or a bounce)
+guitar-modeler-mcp compare take-a.wav take-b.wav --input di
+```
+
 Every tool call is logged to stderr as `mcp: tool called: <name>` — the name
 only, never the arguments — so you can see at a glance whether and when the MCP
 is being used.
