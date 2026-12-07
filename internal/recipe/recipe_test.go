@@ -1,6 +1,7 @@
 package recipe
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
@@ -54,6 +55,34 @@ func TestCleanToneHasNoDrive(t *testing.T) {
 		if hasTag(r, unwanted) {
 			t.Fatalf("tags = %v, must not include %q", tags(r), unwanted)
 		}
+	}
+}
+
+func TestFilledGapsNameARoomWithoutADecayTime(t *testing.T) {
+	r := FromProfile(audio.Profile{
+		Instrument: audio.Instrument{Class: "guitar"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(20, 1)},
+		FX:         audio.FX{GapLevelDB: audio.Measured(-4, 1)},
+	})
+
+	room := ingredient(r, "reverb")
+	if room.Reason == "" {
+		t.Fatalf("tags = %v, want a reverb named from the filled gaps", tags(r))
+	}
+	if !strings.Contains(room.Reason, "4.0 dB") {
+		t.Fatalf("reason = %q, want the gap level cited", room.Reason)
+	}
+}
+
+func TestAQuietGapIsNoRoom(t *testing.T) {
+	r := FromProfile(audio.Profile{
+		Instrument: audio.Instrument{Class: "guitar"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(20, 1)},
+		FX:         audio.FX{GapLevelDB: audio.Measured(-18, 1)},
+	})
+
+	if hasTag(r, "reverb") {
+		t.Fatalf("tags = %v, must not name a room over gaps 18 dB down", tags(r))
 	}
 }
 

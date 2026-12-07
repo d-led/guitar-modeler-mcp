@@ -118,13 +118,6 @@ func effectIngredients(p audio.Profile) []Ingredient {
 		}
 		ingredients = append(ingredients, fx("delay", reason, delay.Confidence))
 	}
-	if reverb := p.FX.ReverbRT60S; reverb.Valid() {
-		reason := fmt.Sprintf("RT60 %.1f s", reverb.Value)
-		if damping := p.FX.DampingRatio; damping.Valid() {
-			reason += fmt.Sprintf(", highs decay at %.2f of the lows", damping.Value)
-		}
-		ingredients = append(ingredients, fx("reverb", reason, reverb.Confidence))
-	}
 	if tremolo := p.FX.TremoloRateHz; tremolo.Valid() {
 		reason := fmt.Sprintf("%.1f Hz", tremolo.Value)
 		if depth := p.FX.TremoloDepth; depth.Valid() {
@@ -132,7 +125,30 @@ func effectIngredients(p audio.Profile) []Ingredient {
 		}
 		ingredients = append(ingredients, fx("tremolo", reason, tremolo.Confidence))
 	}
-	return ingredients
+	return append(ingredients, reverbOf(p)...)
+}
+
+// minGapLevelDB is how far below the notes a gap may sit and still count as
+// filled with a room. A dry performance leaves them 15 dB down or more.
+const minGapLevelDB = -12
+
+// reverbOf names the room the profile found. A tail a note-off exposed gives
+// the decay itself; material that never exposes one is read from the level the
+// room leaves standing in the gaps between notes.
+func reverbOf(p audio.Profile) []Ingredient {
+	if reverb := p.FX.ReverbRT60S; reverb.Valid() {
+		reason := fmt.Sprintf("RT60 %.1f s", reverb.Value)
+		if damping := p.FX.DampingRatio; damping.Valid() {
+			reason += fmt.Sprintf(", highs decay at %.2f of the lows", damping.Value)
+		}
+		return []Ingredient{fx("reverb", reason, reverb.Confidence)}
+	}
+	gap := p.FX.GapLevelDB
+	if !gap.Valid() || gap.Value <= minGapLevelDB {
+		return nil
+	}
+	reason := fmt.Sprintf("the gaps sit only %.1f dB below the notes, which a room or a delay would both do", -gap.Value)
+	return []Ingredient{fx("reverb", reason, gap.Confidence)}
 }
 
 // fx is one effect ingredient.
