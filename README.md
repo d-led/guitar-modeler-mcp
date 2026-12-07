@@ -318,6 +318,15 @@ guitar-modeler-mcp analyze song.wav --channel side --start 52 --duration 14
 guitar-modeler-mcp compare take-a.wav take-b.wav --input di
 ```
 
+The effects are measured, never inferred, and the profile says when the
+recording did not allow one: a delay comes from the repeats when they separate
+or from the spectral comb an echo carves when the notes run together, a reverb
+time only from a tail an exposed note-off leaves, a tremolo only from a single
+rate. What is left over is `fx.unmeasured` — an effect this take could not show,
+which is not the same as an effect the player did not use. `gap_level_db` is
+the reading that survives a wall of notes: the level between the notes, about
+-15 dB dry and a few dB when a room or a delay fills them.
+
 Every tool call is logged to stderr as `mcp: tool called: <name>` — the name
 only, never the arguments — so you can see at a glance whether and when the MCP
 is being used.
