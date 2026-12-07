@@ -13,7 +13,9 @@ Usage:
 Available Commands:
   analyze      Analyze a guitar or bass sample into a device-independent tone profile
   catalog      List the models available on the device
+  compare      Null-test two recordings: is this the same take with only the level moved?
   completion   Generate the autocompletion script for the specified shell
+  configure    Build a preset from words: a gain character, a space, an echo
   decode       Decode a .rig file into its signal chain and parameter values
   design       Dial in a tone and write a .rig patch plus an HTML report
   device       List the devices the tool can target
@@ -23,11 +25,14 @@ Available Commands:
   level        Estimate a rig's output level and recommend a RigVolume
   map          Map a preset from one device to another
   mcp          Install or uninstall the MCP server in a client
+  recipe       Browse the recipe library and apply one to a device
   report       Render an HTML report for an existing .rig file
   search       Fuzzy-search amps, cabs, mics and effects by name or the real hardware they emulate
   serve        Run the MCP server over stdio
   setlist      Write a .setlist binding the given rig files in order
+  sketch       Draft a preset for a device from a recording alone
   translate    Translate real-world hardware into device models
+  validate     Say whether a preset's chain will play as drawn, and why not
 
 Flags:
   -h, --help      help for guitar-modeler-mcp
