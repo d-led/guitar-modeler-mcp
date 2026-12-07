@@ -182,10 +182,18 @@ func (e *Encoded) carry(source xchange.Block, specName string, carried []string,
 		if !ok {
 			continue
 		}
-		if key, value, ok := specValue(spec, keys, canonical, param); ok {
-			out[key] = value
-			e.Verbatim = append(e.Verbatim, source.Model+"."+canonical)
+		key, value, ok := specValue(spec, keys, canonical, param)
+		if !ok {
+			// Nothing on this module takes the value: a measured delay time
+			// cannot sit on a knob that lists note divisions, and a level in dB
+			// cannot sit on a percentage. Saying so is the difference between a
+			// preset that reads its default and one that plays the measurement.
+			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s = %g %s, and no knob on it takes that",
+				source.Model, canonical, param.Value, param.Unit))
+			continue
 		}
+		out[key] = value
+		e.Verbatim = append(e.Verbatim, source.Model+"."+canonical)
 	}
 }
 

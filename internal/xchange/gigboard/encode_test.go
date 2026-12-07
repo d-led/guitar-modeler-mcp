@@ -313,3 +313,86 @@ func containsText(values []string, want string) bool {
 	}
 	return false
 }
+
+// A measured value the target module cannot express must be named: the AIR
+// Delay's time knob lists note divisions, so a time in milliseconds has nowhere
+// to go, and a silent drop would leave the module playing its own default.
+func TestAValueTheDeviceKnobCannotTakeIsReported(t *testing.T) {
+	// given a draft whose delay time and repeat level are measured numbers
+	preset := delayDraft()
+
+	// when it is planned and encoded for the Gigboard
+	report, err := plan.Build(preset, "gigboard", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(preset, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the delay block is there with nothing set on it, and the report says
+	// which values had no knob to land on
+	if params := blockOf(t, encoded, "AIR Delay").Params; len(params) != 0 {
+		t.Fatalf("AIR Delay params = %+v, want none: its time knob takes note divisions", params)
+	}
+	for _, want := range []string{"AIR Delay: delay = 320 ms", "AIR Delay: feedback = -6 dB"} {
+		if !lostContains(encoded.Lost, want) {
+			t.Fatalf("lost = %v, want %q", encoded.Lost, want)
+		}
+	}
+}
+
+// delayDraft is an amp and an AIR Delay whose time and level were measured.
+func delayDraft() xchange.Preset {
+	return xchange.Preset{
+		Version: xchange.CurrentVersion,
+		Name:    "Draft",
+		Source:  xchange.SourceSketch,
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "11 EPB II Hi-Lead", Role: xchange.RoleAmp, Enabled: true,
+				}},
+				{ID: "delay", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "AIR Delay", Role: xchange.RoleFX, Enabled: true,
+					Params: []xchange.Param{
+						{Name: "Delay", Canonical: "delay", Unit: xchange.UnitMillisecond, Value: 320,
+							Raw: xchange.RawValue{Value: 320, Min: 320, Max: 320, Curve: xchange.CurveLinear}},
+						{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitDecibel, Value: -6,
+							Raw: xchange.RawValue{Value: -6, Min: -6, Max: -6, Curve: xchange.CurveLinear}},
+					},
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{
+				{From: "in", To: "amp"},
+				{From: "amp", To: "delay"},
+				{From: "delay", To: "out"},
+			},
+		},
+	}
+}
+
+func blockOf(t *testing.T, encoded Encoded, model string) rig.Block {
+	t.Helper()
+	for _, block := range encoded.Spec.Blocks {
+		if block.Type == model {
+			return block
+		}
+	}
+	t.Fatalf("no %q block in the encoded spec: %+v", model, encoded.Spec.Blocks)
+	return rig.Block{}
+}
+
+func lostContains(lost []string, want string) bool {
+	for _, line := range lost {
+		if strings.Contains(line, want) {
+			return true
+		}
+	}
+	return false
+}
