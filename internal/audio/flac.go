@@ -12,15 +12,17 @@ import (
 	"github.com/mewkiz/flac/frame"
 )
 
-// OpenAudio reads a WAV, RF64 or FLAC file and returns its mono mix.
+// OpenAudio reads a WAV, RF64, FLAC or MP3 file and returns its mono mix.
 func OpenAudio(path string) (Signal, error) {
 	switch ext := strings.ToLower(filepath.Ext(path)); ext {
 	case ".wav", ".rf64":
 		return OpenWAV(path)
 	case ".flac":
 		return OpenFLAC(path)
+	case ".mp3":
+		return OpenMP3(path)
 	default:
-		return Signal{}, fmt.Errorf("audio: unsupported file %q (use WAV, RF64 or FLAC)", path)
+		return Signal{}, fmt.Errorf("audio: unsupported file %q (use WAV, RF64, FLAC or MP3)", path)
 	}
 }
 

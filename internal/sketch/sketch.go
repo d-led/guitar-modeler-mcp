@@ -328,6 +328,9 @@ func (s *sketch) effect(ing recipe.Ingredient) (xchange.Block, bool) {
 // on the first model whose time knob is a time. Ties go to the catalog's own
 // order, so the same recording gives the same draft every run.
 func (s *sketch) bestEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchange.Param, bool) {
+	if model, ok := s.reverbForDecay(ing); ok {
+		return model, measuredOn(ing, model), true
+	}
 	var (
 		best       cookbook.Ingredient
 		bestParams []xchange.Param
@@ -347,6 +350,43 @@ func (s *sketch) bestEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchan
 			ing.Tag, best.Name, paramWords(bestParams[0]))
 	}
 	return best, bestParams, best.Name != ""
+}
+
+// reverbRoomMaxS and reverbPlateMaxS are where a decay stops sounding like a
+// room and starts sounding like a plate, and where a plate becomes a hall.
+const (
+	reverbRoomMaxS  = 1.2
+	reverbPlateMaxS = 2.2
+)
+
+// reverbForDecay is the reverb whose own name matches the tail that was
+// measured: the device names its spaces, and the length of the decay is what
+// decides between them. Without a measured tail, or on a device whose reverbs
+// are not named after spaces, the plain tag match stands.
+func (s *sketch) reverbForDecay(ing recipe.Ingredient) (cookbook.Ingredient, bool) {
+	seconds, measured := ing.Params[recipe.ParamRT60S]
+	if ing.Tag != "reverb" || !measured {
+		return cookbook.Ingredient{}, false
+	}
+	class := reverbClass(seconds)
+	for _, candidate := range s.catalog {
+		if candidate.Kind == cookbook.KindFX && hasTag(candidate, ing.Tag) && strings.EqualFold(candidate.Name, class) {
+			return candidate, true
+		}
+	}
+	return cookbook.Ingredient{}, false
+}
+
+// reverbClass is the kind of space a decay time sounds like.
+func reverbClass(seconds float64) string {
+	switch {
+	case seconds < reverbRoomMaxS:
+		return "room"
+	case seconds < reverbPlateMaxS:
+		return "plate"
+	default:
+		return "hall"
+	}
 }
 
 // held counts the measured values a model's own knobs take.
