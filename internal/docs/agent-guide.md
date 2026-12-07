@@ -1332,6 +1332,37 @@ Driving a device from a suggestion is a two-step: `analyze_audio` with
 `suggest: true`, then the device's design tool with those values. A value the
 device lacks is a reason to say what was lost, not to substitute another knob.
 
+## Sketching a preset from a recording
+
+`sketch_preset` (CLI `sketch <file.wav>`) runs the analysis, the recipe and the
+writes the result out. Nothing is copied from another preset: the recipe names
+the ingredients, the target device's catalog supplies the models, and the
+measured numbers set the effect knobs. The draft is a serial chain - pedals in
+playing order, then the amp, then a cab - written as `<name>.ir.json` and, for a
+device this tool writes, as that device's own preset as well.
+
+Read the response in this order:
+
+1. `intermediate` and `device_file` are the files; the `preset` object is the
+   same draft in memory, so a caller can inspect a block before playing it.
+2. `notes` are the places where the recording did not decide and the sketch
+   had to. Each one is a decision worth a second look, not a failure: the cab is
+   the catalog's first (a recording does not say which speaker was in the room),
+   a catalog that does not tag its amps by gain character stands its first amp
+   in, a device without a verified knob row keeps its own tone defaults, and a
+   measured value with no matching knob stays where the device sets it.
+3. `not_carried` is the converter's report of what the device could not take.
+
+Every block carries a `hint`: the ingredient that asked for it, the measurement
+behind it, and the candidate models with their scores. A translator can re-choose
+from the hints without re-analysing the audio, and `map_preset` can take the
+`.ir.json` to any other device the same way as a device file.
+
+Two limits are structural rather than temporary. A recording whose gain cannot
+be measured (a mix, a drum loop, a silence) is refused instead of guessed: the
+amp is what the whole draft rests on. And a cab is never measured from a
+recording that already went through one.
+
 ## Disclaimer
 
 All trademarks, logos and brand names are the property of their respective

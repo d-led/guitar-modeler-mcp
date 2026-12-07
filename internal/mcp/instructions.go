@@ -22,5 +22,9 @@ const ServerInstructions = `Measure the recording, then build the preset from wh
 - Then analyze_audio with suggest=true gives the front-panel knobs with the
   measurement behind each one, and design_rig, map_preset, qc_design, gp200_design,
   mooer_design, thr_setup_card or waza_write_tsl write the file for a device.
+- With no preset to start from, sketch_preset does all of it in one call: it
+  drafts an .ir.json from the recording and, where the device takes a file, that
+  device's preset. Its notes name every place the recording did not decide - read
+  them before playing the result.
 - get_guide has the signal chains, the effect placement rules and the per-device
   caveats; call it before designing a chain by hand.`

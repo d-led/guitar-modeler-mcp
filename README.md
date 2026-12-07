@@ -253,6 +253,7 @@ mindmap
     search
     serve
     setlist
+    sketch
     translate
       amp
       cab
