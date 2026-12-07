@@ -8,6 +8,11 @@ import (
 // Validate reports the first invariant the preset violates. A decoder calls it
 // once, where device data enters; the converter can then trust it.
 func (p Preset) Validate() error {
+	// The version comes first: a preset written by another build cannot be read
+	// field by field, so its other fields say nothing about whether it is valid.
+	if p.Version != CurrentVersion {
+		return fmt.Errorf("preset is version %d, this build reads version %d", p.Version, CurrentVersion)
+	}
 	if p.Source == "" {
 		return fmt.Errorf("preset has no source device")
 	}

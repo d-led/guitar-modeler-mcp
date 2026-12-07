@@ -24,6 +24,11 @@ package xchange
 
 import "math"
 
+// CurrentVersion is the version of the intermediate representation this build
+// reads and writes. It is bumped when a field's meaning changes, not when one is
+// added.
+const CurrentVersion = 1
+
 // Role is what a block is for on the device.
 type Role string
 
@@ -119,8 +124,14 @@ func (c Curve) Valid() bool {
 type Preset struct {
 	// Name is the preset name as the source device stores it.
 	Name string `json:"name,omitempty"`
-	// Source is the device identifier from device_list ("ge200", "gp200", …).
+	// Source is the device identifier from device_list ("ge200", "gp200", …), or
+	// "sketch" when the preset was derived from a recording rather than read off
+	// a device.
 	Source string `json:"source"`
+	// Version is the intermediate representation's own version. A file written
+	// today must still be readable after the shape changes, so a reader checks
+	// it before trusting anything else.
+	Version int `json:"version"`
 	// TempoBPM is the preset tempo; 0 means the source did not carry one.
 	TempoBPM float64 `json:"tempo_bpm,omitempty"`
 	// Graph is the signal chain.
@@ -176,6 +187,33 @@ type Block struct {
 	Role    Role    `json:"role"`
 	Enabled bool    `json:"enabled"`
 	Params  []Param `json:"params,omitempty"`
+	// Hint is what the block was chosen from when the preset was not read off a
+	// device: the ingredient that asked for it, the measurement behind it and the
+	// models that matched. A translator may use it; nothing requires it.
+	Hint *Hint `json:"hint,omitempty"`
+}
+
+// Hint is the evidence behind a block a converter or a sketch put there.
+type Hint struct {
+	// Ingredient is the cookbook tag that asked for the block ("highgain",
+	// "crunch", "delay", "reverb", "fuzz", "tremolo"), "" when the block was
+	// copied from a source preset instead.
+	Ingredient string `json:"ingredient,omitempty"`
+	// Reason is the sentence the measurement behind the choice was stated in.
+	Reason string `json:"reason,omitempty"`
+	// Measured is the recipe's canonical parameter values, by name, each in the
+	// unit the name carries (see recipe.ParamUnits).
+	Measured map[string]float64 `json:"measured,omitempty"`
+	// Candidates are the device models the ingredient matched, best first, so a
+	// translator can profit from a direct match instead of re-deriving it.
+	Candidates []Candidate `json:"candidates,omitempty"`
+}
+
+// Candidate is one model that matched an ingredient, with the tags they share.
+type Candidate struct {
+	Model string   `json:"model"`
+	Score float64  `json:"score"`
+	Tags  []string `json:"tags,omitempty"`
 }
 
 // Param is one knob: the musical value in a physical unit, plus the source

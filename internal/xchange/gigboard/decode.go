@@ -36,7 +36,7 @@ const (
 
 // Decode turns a described rig into the neutral preset.
 func Decode(s rig.Summary) (xchange.Preset, error) {
-	preset := xchange.Preset{Name: s.Name, Source: Device, TempoBPM: s.Tempo, Graph: graphFor(s)}
+	preset := xchange.Preset{Version: xchange.CurrentVersion, Name: s.Name, Source: Device, TempoBPM: s.Tempo, Graph: graphFor(s)}
 	if err := preset.Validate(); err != nil {
 		return xchange.Preset{}, fmt.Errorf("decode %q: %w", s.Name, err)
 	}

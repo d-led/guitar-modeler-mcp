@@ -51,6 +51,9 @@ const (
 	// DeviceQC is a source only: the unit takes presets through Cortex Cloud,
 	// not a file.
 	DeviceQC = "quad-cortex"
+	// DeviceIR is a source only: a preset in the neutral form, as the sketch
+	// command writes it. It goes to any target the tool can write.
+	DeviceIR = "ir"
 )
 
 // Convert maps the preset in input onto the target device: decode it into the
@@ -89,6 +92,8 @@ func DeclaredSource(path string) (string, bool) {
 		return DeviceWaza, true
 	case ".pb":
 		return DeviceQC, true
+	case ".json":
+		return DeviceIR, true
 	}
 	return "", false
 }
@@ -117,6 +122,8 @@ func decodeSource(source, input, serial string) (xchange.Preset, error) {
 		return readWaza(input)
 	case DeviceQC:
 		return readQC(input, serial)
+	case DeviceIR:
+		return xchange.ReadFile(input)
 	default:
 		return xchange.Preset{}, fmt.Errorf("cannot read a %q preset; the sources are %s, %s, %s, %s and %s",
 			source, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza)

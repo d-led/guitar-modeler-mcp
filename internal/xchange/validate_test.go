@@ -184,6 +184,7 @@ func assertRejected(t *testing.T, preset Preset, want string) {
 // input → amp → cab → delay → output.
 func serialPreset() Preset {
 	return Preset{
+		Version:  CurrentVersion,
 		Name:     "Brown Sound",
 		Source:   "ge200",
 		TempoBPM: 120,
@@ -228,8 +229,9 @@ func serialPreset() Preset {
 // merge with different levels and pans.
 func parallelPreset() Preset {
 	return Preset{
-		Name:   "Wet Dry",
-		Source: "gigboard",
+		Version: CurrentVersion,
+		Name:    "Wet Dry",
+		Source:  "gigboard",
 		Graph: Graph{
 			Input:  "in",
 			Output: "out",
@@ -309,4 +311,38 @@ func dropEdge(t *testing.T, p *Preset, from, to string) {
 		}
 	}
 	t.Fatalf("edge %s -> %s is not in the fixture", from, to)
+}
+
+// An intermediate representation written today must still be readable later, so
+// the version is the first thing a reader checks.
+func TestAPresetWithoutAVersionIsRejected(t *testing.T) {
+	preset := serialPreset()
+	preset.Version = 0
+
+	if err := preset.Validate(); err == nil || !strings.Contains(err.Error(), "version") {
+		t.Fatalf("Validate = %v, want a version error", err)
+	}
+}
+
+func TestAPresetFromAFutureVersionIsRejected(t *testing.T) {
+	preset := serialPreset()
+	preset.Version = CurrentVersion + 1
+
+	if err := preset.Validate(); err == nil || !strings.Contains(err.Error(), "version") {
+		t.Fatalf("Validate = %v, want a version error", err)
+	}
+}
+
+func TestAHintDoesNotChangeValidity(t *testing.T) {
+	preset := serialPreset()
+	preset.Graph.Nodes[1].Block.Hint = &Hint{
+		Ingredient: "highgain",
+		Reason:     "harmonic richness 18.6 dB",
+		Measured:   map[string]float64{"gain": 68},
+		Candidates: []Candidate{{Model: "99 PV51 II Lead", Score: 1}},
+	}
+
+	if err := preset.Validate(); err != nil {
+		t.Fatalf("a preset with hints must validate: %v", err)
+	}
 }

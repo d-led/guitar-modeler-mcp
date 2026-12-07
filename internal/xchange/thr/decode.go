@@ -18,7 +18,7 @@ const Device = "thr"
 
 // Decode turns a THR preset into the neutral preset.
 func Decode(spec device.Spec) (xchange.Preset, error) {
-	preset := xchange.Preset{Name: spec.Name, Source: Device, Graph: graphOf(spec)}
+	preset := xchange.Preset{Version: xchange.CurrentVersion, Name: spec.Name, Source: Device, Graph: graphOf(spec)}
 	if err := preset.Validate(); err != nil {
 		return xchange.Preset{}, fmt.Errorf("decode %q: %w", spec.Name, err)
 	}

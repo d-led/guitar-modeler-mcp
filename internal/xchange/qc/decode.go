@@ -23,6 +23,7 @@ const Device = "quad-cortex"
 func Decode(preset *qdevice.BinaryPreset) (xchange.Preset, error) {
 	d := qdevice.Default()
 	neutral := xchange.Preset{
+		Version:  xchange.CurrentVersion,
 		Name:     preset.Name,
 		Source:   Device,
 		TempoBPM: float64(preset.Tempo),

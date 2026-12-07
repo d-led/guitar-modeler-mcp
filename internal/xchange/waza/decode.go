@@ -20,7 +20,7 @@ const Device = "wazaair"
 
 // Decode turns a Waza Air patch into the neutral preset.
 func Decode(name string, pr device.Params) (xchange.Preset, error) {
-	preset := xchange.Preset{Name: name, Source: Device, Graph: graphOf(pr)}
+	preset := xchange.Preset{Version: xchange.CurrentVersion, Name: name, Source: Device, Graph: graphOf(pr)}
 	if err := preset.Validate(); err != nil {
 		return xchange.Preset{}, fmt.Errorf("decode %q: %w", name, err)
 	}

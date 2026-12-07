@@ -19,7 +19,7 @@ import (
 // Decode turns a Mooer preset into the neutral preset. The model is required
 // because the same stored numbers name different models on different units.
 func Decode(model device.Model, p device.Preset) (xchange.Preset, error) {
-	preset := xchange.Preset{Name: p.Name, Source: model.Name, Graph: graphOf(model, p)}
+	preset := xchange.Preset{Version: xchange.CurrentVersion, Name: p.Name, Source: model.Name, Graph: graphOf(model, p)}
 	if err := preset.Validate(); err != nil {
 		return xchange.Preset{}, fmt.Errorf("decode %q: %w", p.Name, err)
 	}

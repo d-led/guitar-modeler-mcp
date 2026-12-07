@@ -20,6 +20,7 @@ const Device = "gp200"
 // Decode turns a GP-200 preset into the neutral preset.
 func Decode(p device.Preset) (xchange.Preset, error) {
 	preset := xchange.Preset{
+		Version:  xchange.CurrentVersion,
 		Name:     p.PatchName,
 		Source:   Device,
 		TempoBPM: float64(p.Tempo),
