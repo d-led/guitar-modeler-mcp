@@ -90,6 +90,23 @@ func TestConfigureSaysHowToGetTheQuestionsWhenGumIsMissing(t *testing.T) {
 	}
 }
 
+// TestConfigureNamesAValueTheDeviceCannotTake: the THR's reverb decay is a knob
+// position, not a measured tail, so the 1.6 s a plate costs is named rather
+// than left to look as if it were stored.
+func TestConfigureNamesAValueTheDeviceCannotTake(t *testing.T) {
+	dir := t.TempDir()
+
+	out, err := runCLIOutput("configure", "--device", "thr", "--gain", "clean",
+		"--room", "plate", "--out", dir)
+	if err != nil {
+		t.Fatalf("configure for the THR: %v", err)
+	}
+
+	if !strings.Contains(out, "decay = 1.6 s stays where the device has it") {
+		t.Fatalf("the report should name the tail the THR cannot take:\n%s", out)
+	}
+}
+
 // blockNamed finds the block whose model contains name, so a test can read the
 // parameters it was given.
 func blockNamed(t *testing.T, draft xchange.Preset, name string) xchange.Block {

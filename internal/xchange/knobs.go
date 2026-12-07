@@ -74,8 +74,37 @@ func Carry(block Block, carried []string) (Knobs, []string) {
 
 // carryLoss says, in a sentence, that a value stayed behind.
 func carryLoss(model string, p Param) string {
+	return Unplaced(model, p.Canonical, Knob{Value: p.Value, Unit: p.Unit})
+}
+
+// Unplaced is the sentence for a value the target has no knob for. A writer that
+// consumes some of a block's carried values calls it for the rest, so a number
+// is named whichever side of the conversion noticed it could not be placed.
+func Unplaced(model, canonical string, knob Knob) string {
 	return fmt.Sprintf("%s: %s = %g %s stays where the device has it, because no knob there takes it",
-		model, p.Canonical, p.Value, p.Unit)
+		model, canonical, knob.Value, knob.Unit)
+}
+
+// UnplacedValues names every carried value that is not in used, in a stable
+// order so a report never depends on map iteration. The model is the block's,
+// so the sentences read like the ones Carry writes.
+func UnplacedValues(model string, k Knobs, used []string) []string {
+	taken := make(map[string]bool, len(used))
+	for _, name := range used {
+		taken[name] = true
+	}
+	names := make([]string, 0, len(k))
+	for name := range k {
+		if !taken[name] {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	out := make([]string, 0, len(names))
+	for _, name := range names {
+		out = append(out, Unplaced(model, name, k[name]))
+	}
+	return out
 }
 
 // Rounded reports the value measured in the given unit, rounded to a whole

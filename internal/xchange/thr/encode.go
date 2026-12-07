@@ -68,17 +68,19 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
 	k, lost := xchange.Carry(block, entry.Carried)
 	e.Lost = append(e.Lost, lost...)
+	r := &reader{knobs: k}
 	e.Spec.Amp = entry.Target
 	e.Spec.AmpParams = device.AmpParams{
-		Gain:   percentOf(k, "gain"),
+		Gain:   r.percent("gain"),
 		Master: device.Unset,
-		Bass:   percentOf(k, "bass"),
-		Mid:    percentOf(k, "mid"),
-		Treble: percentOf(k, "treble"),
+		Bass:   r.percent("bass"),
+		Mid:    r.percent("mid"),
+		Treble: r.percent("treble"),
 	}
-	if master, ok := k.AmpOutput(); ok {
+	if master, ok := r.ampOutput(); ok {
 		e.Spec.AmpParams.Master = master
 	}
+	e.noteUnplaced(block, r)
 	e.noteVerbatim(block, k)
 }
 
@@ -94,43 +96,45 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 	taken[family] = true
 	k, lost := xchange.Carry(block, entry.Carried)
 	e.Lost = append(e.Lost, lost...)
-	e.fillFamily(family, entry.Target, k)
+	r := &reader{knobs: k}
+	e.fillFamily(family, entry.Target, r)
+	e.noteUnplaced(block, r)
 	e.noteVerbatim(block, k)
 	return nil
 }
 
-func (e *Encoded) fillFamily(family, target string, k xchange.Knobs) {
+func (e *Encoded) fillFamily(family, target string, r *reader) {
 	switch family {
 	case "comp":
 		e.Spec.Compressor = true
 		e.Spec.CompParams = device.CompressorParams{
-			Sustain: percentOf(k, "sustain"), Level: percentOf(k, "level"),
+			Sustain: r.percent("sustain"), Level: r.percent("level"),
 		}
 	case "gate":
 		e.Spec.NoiseGate = true
 		e.Spec.GateParams = device.GateParams{
-			Threshold: percentOf(k, "threshold"), Decay: percentOf(k, "decay"),
+			Threshold: r.percent("threshold"), Decay: r.percent("decay"),
 		}
 	case "mod":
 		e.Spec.Mod = target
 		e.Spec.ModParams = device.ModParams{
-			Speed: percentOf(k, "speed"), Depth: percentOf(k, "depth"),
-			PreDelay: percentOf(k, "predelay"), Feedback: percentOf(k, "feedback"),
-			Mix: percentOf(k, "mix"),
+			Speed: r.percent("speed"), Depth: r.percent("depth"),
+			PreDelay: r.percent("predelay"), Feedback: r.percent("feedback"),
+			Mix: r.percent("mix"),
 		}
 	case "echo":
 		e.Spec.Echo = target
 		e.Spec.EchoParams = device.EchoParams{
-			Time: millisOf(k, "time"), Feedback: percentOf(k, "feedback"),
-			Bass: percentOf(k, "bass"), Treble: percentOf(k, "treble"),
-			Mix: percentOf(k, "mix"),
+			Time: r.millis("time"), Feedback: r.percent("feedback"),
+			Bass: r.percent("bass"), Treble: r.percent("treble"),
+			Mix: r.percent("mix"),
 		}
 	case "reverb":
 		e.Spec.Reverb = target
 		e.Spec.ReverbParams = device.ReverbParams{
-			Level: percentOf(k, "level"), Decay: percentOf(k, "decay"),
-			PreDelay: millisOf(k, "predelay"), Tone: percentOf(k, "tone"),
-			Mix: percentOf(k, "mix"),
+			Level: r.percent("level"), Decay: r.percent("decay"),
+			PreDelay: r.millis("predelay"), Tone: r.percent("tone"),
+			Mix: r.percent("mix"),
 		}
 	}
 }
@@ -156,20 +160,48 @@ func familyOf(d device.Device, name string) string {
 	return ""
 }
 
+// noteUnplaced names every carried value the THR had no knob for.
+func (e *Encoded) noteUnplaced(block xchange.Block, r *reader) {
+	e.Lost = append(e.Lost, xchange.UnplacedValues(block.Model, r.knobs, r.used)...)
+}
+
 func (e *Encoded) noteVerbatim(block xchange.Block, k xchange.Knobs) {
 	e.Verbatim = append(e.Verbatim, k.Names(block)...)
 }
 
-func percentOf(k xchange.Knobs, canonical string) int {
-	if v, ok := k.Rounded(canonical, xchange.UnitPercent); ok {
+// reader reads a block's carried values and remembers which ones it used, so
+// the values the THR has no knob for can be named afterwards instead of dropped
+// in silence.
+type reader struct {
+	knobs xchange.Knobs
+	used  []string
+}
+
+func (r *reader) percent(canonical string) int {
+	if v, ok := r.knobs.Rounded(canonical, xchange.UnitPercent); ok {
+		r.placed(canonical)
 		return v
 	}
 	return device.Unset
 }
 
-func millisOf(k xchange.Knobs, canonical string) int {
-	if v, ok := k.Rounded(canonical, xchange.UnitMillisecond); ok {
+func (r *reader) millis(canonical string) int {
+	if v, ok := r.knobs.Rounded(canonical, xchange.UnitMillisecond); ok {
+		r.placed(canonical)
 		return v
 	}
 	return device.Unset
 }
+
+// ampOutput reads the amp's output level, which the THR calls Master.
+func (r *reader) ampOutput() (int, bool) {
+	if v, ok := r.knobs.AmpOutput(); ok {
+		r.placed("master", "level")
+		return v, true
+	}
+	return 0, false
+}
+
+// placed remembers a value that reached a knob. A value in the wrong unit is
+// not placed, so it is named in the report instead of passing for one that was.
+func (r *reader) placed(canonicals ...string) { r.used = append(r.used, canonicals...) }
