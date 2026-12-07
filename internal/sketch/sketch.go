@@ -241,8 +241,35 @@ func (s *sketch) named(model string, kinds ...string) (cookbook.Ingredient, erro
 		}
 		return ing, nil
 	}
-	return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s called %q; `search` lists the models it has",
-		s.device, strings.Join(kinds, " or "), model)
+	near := s.closest(model, kinds)
+	if len(near) > 0 {
+		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s called %q; did you mean %s? `models %s` lists them all",
+			s.device, strings.Join(kinds, " or "), model, strings.Join(near, ", "), s.device)
+	}
+	return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s called %q; `models %s` lists the ones it has",
+		s.device, strings.Join(kinds, " or "), model, s.device)
+}
+
+// closest lists the models whose name or emulated hardware holds what was asked
+// for, so a near miss is one glance away instead of another search.
+func (s *sketch) closest(model string, kinds []string) []string {
+	asked := strings.ToLower(strings.TrimSpace(model))
+	if asked == "" {
+		return nil
+	}
+	var out []string
+	for _, ing := range s.catalog {
+		if !containsKind(kinds, ing.Kind) {
+			continue
+		}
+		if strings.Contains(strings.ToLower(ing.Name), asked) || strings.Contains(strings.ToLower(ing.Ref), asked) {
+			out = append(out, ing.Name)
+			if len(out) == 3 {
+				break
+			}
+		}
+	}
+	return out
 }
 
 // containsKind reports whether a block kind is one of the kinds a name may match.

@@ -168,6 +168,22 @@ func TestANamedAmpTheDeviceDoesNotHaveIsAnError(t *testing.T) {
 	}
 }
 
+// TestANamedModelThatIsNearlyRightSuggestsTheRealOne: a name typed from memory
+// should lead to the catalog's spelling, not to a dead end.
+func TestANamedModelThatIsNearlyRightSuggestsTheRealOne(t *testing.T) {
+	crunch := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+	}}
+
+	_, err := FromRecipe(crunch, nil, "gp200", "Riff", WithAmp("mess4"))
+	if err == nil {
+		t.Fatal("a name that does not match exactly is not the model")
+	}
+	if !strings.Contains(err.Error(), "Mess4 LD") {
+		t.Errorf("the error should offer the catalog's spelling, got %q", err)
+	}
+}
+
 // TestANamedCabIsUsedInsteadOfTheFirst: a person who knows the speaker says it.
 func TestANamedCabIsUsedInsteadOfTheFirst(t *testing.T) {
 	crunch := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
