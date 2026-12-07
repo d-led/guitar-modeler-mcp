@@ -67,6 +67,11 @@ func assertInitialize(t *testing.T, line string) {
 // about the rig.
 func assertInstructions(t *testing.T, instructions string) {
 	t.Helper()
+	// The briefing is read on every connect, so it has to stay a briefing.
+	if len(instructions) > maxInstructionsBytes {
+		t.Fatalf("connect briefing is %d bytes, over the %d budget: it is a page, not a guide",
+			len(instructions), maxInstructionsBytes)
+	}
 	for _, rule := range []string{"uncertain", "fx.unmeasured", "Unmeasured is never absent", "channel=side"} {
 		if !strings.Contains(instructions, rule) {
 			t.Fatalf("instructions do not mention %q:\n%s", rule, instructions)
@@ -183,3 +188,6 @@ func nonEmptyLines(s string) []string {
 	}
 	return out
 }
+
+// maxInstructionsBytes is what the connect briefing may cost a caller's context.
+const maxInstructionsBytes = 2000

@@ -796,7 +796,7 @@ For a programmatic edit in the repo (not via MCP): decode a `.rig` with
 `RigFile.Decode()` into the typed `Content` model, change any node or
 parameter, then `RigFile.SetContent(content)` re-encodes and `Write` saves —
 untouched sections (the FootSwitch/Pedal blobs) survive byte-for-byte, and
-round-trip tests in `internal/rig/roundtrip_test.go` cover the no-op,
+round-trip tests in `internal/headrush/rig/roundtrip_test.go` cover the no-op,
 all-parameters-changed and block-toggle cases.
 
 A `.rig` is plain JSON whose `content` field is an escaped second JSON document
