@@ -45,25 +45,30 @@ func TestMeasureHarmonicsWithoutAFrameLength(t *testing.T) {
 	}
 }
 
-func TestHarmonicSamplesSkipUnclearAndOutOfRangeFrames(t *testing.T) {
+// TestHarmonicSamplesSkipOnlyFramesThatCannotBeRead: a frame that runs past the
+// signal or has no fundamental cannot be read, but a frame whose YIN clarity is
+// low can. Clarity was gating here as well, which left one frame of a hundred
+// on played material and made the richness depend on where the window started.
+func TestHarmonicSamplesSkipOnlyFramesThatCannotBeRead(t *testing.T) {
 	signal := signalAt(44100, sine(220, 0.5, 44100))
 	track := F0Track{
 		FrameLen: 4410,
 		frames: []framePitch{
 			{Start: 0, PitchEstimate: PitchEstimate{Hz: 220, Clarity: 0.5}},
 			{Start: 40000, PitchEstimate: PitchEstimate{Hz: 220, Clarity: 0.95}},
+			{Start: 1000, PitchEstimate: PitchEstimate{Hz: 0, Clarity: 0.95}},
 		},
 	}
 
-	samples, used, err := harmonicSamples(context.Background(), signal, track)
+	samples, err := harmonicSamples(context.Background(), signal, track)
 	if err != nil {
 		t.Fatalf("harmonic samples: %v", err)
 	}
-	if used != 0 {
-		t.Fatalf("used = %d, want both frames skipped", used)
+	if len(samples) != 1 {
+		t.Fatalf("read %d frames, want the one inside the signal with a fundamental", len(samples))
 	}
-	if len(samples) != maxHarmonic {
-		t.Fatalf("samples = %d harmonics, want %d empty ones", len(samples), maxHarmonic)
+	if len(samples[0]) != maxHarmonic {
+		t.Fatalf("frame offers %d harmonics, want %d", len(samples[0]), maxHarmonic)
 	}
 }
 

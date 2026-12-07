@@ -60,8 +60,13 @@ func TestGoertzelAmplitudeReadsAFullScaleSine(t *testing.T) {
 }
 
 func TestGainEnvelopeSeparatesRichFromPlain(t *testing.T) {
-	rich := gainFromEnvelope(harmonicEnvelope{Amplitudes: combEnvelope(0.147), Frames: 4})
-	plain := gainFromEnvelope(harmonicEnvelope{Amplitudes: []float64{1, 0.001, 0.001, 0.001}, Frames: 4})
+	plainAmplitudes := []float64{1, 0.001, 0.001, 0.001}
+	plain := gainFromEnvelope(harmonicEnvelope{Gains: []Gain{
+		gainFromAmplitudes(plainAmplitudes), gainFromAmplitudes(plainAmplitudes),
+	}})
+	rich := gainFromEnvelope(harmonicEnvelope{Gains: []Gain{
+		gainFromAmplitudes(combEnvelope(0.147)), gainFromAmplitudes(combEnvelope(0.147)),
+	}})
 
 	if !rich.HarmonicRichnessDB.Valid() || !plain.HarmonicRichnessDB.Valid() {
 		t.Fatal("both envelopes must yield a richness")
@@ -69,6 +74,78 @@ func TestGainEnvelopeSeparatesRichFromPlain(t *testing.T) {
 	if rich.HarmonicRichnessDB.Value <= plain.HarmonicRichnessDB.Value {
 		t.Fatalf("rich = %.1f dB is not above plain = %.1f dB",
 			rich.HarmonicRichnessDB.Value, plain.HarmonicRichnessDB.Value)
+	}
+}
+
+// TestAPassageReadsAsItsMiddleFrame: two plain notes and one rich one are a plain
+// passage. The old aggregate took the median of each harmonic across the frames,
+// so it described a note that was never played.
+func TestAPassageReadsAsItsMiddleFrame(t *testing.T) {
+	plain := gainFromAmplitudes([]float64{1, 0.001, 0.001, 0.001})
+	rich := gainFromAmplitudes(combEnvelope(0.147))
+	passage := gainFromEnvelope(harmonicEnvelope{Gains: []Gain{plain, plain, rich}})
+
+	if !passage.HarmonicRichnessDB.Valid() {
+		t.Fatal("a passage of three measurable frames must yield a richness")
+	}
+	if math.Abs(passage.HarmonicRichnessDB.Value-plain.HarmonicRichnessDB.Value) > 0.01 {
+		t.Fatalf("passage richness = %.1f dB, want the middle frame's %.1f dB",
+			passage.HarmonicRichnessDB.Value, plain.HarmonicRichnessDB.Value)
+	}
+}
+
+// TestWhereTheWindowStartsDoesNotChangeTheRichness: the same steady note, cut
+// from two different offsets, reads the same. Cutting in the middle of a phrase
+// used to leave one or two frames and move the answer by 12 dB.
+func TestWhereTheWindowStartsDoesNotChangeTheRichness(t *testing.T) {
+	signal := signalAt(44100, harmonicTone(110, 2, 44100, func(h int) float64 {
+		return 1 / float64(h)
+	}))
+	atStart := richnessOf(t, signal, 0)
+	shifted := richnessOf(t, signal, 3000)
+
+	if !atStart.Valid() || !shifted.Valid() {
+		t.Fatalf("both cuts must yield a richness, got %v and %v", atStart, shifted)
+	}
+	if math.Abs(atStart.Value-shifted.Value) > 1 {
+		t.Fatalf("richness moved %.1f dB between cuts of the same note (%.1f vs %.1f)",
+			math.Abs(atStart.Value-shifted.Value), atStart.Value, shifted.Value)
+	}
+}
+
+// richnessOf measures a slice of a signal the way the analyzer does.
+func richnessOf(t *testing.T, signal Signal, from int) Measurement {
+	t.Helper()
+	sliced := signalAt(signal.SampleRate, signal.Samples[from:])
+	track, err := TrackF0(context.Background(), sliced, DefaultPitchConfig)
+	if err != nil {
+		t.Fatalf("pitch track: %v", err)
+	}
+	envelope, err := measureHarmonics(context.Background(), sliced, track)
+	if err != nil {
+		t.Fatalf("measure harmonics: %v", err)
+	}
+	return gainFromEnvelope(envelope).HarmonicRichnessDB
+}
+
+// TestAFrameWithLowClarityStillSetsTheTone: the pitch track is validated against
+// its own spectrum before the harmonics are read, so a frame whose YIN clarity is
+// low is still a frame of a real note.
+func TestAFrameWithLowClarityStillSetsTheTone(t *testing.T) {
+	signal := signalAt(44100, sine(220, 0.5, 44100))
+	track := F0Track{FrameLen: 4410, frames: []framePitch{
+		{Start: 0, PitchEstimate: PitchEstimate{Hz: 220, Clarity: 0.2}},
+	}}
+
+	envelope, err := measureHarmonics(context.Background(), signal, track)
+	if err != nil {
+		t.Fatalf("measure harmonics: %v", err)
+	}
+	if envelope.Frames != 1 {
+		t.Fatalf("read %d frames, want the one the track offered", envelope.Frames)
+	}
+	if !gainFromEnvelope(envelope).HarmonicRichnessDB.Valid() {
+		t.Fatal("a note with a known fundamental must yield a richness")
 	}
 }
 

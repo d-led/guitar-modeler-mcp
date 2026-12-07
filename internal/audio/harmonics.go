@@ -22,62 +22,78 @@ const identifiabilityRatio = 1.5
 // identified comb must not be turned into an instruction.
 const minPickupConfidence = 0.8
 
-// harmonicEnvelope is the median amplitude of every harmonic across a sample's
-// clearly voiced frames, with index 0 holding the fundamental.
+// harmonicEnvelope is what the track's frames say about the harmonic series: the
+// median amplitude of every harmonic across the frames, which the pickup comb
+// fit reads, and one Gain per frame, which richness reads. Index 0 holds the
+// fundamental.
 type harmonicEnvelope struct {
 	Amplitudes []float64
+	Gains      []Gain
 	Frames     int
 }
 
-// measureHarmonics collects the median harmonic envelope of the voiced
-// frames. Frames quieter than the clarity floor are skipped so a noisy
-// estimate cannot smear the comb.
+// measureHarmonics reads the harmonic series the track offers. Every frame the
+// caller supplies is used: the track has already been validated against its own
+// spectrum, and a second gate on YIN clarity threw away all but one or two
+// frames of a played passage - which is what made the richness jump between
+// clean and crunch when the same audio was cut at a slightly different start.
 func measureHarmonics(ctx context.Context, s Signal, track F0Track) (harmonicEnvelope, error) {
-	samples, used, err := harmonicSamples(ctx, s, track)
+	samples, err := harmonicSamples(ctx, s, track)
 	if err != nil {
 		return harmonicEnvelope{}, err
 	}
-	return harmonicEnvelope{Amplitudes: medianAmplitudes(samples), Frames: used}, nil
+	return harmonicEnvelope{
+		Amplitudes: medianAmplitudes(samples),
+		Gains:      frameGains(samples),
+		Frames:     len(samples),
+	}, nil
 }
 
-// harmonicSamples collects one harmonic-amplitude slice per usable frame.
-func harmonicSamples(ctx context.Context, s Signal, track F0Track) ([][]float64, int, error) {
+// harmonicSamples collects one harmonic-amplitude slice per frame that fits
+// inside the signal and carries a fundamental.
+func harmonicSamples(ctx context.Context, s Signal, track F0Track) ([][]float64, error) {
 	if track.FrameLen <= 0 {
-		return nil, 0, nil
+		return nil, nil
 	}
-	samples := make([][]float64, maxHarmonic)
-	used := 0
+	var samples [][]float64
 	for _, frame := range track.frames {
-		if frame.Clarity < 0.85 {
-			continue
-		}
 		if err := ctx.Err(); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		end := frame.Start + track.FrameLen
-		if end > len(s.Samples) {
+		if frame.Hz <= 0 || frame.Start < 0 || end > len(s.Samples) {
 			continue
 		}
-		amplitudes := harmonicAmplitudes(s.Samples[frame.Start:end], s.SampleRate, frame.Hz)
-		for h, amplitude := range amplitudes {
-			if amplitude > 0 {
-				samples[h] = append(samples[h], amplitude)
-			}
-		}
-		used++
+		samples = append(samples, harmonicAmplitudes(s.Samples[frame.Start:end], s.SampleRate, frame.Hz))
 	}
-	return samples, used, nil
+	return samples, nil
 }
 
 // medianAmplitudes is the median of each harmonic across the frames.
 func medianAmplitudes(samples [][]float64) []float64 {
-	envelope := make([]float64, len(samples))
-	for h, values := range samples {
-		if len(values) > 0 {
-			envelope[h] = median(values)
+	if len(samples) == 0 {
+		return nil
+	}
+	envelope := make([]float64, len(samples[0]))
+	for h := range envelope {
+		column := make([]float64, 0, len(samples))
+		for _, frame := range samples {
+			column = append(column, frame[h])
 		}
+		envelope[h] = median(column)
 	}
 	return envelope
+}
+
+// frameGains reads the harmonic structure of every frame on its own.
+func frameGains(samples [][]float64) []Gain {
+	gains := make([]Gain, 0, len(samples))
+	for _, amplitudes := range samples {
+		if gain := gainFromAmplitudes(amplitudes); gain.HarmonicRichnessDB.Valid() {
+			gains = append(gains, gain)
+		}
+	}
+	return gains
 }
 
 // harmonicAmplitudes measures the first maxHarmonic harmonics at multiples of
@@ -235,13 +251,41 @@ func EstimatePickup(ctx context.Context, s Signal, track F0Track) (Pickup, error
 	return pickupFromEnvelope(envelope), nil
 }
 
-// gainFromEnvelope describes the harmonic structure: how rich it is, how fast
-// it decays, and how symmetric it is.
+// gainFromEnvelope is the typical frame's harmonic structure: the median of each
+// measure across the frames. A passage of several notes is described by its
+// middle frame, never by a mix of harmonics taken from different notes, which is
+// how a window of mixed playing came to report a richness no single note had.
 func gainFromEnvelope(envelope harmonicEnvelope) Gain {
-	if len(envelope.Amplitudes) < 4 {
+	if len(envelope.Gains) == 0 {
 		return Gain{}
 	}
-	amplitudes := envelope.Amplitudes
+	return Gain{
+		HarmonicRichnessDB: medianMeasurement(envelope.Gains, func(g Gain) Measurement { return g.HarmonicRichnessDB }),
+		HarmonicSlopeDBOct: medianMeasurement(envelope.Gains, func(g Gain) Measurement { return g.HarmonicSlopeDBOct }),
+		OddEvenDB:          medianMeasurement(envelope.Gains, func(g Gain) Measurement { return g.OddEvenDB }),
+	}
+}
+
+// medianMeasurement is the median of one measure across frames.
+func medianMeasurement(gains []Gain, pick func(Gain) Measurement) Measurement {
+	values := make([]float64, 0, len(gains))
+	for _, g := range gains {
+		if m := pick(g); m.Valid() {
+			values = append(values, m.Value)
+		}
+	}
+	if len(values) == 0 {
+		return Measurement{}
+	}
+	return Measured(median(values), 1)
+}
+
+// gainFromAmplitudes describes one frame's harmonic structure: how rich it is,
+// how fast it decays, and how symmetric it is.
+func gainFromAmplitudes(amplitudes []float64) Gain {
+	if len(amplitudes) < 4 {
+		return Gain{}
+	}
 	fundamental := amplitudes[0]
 	if fundamental <= 0 {
 		return Gain{}
