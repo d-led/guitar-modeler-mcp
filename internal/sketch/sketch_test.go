@@ -1,0 +1,297 @@
+package sketch
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+)
+
+// drivenReverb is a recording's reading: a high-gain amp with a fuzz, a
+// tremolo, a delay and a reverb, as the recipe would name them.
+func drivenReverb() audio.Profile {
+	return audio.Profile{
+		Instrument: audio.Instrument{Class: "guitar"},
+		Gain: audio.Gain{
+			HarmonicRichnessDB: audio.Measured(20, 1),
+			SpectralFlatness:   audio.Measured(0.2, 1),
+		},
+		FX: audio.FX{
+			DelayMS:       audio.Measured(380, 1),
+			FeedbackDB:    audio.Measured(-6, 1),
+			ReverbRT60S:   audio.Measured(1.2, 1),
+			TremoloRateHz: audio.Measured(5, 1),
+			TremoloDepth:  audio.Measured(0.6, 1),
+		},
+	}
+}
+
+func TestADrivenRecordingSketchesADrivenChain(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	blocks := result.Preset.Blocks()
+	if len(blocks) < 4 {
+		t.Fatalf("blocks = %v, want at least an amp, a cab, a delay and a reverb", models(blocks))
+	}
+	if amp := blockOfRole(t, blocks, xchange.RoleAmp); !strings.Contains(strings.ToLower(amp.BasedOn+amp.Model), "lead") {
+		t.Fatalf("amp = %q (based on %q), want a high-gain model", amp.Model, amp.BasedOn)
+	}
+	if cab := blockOfRole(t, blocks, xchange.RoleCab); cab.Model == "" {
+		t.Fatal("a sketch has no cab, and a recording cannot tell us the speaker")
+	}
+	for _, role := range []xchange.Role{xchange.RoleFX} {
+		if len(blocksOfRole(blocks, role)) < 3 {
+			t.Fatalf("effects = %v, want the fuzz, the tremolo, the delay and the reverb", models(blocks))
+		}
+	}
+}
+
+func TestThePedalsSitBeforeTheAmpAndAfterTheGuitar(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	want := []xchange.Role{xchange.RoleFX, xchange.RoleFX, xchange.RoleFX, xchange.RoleFX,
+		xchange.RoleAmp, xchange.RoleCab}
+	if got := roles(result.Preset.Blocks()); !equalRoles(got, want) {
+		t.Fatalf("chain = %v, want %v: the pedals see the guitar and the amp sees the pedals", got, want)
+	}
+	if fuzz := result.Preset.Blocks()[0]; !strings.Contains(strings.ToLower(fuzz.Model), "op") {
+		t.Fatalf("first pedal = %q, want the fuzz", fuzz.Model)
+	}
+}
+
+func TestTheAmpCarriesTheReasonItWasChosen(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+	if amp.Hint == nil || amp.Hint.Ingredient != "highgain" {
+		t.Fatalf("amp hint = %+v, want the highgain ingredient that asked for it", amp.Hint)
+	}
+	if !strings.Contains(amp.Hint.Reason, "harmonic richness") {
+		t.Fatalf("hint reason = %q, want the measurement behind it", amp.Hint.Reason)
+	}
+	if len(amp.Hint.Candidates) == 0 {
+		t.Fatal("hint lists no candidate, so nothing can re-choose the amp without the audio")
+	}
+	if chosen := amp.Hint.Candidates[0]; chosen.Model != amp.Model || chosen.Score != 1 {
+		t.Fatalf("first candidate = %+v, want the chosen %q with a full score", chosen, amp.Model)
+	}
+}
+
+func TestTheDelayTimeAndTheReverbTimeAreSetInTheirOwnUnits(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	delay := blockNamed(t, result.Preset.Blocks(), "AIR Delay")
+	wantParam(t, delay, "delay", xchange.UnitMillisecond, 380)
+	wantParam(t, delay, "feedback", xchange.UnitDecibel, -6)
+
+	reverb := blockNamed(t, result.Preset.Blocks(), "AIR Reverb")
+	wantParam(t, reverb, "time", xchange.UnitSecond, 1.2)
+
+	tremolo := blockNamed(t, result.Preset.Blocks(), "Tremolo")
+	wantParam(t, tremolo, "rate", xchange.UnitHertz, 5)
+	wantParam(t, tremolo, "depth", xchange.UnitPercent, 60)
+}
+
+func TestAMeasuredToneIsSetOnTheAmpKnobsTheDeviceHas(t *testing.T) {
+	profile := drivenReverb()
+	// Bass-heavy and treble-shy: the octave bands 63 Hz to 8 kHz, strongest first.
+	profile.Tone.OctaveBandsDB = [8]audio.Measurement{
+		audio.Measured(0, 1), audio.Measured(-2, 1), audio.Measured(-6, 1), audio.Measured(-8, 1),
+		audio.Measured(-10, 1), audio.Measured(-12, 1), audio.Measured(-15, 1), audio.Measured(-18, 1),
+	}
+
+	result, err := FromProfile(profile, "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+	if bass, treble := knob(t, amp, "bass"), knob(t, amp, "treble"); bass <= treble {
+		t.Fatalf("bass = %g, treble = %g: a bass-heavy recording must not get more treble than bass", bass, treble)
+	}
+}
+
+func TestASketchNamesTheSpeakerItCouldNotMeasure(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	if !noteContains(result.Notes, "does not say which speaker") {
+		t.Fatalf("notes = %v, want the cab assumption named", result.Notes)
+	}
+}
+
+func TestASketchNamesTheToneKnobsTheDeviceHasNotBeenCheckedFor(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "wazaair", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	if !noteContains(result.Notes, "no verified knob row") {
+		t.Fatalf("notes = %v, want the unchecked tone knobs named", result.Notes)
+	}
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+	if len(amp.Params) != 0 {
+		t.Fatalf("amp %q sets %+v on a panel nobody checked", amp.Model, amp.Params)
+	}
+}
+
+func TestAnUnmeasuredGainGivesNoSketchAtAll(t *testing.T) {
+	profile := audio.Profile{Instrument: audio.Instrument{Class: "guitar"}}
+
+	_, err := FromProfile(profile, "gigboard", "Riff")
+	if err == nil || !strings.Contains(err.Error(), "gain") {
+		t.Fatalf("FromProfile = %v, want a refusal that names the unmeasured gain", err)
+	}
+}
+
+func TestABassRecordingSketchesABassAmp(t *testing.T) {
+	profile := audio.Profile{
+		Instrument: audio.Instrument{Class: "bass"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(2, 1)},
+	}
+
+	result, err := FromProfile(profile, "gigboard", "Low")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+	if amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleBassAmp); amp.Model == "" {
+		t.Fatal("a bass recording got no bass amp")
+	}
+}
+
+func TestASketchIsWrittenInTheVersionThisBuildReads(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	if result.Preset.Version != xchange.CurrentVersion {
+		t.Fatalf("version = %d, want %d", result.Preset.Version, xchange.CurrentVersion)
+	}
+	if result.Preset.Source != Source {
+		t.Fatalf("source = %q, want %q so a translator can tell a sketch from a device preset",
+			result.Preset.Source, Source)
+	}
+}
+
+func TestAMooerTargetNeedsItsModel(t *testing.T) {
+	if _, err := Device("mooer", ""); err == nil {
+		t.Fatal("Device accepted a Mooer target with no model, so the catalog cannot be chosen")
+	}
+	if device, err := Device("mooer", "GE150"); err != nil || device != "GE150" {
+		t.Fatalf("Device = %q, %v; want the GE150 catalog", device, err)
+	}
+	if device, err := Device("gigboard", ""); err != nil || device != "gigboard" {
+		t.Fatalf("Device = %q, %v; want the gigboard catalog as it stands", device, err)
+	}
+}
+
+func models(blocks []xchange.Block) []string {
+	out := make([]string, 0, len(blocks))
+	for _, block := range blocks {
+		out = append(out, block.Model)
+	}
+	return out
+}
+
+func roles(blocks []xchange.Block) []xchange.Role {
+	out := make([]xchange.Role, 0, len(blocks))
+	for _, block := range blocks {
+		out = append(out, block.Role)
+	}
+	return out
+}
+
+func equalRoles(got, want []xchange.Role) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func blocksOfRole(blocks []xchange.Block, role xchange.Role) []xchange.Block {
+	out := make([]xchange.Block, 0, len(blocks))
+	for _, block := range blocks {
+		if block.Role == role {
+			out = append(out, block)
+		}
+	}
+	return out
+}
+
+func blockOfRole(t *testing.T, blocks []xchange.Block, role xchange.Role) xchange.Block {
+	t.Helper()
+	for _, block := range blocks {
+		if block.Role == role {
+			return block
+		}
+	}
+	t.Fatalf("no %s block in %v", role, models(blocks))
+	return xchange.Block{}
+}
+
+func blockNamed(t *testing.T, blocks []xchange.Block, model string) xchange.Block {
+	t.Helper()
+	for _, block := range blocks {
+		if block.Model == model {
+			return block
+		}
+	}
+	t.Fatalf("no %q block in %v", model, models(blocks))
+	return xchange.Block{}
+}
+
+func wantParam(t *testing.T, block xchange.Block, canonical string, unit xchange.Unit, value float64) {
+	t.Helper()
+	for _, param := range block.Params {
+		if param.Canonical != canonical {
+			continue
+		}
+		if param.Unit != unit || param.Value != value {
+			t.Fatalf("%s %s = %g %s, want %g %s", block.Model, canonical,
+				param.Value, param.Unit, value, unit)
+		}
+		return
+	}
+	t.Fatalf("%s sets no %s knob, only %+v", block.Model, canonical, block.Params)
+}
+
+// knob is the percentage a block's canonical knob sits at.
+func knob(t *testing.T, block xchange.Block, canonical string) float64 {
+	t.Helper()
+	for _, param := range block.Params {
+		if param.Canonical == canonical && param.Unit == xchange.UnitPercent {
+			return param.Value
+		}
+	}
+	t.Fatalf("%s sets no %s percentage knob, only %+v", block.Model, canonical, block.Params)
+	return 0
+}
+
+func noteContains(notes []string, text string) bool {
+	for _, note := range notes {
+		if strings.Contains(note, text) {
+			return true
+		}
+	}
+	return false
+}

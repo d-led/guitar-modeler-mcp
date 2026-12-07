@@ -1,0 +1,424 @@
+// Package sketch turns a recording into the first draft of a preset: the audio
+// analysis names the ingredients, the target device's catalog supplies the
+// models, and the design tools set the knobs. Nothing here is learned from
+// another preset - a sketch comes from the sound alone - so every choice is
+// written into the preset's hints for a translator or a human to check.
+//
+// The draft is a device-neutral intermediate representation, not a device file:
+// the converter plans it onto any writer the tool has, which is where the
+// target's own limits are applied and reported.
+package sketch
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
+	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
+	"github.com/d-led/guitar-modeler-mcp/internal/voicing"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+)
+
+// Source is the source identifier a sketched preset carries: it was derived
+// from a recording rather than read off a device.
+const Source = "sketch"
+
+// Result is a sketched preset and the assumptions it rests on.
+type Result struct {
+	Preset xchange.Preset
+	// Notes are the assumptions a person should check before playing: a cab
+	// nobody measured, a tag the device has no model for, a knob it does not
+	// have. They are not errors - a draft is still a draft - but each one is a
+	// place where the recording did not decide and the sketch had to.
+	Notes []string
+}
+
+// Device is the catalog name for a target device. Most devices have one
+// catalog; the Mooer's are per model, so there the model names it.
+func Device(device, model string) (string, error) {
+	if strings.EqualFold(strings.TrimSpace(device), "mooer") {
+		if strings.TrimSpace(model) == "" {
+			return "", fmt.Errorf("a Mooer target needs its model, for example GE150")
+		}
+		return model, nil
+	}
+	return device, nil
+}
+
+// FromProfile sketches the first draft of a preset for device, named name.
+// device is a catalog name: any id ingredients.Lookup accepts (see Device).
+func FromProfile(p audio.Profile, device, name string) (Result, error) {
+	catalog, err := ingredients.Lookup(device)
+	if err != nil {
+		return Result{}, err
+	}
+	s := &sketch{
+		device:  device,
+		catalog: catalog,
+		recipe:  recipe.FromProfile(p),
+	}
+	s.panel = s.verifiedPanel(voicing.Suggest(p))
+	preset, err := s.build(name)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{Preset: preset, Notes: s.notes}, nil
+}
+
+// sketch is one run: the catalog it chooses from, the recipe it fills in and the
+// assumptions it has had to make so far.
+type sketch struct {
+	device  string
+	catalog []cookbook.Ingredient
+	recipe  recipe.Recipe
+	panel   voicing.DeviceView
+	notes   []string
+}
+
+// build lays the chain out as a guitar sees it: the pedals, then the amp, then
+// the cab.
+func (s *sketch) build(name string) (xchange.Preset, error) {
+	amp, err := s.amp()
+	if err != nil {
+		return xchange.Preset{}, err
+	}
+	chain, at := xchange.NewChain()
+	for _, ing := range pedals(s.recipe.Ingredients) {
+		if block, ok := s.effect(ing); ok {
+			at = chain.Block(at, block)
+		}
+	}
+	at = chain.Block(at, amp)
+	if cab, ok := s.cab(); ok {
+		at = chain.Block(at, cab)
+	}
+	preset := xchange.Preset{
+		Version: xchange.CurrentVersion,
+		Name:    name,
+		Source:  Source,
+		Graph:   chain.Graph(at),
+	}
+	if err := preset.Validate(); err != nil {
+		return xchange.Preset{}, fmt.Errorf("sketch %q: %w", name, err)
+	}
+	return preset, nil
+}
+
+// amp is the block the whole draft rests on, so a recording whose gain could not
+// be measured gets no draft at all rather than a guessed amp.
+func (s *sketch) amp() (xchange.Block, error) {
+	ing, ok := s.ampIngredient()
+	if !ok {
+		return xchange.Block{}, fmt.Errorf("the recording's gain could not be measured, so there is no amp to choose")
+	}
+	model, tagged := s.pick(ing.Tag, ing.Kind)
+	if !tagged {
+		if model, ok = s.firstOfKind(ing.Kind); !ok {
+			return xchange.Block{}, fmt.Errorf("the %s catalog has no %s block", s.device, ing.Kind)
+		}
+		s.note("the %s catalog does not tag its amps by gain character, so %s, its first amp, stands in",
+			s.device, model.Name)
+	}
+	return xchange.Block{
+		Model:   model.Name,
+		BasedOn: model.Ref,
+		Role:    ampRole(ing.Kind),
+		Enabled: true,
+		Params:  s.toneParams(model),
+		Hint:    s.hintFor(ing, model),
+	}, nil
+}
+
+// ampRole is the block role of an amp ingredient: a bass profile gets a bass
+// amp, so it is not forced onto a guitar model.
+func ampRole(kind string) xchange.Role {
+	if kind == cookbook.KindBassAmp {
+		return xchange.RoleBassAmp
+	}
+	return xchange.RoleAmp
+}
+
+// ampIngredient is the recipe's amp, which is absent when the gain class is
+// unknown.
+func (s *sketch) ampIngredient() (recipe.Ingredient, bool) {
+	for _, ing := range s.recipe.Ingredients {
+		if ing.Kind == cookbook.KindAmp || ing.Kind == cookbook.KindBassAmp {
+			return ing, true
+		}
+	}
+	return recipe.Ingredient{}, false
+}
+
+// effect is one pedal of the recipe. A tag the device does not model is named in
+// the notes instead of being left silent.
+func (s *sketch) effect(ing recipe.Ingredient) (xchange.Block, bool) {
+	model, ok := s.pick(ing.Tag, cookbook.KindFX)
+	if !ok {
+		s.note("the %s has no %s model, so the %s is left out", s.device, ing.Tag, ing.Tag)
+		return xchange.Block{}, false
+	}
+	return xchange.Block{
+		Model:   model.Name,
+		BasedOn: model.Ref,
+		Role:    xchange.RoleFX,
+		Enabled: true,
+		Params:  s.effectParams(ing, model),
+		Hint:    s.hintFor(ing, model),
+	}, true
+}
+
+// cab is the speaker the recording cannot name, so the catalog's first cab
+// stands in: it is the device's own order, and the note says a person chose no
+// speaker here.
+func (s *sketch) cab() (xchange.Block, bool) {
+	chosen, ok := s.firstOfKind(cookbook.KindCab)
+	if !ok {
+		s.note("the %s has no cab block, so the amp's own speaker stays as the device sets it", s.device)
+		return xchange.Block{}, false
+	}
+	s.note("the cab is %s, the catalog's first: a recording does not say which speaker was in the room",
+		chosen.Name)
+	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true
+}
+
+// firstOfKind is the catalog's first block of a kind, which is the device's own
+// order and so the same choice every run.
+func (s *sketch) firstOfKind(kind string) (cookbook.Ingredient, bool) {
+	for _, ing := range s.catalog {
+		if ing.Kind == kind {
+			return ing, true
+		}
+	}
+	return cookbook.Ingredient{}, false
+}
+
+// toneParams sets the tone controls from the profile's band deficits, on the
+// knobs the chosen amp actually has.
+func (s *sketch) toneParams(amp cookbook.Ingredient) []xchange.Param {
+	if s.panel.Device == "" {
+		s.note("no verified knob row for the %s: its tone knobs stay at the device's own defaults", s.device)
+		return nil
+	}
+	out := make([]xchange.Param, 0, len(amp.Params))
+	for _, raw := range amp.Params {
+		canonical := cookbook.Canonical(raw)
+		percent, ok := s.panel.Knobs[canonical]
+		if !ok {
+			continue
+		}
+		out = append(out, xchange.Param{
+			Name:      raw,
+			Canonical: canonical,
+			Unit:      xchange.UnitPercent,
+			Value:     float64(percent),
+			Raw:       dial(float64(percent)),
+		})
+	}
+	return out
+}
+
+// effectParams sets the knobs the recipe measured, in the units the measurement
+// is in: a delay time travels in milliseconds, a rate in hertz. A measurement
+// with no knob of its own on the chosen model is named in the notes rather than
+// rounded onto a knob that means something else.
+func (s *sketch) effectParams(ing recipe.Ingredient, model cookbook.Ingredient) []xchange.Param {
+	out := make([]xchange.Param, 0, len(ing.Params))
+	for _, name := range recipe.ParamNames() {
+		value, measured := ing.Params[name]
+		knob, known := effectKnobs[name]
+		if !measured || !known {
+			continue
+		}
+		raw, canonical, ok := rawParam(model, knob.canonicals)
+		if !ok {
+			s.note("%s has no %s knob, so its %s stays as the device sets it", model.Name, knob.canonicals[0], name)
+			continue
+		}
+		set := value * knob.scale
+		out = append(out, xchange.Param{
+			Name:      raw,
+			Canonical: canonical,
+			Unit:      knob.unit,
+			Value:     set,
+			Raw:       noDial(set),
+		})
+	}
+	return out
+}
+
+// hintFor records why the block is there, what was measured, and which models
+// came close, so a translator can re-choose without re-analysing the audio.
+func (s *sketch) hintFor(ing recipe.Ingredient, model cookbook.Ingredient) *xchange.Hint {
+	measured := make(map[string]float64, len(ing.Params)+1)
+	for name, value := range ing.Params {
+		measured[name] = value
+	}
+	if ing.Confidence > 0 {
+		measured["confidence"] = ing.Confidence
+	}
+	wanted := []string{ing.Tag}
+	if ing.Kind == cookbook.KindBassAmp {
+		wanted = append(wanted, "bass")
+	}
+	hint := &xchange.Hint{Ingredient: ing.Tag, Reason: ing.Reason, Measured: measured}
+	for _, candidate := range s.candidates(ing.Tag, ing.Kind) {
+		hint.Candidates = append(hint.Candidates, xchange.Candidate{
+			Model: candidate.Name,
+			Score: score(wanted, candidate),
+			Tags:  candidate.Tags,
+		})
+	}
+	return hint
+}
+
+// maxCandidates is how many alternatives a hint keeps: enough to show the choice
+// was a choice, few enough to read.
+const maxCandidates = 4
+
+// candidates are the models of kind that carry tag, in the catalog's own order.
+// With none, the kind's first models stand in, so a translator still has
+// somewhere to start when the catalog does not tag them.
+func (s *sketch) candidates(tag, kind string) []cookbook.Ingredient {
+	out := make([]cookbook.Ingredient, 0, maxCandidates)
+	for _, candidate := range s.catalog {
+		if candidate.Kind == kind && hasTag(candidate, tag) && len(out) < maxCandidates {
+			out = append(out, candidate)
+		}
+	}
+	if len(out) > 0 {
+		return out
+	}
+	for _, candidate := range s.catalog {
+		if candidate.Kind == kind && len(out) < maxCandidates {
+			out = append(out, candidate)
+		}
+	}
+	return out
+}
+
+// pick returns the first model of kind that carries tag, in the catalog's own
+// order: that order is the device's, so the same recording gives the same draft
+// every time.
+func (s *sketch) pick(tag, kind string) (cookbook.Ingredient, bool) {
+	for _, ing := range s.catalog {
+		if ing.Kind == kind && hasTag(ing, tag) {
+			return ing, true
+		}
+	}
+	return cookbook.Ingredient{}, false
+}
+
+// verifiedPanel is the device's row of checked knobs, empty when the device has
+// none: an unverified row means nobody checked what its panel does, which is not
+// the same as it having no knobs.
+func (s *sketch) verifiedPanel(suggestion voicing.Suggestion) voicing.DeviceView {
+	name := s.device
+	if alias, ok := panelName[strings.ToLower(name)]; ok {
+		name = alias
+	}
+	for _, view := range suggestion.Devices {
+		if strings.EqualFold(view.Device, name) {
+			return view
+		}
+	}
+	return voicing.DeviceView{}
+}
+
+// panelName maps a catalog device id to the name the voicing tables use, where
+// the two differ: the Mooer row is verified for the GE150, the model the tool
+// writes.
+var panelName = map[string]string{"mooer": "ge150"}
+
+func (s *sketch) note(format string, args ...any) {
+	s.notes = append(s.notes, fmt.Sprintf(format, args...))
+}
+
+// effectKnobs says which knobs can take a measured recipe parameter, in order of
+// preference, and in what unit. Devices disagree on the label - a delay time is
+// "Time" on one block and "Delay" on the next - so the recipe names the
+// measurement and this table names the knob.
+var effectKnobs = map[string]struct {
+	canonicals []string
+	unit       xchange.Unit
+	scale      float64
+}{
+	recipe.ParamTimeMS:     {canonicals: []string{"time", "delay"}, unit: xchange.UnitMillisecond, scale: 1},
+	recipe.ParamFeedbackDB: {canonicals: []string{"feedback"}, unit: xchange.UnitDecibel, scale: 1},
+	recipe.ParamRT60S:      {canonicals: []string{"decay", "time"}, unit: xchange.UnitSecond, scale: 1},
+	recipe.ParamRateHz:     {canonicals: []string{"rate", "speed"}, unit: xchange.UnitHertz, scale: 1},
+	recipe.ParamDepth:      {canonicals: []string{"depth", "intensity"}, unit: xchange.UnitPercent, scale: 100},
+}
+
+// pedalRank is where an effect sits on the floor before the amp: a fuzz has to
+// see the guitar first and a reverb belongs last. A tag not listed keeps the
+// recipe's order after the known ones.
+var pedalRank = map[string]int{"fuzz": 0, "drive": 1, "tremolo": 2, "delay": 3, "reverb": 4}
+
+// pedals are the recipe's effects in playing order.
+func pedals(ings []recipe.Ingredient) []recipe.Ingredient {
+	out := make([]recipe.Ingredient, 0, len(ings))
+	for _, ing := range ings {
+		if ing.Kind == cookbook.KindFX {
+			out = append(out, ing)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return pedalRankOf(out[i].Tag) < pedalRankOf(out[j].Tag) })
+	return out
+}
+
+func pedalRankOf(tag string) int {
+	if rank, ok := pedalRank[tag]; ok {
+		return rank
+	}
+	return len(pedalRank)
+}
+
+// score is the share of the tags a model was asked for that it carries, so a
+// hint can show how close the models that were not chosen came.
+func score(wanted []string, candidate cookbook.Ingredient) float64 {
+	found := 0
+	for _, tag := range wanted {
+		if hasTag(candidate, tag) {
+			found++
+		}
+	}
+	return float64(found) / float64(len(wanted))
+}
+
+func hasTag(ing cookbook.Ingredient, tag string) bool {
+	for _, candidate := range ing.Tags {
+		if candidate == tag {
+			return true
+		}
+	}
+	return false
+}
+
+// rawParam is the device's own label for the first canonical knob of the list
+// the model has, so the preset names the knob the way the device's catalog does.
+func rawParam(ing cookbook.Ingredient, canonicals []string) (string, string, bool) {
+	for _, canonical := range canonicals {
+		for _, raw := range ing.Params {
+			if cookbook.Canonical(raw) == canonical {
+				return raw, canonical, true
+			}
+		}
+	}
+	return "", "", false
+}
+
+// dial is the raw encoding of a percentage: the sketch's own scale is 0 to 100
+// per cent, so the dial position is the value.
+func dial(percent float64) xchange.RawValue {
+	return xchange.RawValue{Value: percent, Min: 0, Max: 100, Curve: xchange.CurveLinear}
+}
+
+// noDial is the raw encoding of a physical value, which the sketch has no dial
+// for: the scale is the value itself, so a translator reads the canonical value
+// and its unit rather than a position.
+func noDial(value float64) xchange.RawValue {
+	return xchange.RawValue{Value: value, Min: value, Max: value, Curve: xchange.CurveLinear}
+}
