@@ -238,7 +238,11 @@ func NewIngredient(device, kind, name, ref, primary, gain, desc string) Ingredie
 		}
 	}
 	add(primary)
-	if g, ok := ampGainTags[strings.ToLower(strings.TrimSpace(gain))]; ok {
+	gain = strings.TrimSpace(gain)
+	if gain == "" && (kind == KindAmp || kind == KindBassAmp) {
+		gain = gainFromName(name)
+	}
+	if g, ok := ampGainTags[strings.ToLower(gain)]; ok {
 		add(g)
 	}
 	add(tagsFor(name + " " + ref + " " + desc)...)
@@ -249,6 +253,29 @@ func NewIngredient(device, kind, name, ref, primary, gain, desc string) Ingredie
 	}
 	sort.Strings(out)
 	return Ingredient{Device: device, Kind: kind, Name: name, Ref: ref, Tags: out}
+}
+
+// ampGainFromName is how a catalog that carries no gain field still states the
+// gain character: the THR's amps are named CLEAN CLASSIC, CRUNCH BOUTIQUE,
+// LEAD MODERN and HI GAIN CLASSIC, and its catalog has no other place to say so.
+// The prefix is the device's own word, not an inference from the sound.
+var ampGainFromName = []struct{ prefix, gain string }{
+	{"clean", "clean"},
+	{"crunch", "crunch"},
+	{"lead", "crunch"},
+	{"hi gain", "high gain"},
+}
+
+// gainFromName returns the gain character a model's name states, or "" when the
+// name says nothing about gain.
+func gainFromName(name string) string {
+	lower := strings.ToLower(strings.TrimSpace(name))
+	for _, entry := range ampGainFromName {
+		if strings.HasPrefix(lower, entry.prefix) {
+			return entry.gain
+		}
+	}
+	return ""
 }
 
 // tagsFor returns the feature tags a text implies, via the static keyword

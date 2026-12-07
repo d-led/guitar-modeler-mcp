@@ -21,3 +21,39 @@ func TestCabClassReadsWhatTheCatalogStates(t *testing.T) {
 		}
 	}
 }
+
+// TestAnAmpNameStatesItsGain: the THR catalog carries no gain field, but its
+// models are named CLEAN, CRUNCH, LEAD and HI GAIN. That word is the device's
+// own, so it tags the ingredient; a name that says nothing stays untagged.
+func TestAnAmpNameStatesItsGain(t *testing.T) {
+	for _, tc := range []struct{ name, want string }{
+		{"CLEAN CLASSIC", "clean"},
+		{"CRUNCH BOUTIQUE", "crunch"},
+		{"LEAD MODERN", "crunch"},
+		{"HI GAIN CLASSIC", "highgain"},
+		{"Boutique 2x12", ""},
+	} {
+		tags := NewIngredient("thr", KindAmp, tc.name, "", KindAmp, "", "").Tags
+		if tc.want == "" {
+			for _, tag := range tags {
+				if tag == "clean" || tag == "crunch" || tag == "highgain" || tag == "edge" {
+					t.Errorf("%q carries gain tag %q, want none", tc.name, tag)
+				}
+			}
+			continue
+		}
+		if !containsString(tags, tc.want) {
+			t.Errorf("%q tags = %v, want %q", tc.name, tags, tc.want)
+		}
+	}
+}
+
+// containsString reports whether a slice holds a value.
+func containsString(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
+}
