@@ -1,0 +1,50 @@
+package sketch
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
+)
+
+// Written is what a sketch leaves on disk.
+type Written struct {
+	// Intermediate is the neutral draft, always written.
+	Intermediate string `json:"intermediate"`
+	// DeviceFile is the target's own preset, empty when the device takes none.
+	DeviceFile string `json:"device_file,omitempty"`
+	// Notes are the assumptions the draft rests on.
+	Notes []string `json:"notes,omitempty"`
+	// NotCarried is what the target could not take from the draft.
+	NotCarried []string `json:"not_carried,omitempty"`
+}
+
+// Write puts a draft on disk as <name>.ir.json and, unless irOnly, as the
+// target device's own preset too. A target that takes no file - the Quad Cortex
+// is fed through Cortex Cloud - keeps the draft alone, and says so in the
+// report rather than failing: the neutral form is what a person types in.
+func Write(result Result, outDir, target, model string, irOnly bool) (Written, error) {
+	irPath := filepath.Join(outDir, result.Preset.Name+".ir.json")
+	if err := xchange.WriteFile(irPath, result.Preset); err != nil {
+		return Written{}, err
+	}
+	written := Written{Intermediate: irPath, Notes: result.Notes}
+	if irOnly {
+		return written, nil
+	}
+	if strings.EqualFold(strings.TrimSpace(target), convert.DeviceQC) {
+		written.NotCarried = []string{
+			"the Quad Cortex takes presets through Cortex Cloud, not a file: the draft stops at the neutral preset",
+		}
+		return written, nil
+	}
+	converted, err := convert.Convert(convert.DeviceIR, target, irPath, outDir, model, "")
+	if err != nil {
+		return Written{}, fmt.Errorf("write the %s preset: %w", target, err)
+	}
+	written.DeviceFile = converted.Path
+	written.NotCarried = converted.Lost
+	return written, nil
+}

@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -10,7 +9,6 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
 	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
-	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
@@ -28,12 +26,7 @@ type sketchFlags struct {
 
 // sketchReport is what the command prints: the files it wrote, what the target
 // could not take, and the assumptions behind the draft.
-type sketchReport struct {
-	Intermediate string   `json:"intermediate"`
-	DeviceFile   string   `json:"device_file,omitempty"`
-	Notes        []string `json:"notes,omitempty"`
-	NotCarried   []string `json:"not_carried,omitempty"`
-}
+type sketchReport = sketch.Written
 
 func newSketchCmd() *cobra.Command {
 	var flags sketchFlags
@@ -101,35 +94,9 @@ func runSketch(cmd *cobra.Command, path string, flags sketchFlags) error {
 	if outDir == "" {
 		outDir = filepath.Dir(path)
 	}
-	report, err := writeSketch(result, outDir, flags)
+	written, err := sketch.Write(result, outDir, flags.device, flags.model, flags.irOnly)
 	if err != nil {
 		return err
 	}
-	return printJSON(cmd.OutOrStdout(), report)
-}
-
-// writeSketch writes the neutral preset, then the device file when the target
-// takes one, and reports what did not travel.
-func writeSketch(result sketch.Result, outDir string, flags sketchFlags) (sketchReport, error) {
-	irPath := filepath.Join(outDir, result.Preset.Name+".ir.json")
-	if err := xchange.WriteFile(irPath, result.Preset); err != nil {
-		return sketchReport{}, err
-	}
-	report := sketchReport{Intermediate: irPath, Notes: result.Notes}
-	target := strings.ToLower(strings.TrimSpace(flags.device))
-	if flags.irOnly {
-		return report, nil
-	}
-	if target == convert.DeviceQC {
-		// The Quad Cortex takes presets through Cortex Cloud, so the draft stops
-		// at the neutral form, which is what a person feeds the cloud.
-		return report, nil
-	}
-	converted, err := convert.Convert(convert.DeviceIR, target, irPath, outDir, flags.model, "")
-	if err != nil {
-		return sketchReport{}, fmt.Errorf("write the %s preset: %w", target, err)
-	}
-	report.DeviceFile = converted.Path
-	report.NotCarried = converted.Lost
-	return report, nil
+	return printJSON(cmd.OutOrStdout(), written)
 }
