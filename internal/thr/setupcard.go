@@ -44,6 +44,9 @@ type Spec struct {
 	CompParams   CompressorParams
 	GateParams   GateParams
 	Levels       Levels
+	// Tempo is the preset tempo in beats per minute, 0 when nobody said: the
+	// device then keeps the 110 every real export carries.
+	Tempo int
 	// Note is optional prose for the setup card: why this tone is voiced this
 	// way, how to play it, and the rest of the rig and hardware. It is printed
 	// at the bottom of the card and never sent to a device.

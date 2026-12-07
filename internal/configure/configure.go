@@ -120,9 +120,14 @@ func Build(a Answers) (recipe.Recipe, error) {
 	if err != nil {
 		return recipe.Recipe{}, err
 	}
+	tempo, err := tempoOf(a)
+	if err != nil {
+		return recipe.Recipe{}, err
+	}
 	rec := recipe.Recipe{
 		GainClass:  gain,
 		Instrument: instrumentOf(a.Instrument),
+		TempoBPM:   tempo,
 		Ingredients: []recipe.Ingredient{{
 			Kind:       ampKind(a.Instrument),
 			Tag:        gain,
@@ -144,6 +149,27 @@ func Build(a Answers) (recipe.Recipe, error) {
 		rec.Playing = fmt.Sprintf("echo on the %s at %g bpm", chosenDivision(a.Division).Name, a.TempoBPM)
 	}
 	return rec, nil
+}
+
+// The tempos a metronome offers. A song is played in this range, and a number
+// outside it is a typo rather than a tempo.
+const (
+	minTempoBPM = 20
+	maxTempoBPM = 400
+)
+
+// tempoOf validates the tempo a person gave. It is kept even when no echo is
+// measured against it: the preset's own tempo is what a synced effect on the
+// device counts by.
+func tempoOf(a Answers) (float64, error) {
+	if a.TempoBPM <= 0 {
+		return 0, nil
+	}
+	if a.TempoBPM < minTempoBPM || a.TempoBPM > maxTempoBPM {
+		return 0, fmt.Errorf("a tempo of %g bpm is outside the %d to %d a metronome offers; --bpm takes the song's tempo",
+			a.TempoBPM, minTempoBPM, maxTempoBPM)
+	}
+	return a.TempoBPM, nil
 }
 
 // Name is what to call a preset made from these words, naming the two things a

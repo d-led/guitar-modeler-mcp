@@ -1386,6 +1386,12 @@ note value ("a dotted eighth at 96 bpm is 469 ms", which the hint records beside
 the number). Inside a terminal the questions are menus; in a script the flags
 answer them, so nothing has to wait for a person.
 
+The tempo is one number, so it is stored once: the echo's spacing is calculated
+from it, and the preset carries it (`tempo_bpm` in the neutral form) into every
+device that has a tempo field - the Gigboard's rig, the GP-200's preset, the
+THR's - so an effect the player adds on the unit follows the same beat. A
+slapback ignores the beat, but a song tempo a person named is still kept.
+
 ### Starting from a recipe instead of a recording
 
 When there is no recording, the library holds starting points written down: a

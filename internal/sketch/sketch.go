@@ -122,10 +122,11 @@ func (s *sketch) build(name string) (xchange.Preset, error) {
 		at = chain.Block(at, cab)
 	}
 	preset := xchange.Preset{
-		Version: xchange.CurrentVersion,
-		Name:    name,
-		Source:  Source,
-		Graph:   chain.Graph(at),
+		Version:  xchange.CurrentVersion,
+		Name:     name,
+		Source:   Source,
+		TempoBPM: s.recipe.TempoBPM,
+		Graph:    chain.Graph(at),
 	}
 	if err := preset.Validate(); err != nil {
 		return xchange.Preset{}, fmt.Errorf("sketch %q: %w", name, err)

@@ -2,6 +2,7 @@ package thr
 
 import (
 	"fmt"
+	"math"
 
 	device "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
@@ -26,6 +27,9 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 	blocks := plan.BlocksByModel(p)
 	e := Encoded{Spec: device.NewSpec()}
 	e.Spec.Name = p.Name
+	// The preset's tempo is the one a rate-synced effect is played against, so a
+	// tempo the draft carries does not have to be typed in twice.
+	e.Spec.Tempo = int(math.Round(p.TempoBPM))
 	taken := map[string]bool{}
 
 	e.Lost = append(e.Lost, plan.Apply(report, blocks, func(entry plan.Entry, block xchange.Block) error {

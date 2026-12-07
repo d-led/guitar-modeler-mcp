@@ -62,6 +62,59 @@ func TestADottedEighthIsThreeQuartersOfABeat(t *testing.T) {
 	}
 }
 
+// TestAnEchoInTempoCarriesTheTempoItself: the sentence says how the echo is
+// played, and the number beside it is what a device with a tempo field stores.
+func TestAnEchoInTempoCarriesTheTempoItself(t *testing.T) {
+	rec, err := Build(Answers{Device: "gigboard", Gain: "crunch", Echo: "in tempo",
+		Division: "dotted eighth", TempoBPM: 96})
+	if err != nil {
+		t.Fatalf("a dotted eighth at 96 bpm should build: %v", err)
+	}
+
+	if rec.TempoBPM != 96 {
+		t.Errorf("the tempo the echo was measured against should travel with the recipe, got %g", rec.TempoBPM)
+	}
+}
+
+// TestASlapbackCarriesNoTempoNobodyGave: nothing is played against a beat and
+// nobody named one, so the preset claims none.
+func TestASlapbackCarriesNoTempoNobodyGave(t *testing.T) {
+	rec, err := Build(Answers{Device: "gigboard", Gain: "clean", Echo: "slapback"})
+	if err != nil {
+		t.Fatalf("a slapback should build: %v", err)
+	}
+
+	if rec.TempoBPM != 0 {
+		t.Errorf("no tempo was given, got %g bpm", rec.TempoBPM)
+	}
+}
+
+// TestThePresetKeepsASongTempoNoEchoUses: a player who says the song is at 96
+// wants the device's own synced effects on it, so the tempo is not thrown away
+// when the echo happens to be a fixed slapback.
+func TestThePresetKeepsASongTempoNoEchoUses(t *testing.T) {
+	rec, err := Build(Answers{Device: "gigboard", Gain: "clean", Echo: "slapback", TempoBPM: 96})
+	if err != nil {
+		t.Fatalf("a slapback at a song tempo should build: %v", err)
+	}
+
+	if rec.TempoBPM != 96 {
+		t.Errorf("the preset should keep the song's tempo, got %g bpm", rec.TempoBPM)
+	}
+}
+
+// TestATempoOutsideAMetronomesRangeIsRefused: a number a metronome cannot count
+// is a typo, and refusing it says so.
+func TestATempoOutsideAMetronomesRangeIsRefused(t *testing.T) {
+	_, err := Build(Answers{Device: "gigboard", Gain: "clean", Echo: "slapback", TempoBPM: 5000})
+	if err == nil {
+		t.Fatal("5000 bpm is not a tempo")
+	}
+	if !strings.Contains(err.Error(), "metronome") {
+		t.Errorf("the error should say what a tempo is, got %q", err)
+	}
+}
+
 // TestASlapbackKeepsItsOwnSpacing: a slapback is a fixed short gap, so it does
 // not need - or take - a tempo.
 func TestASlapbackKeepsItsOwnSpacing(t *testing.T) {

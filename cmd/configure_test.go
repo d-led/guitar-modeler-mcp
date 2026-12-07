@@ -37,6 +37,9 @@ func TestConfigureTurnsWordsIntoADevicePreset(t *testing.T) {
 	if !strings.Contains(delay.Hint.Reason, "96 bpm") {
 		t.Errorf("the hint should say where the milliseconds came from, got %q", delay.Hint.Reason)
 	}
+	if draft.TempoBPM != 96 {
+		t.Errorf("the draft should keep the tempo the echo was measured against, got %g", draft.TempoBPM)
+	}
 }
 
 // TestConfigureWritesTheDeviceFileToo: the words reach the device's own preset,

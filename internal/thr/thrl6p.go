@@ -238,6 +238,15 @@ func msToUnit(ms int) float64 {
 	return float64(ms) / 1000
 }
 
+// tempoOf is the tempo to store: the one a person gave, else the default every
+// real export carries.
+func tempoOf(bpm int) int {
+	if bpm <= 0 {
+		return thrl6pTempo
+	}
+	return bpm
+}
+
 // unitToMs maps a stored 0..1 time value back to milliseconds.
 func unitToMs(f float64) int {
 	return int(math.Round(f * 1000))
@@ -354,7 +363,7 @@ func marshalThrl6pTone(s Spec) thrl6pTone {
 			Thresh:  gateThresh(s.GateParams.Threshold),
 			Decay:   scaleKnob(s.GateParams.Decay),
 		},
-		Global: thrl6pGlobal{Tempo: thrl6pTempo},
+		Global: thrl6pGlobal{Tempo: tempoOf(s.Tempo)},
 	}
 	// The spring reverb carries Time/Tone; the hall, plate and room models carry
 	// Decay/PreDelay/Tone.
@@ -384,6 +393,7 @@ func UnmarshalThrl6p(data []byte) (Spec, error) {
 
 	s := NewSpec()
 	s.Name = doc.Data.Meta.Name
+	s.Tempo = doc.Data.Tone.Global.Tempo
 	t := doc.Data.Tone
 
 	s.Amp = ampCellByAsset(t.Amp.Asset)

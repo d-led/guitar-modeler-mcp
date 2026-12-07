@@ -76,7 +76,11 @@ type Recipe struct {
 	Instrument  string       `json:"instrument"`
 	Ingredients []Ingredient `json:"ingredients"`
 	Playing     string       `json:"playing,omitempty"`
-	Uncertain   []string     `json:"uncertain,omitempty"`
+	// TempoBPM is the number behind Playing when an echo is measured against
+	// the beat. A device with a tempo field stores it, so the echo the recipe
+	// calculated and the tempo the device counts are the same one.
+	TempoBPM  float64  `json:"tempo_bpm,omitempty"`
+	Uncertain []string `json:"uncertain,omitempty"`
 }
 
 // Gain thresholds in harmonic richness: the energy above the fundamental

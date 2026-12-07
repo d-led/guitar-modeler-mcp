@@ -134,3 +134,28 @@ func TestCabDisplayOrderMatchesSpkSimTypeIndex(t *testing.T) {
 		}
 	}
 }
+
+// A tempo a person gave is stored where the preset keeps it, and a preset
+// without one keeps the 110 every real export carries.
+func TestTheTempoGetsStoredWhenSomebodySaidIt(t *testing.T) {
+	said := NewSpec()
+	said.Name = "At Ninety Six"
+	said.Tempo = 96
+	unstored, err := UnmarshalThrl6p(MarshalThrl6p(said))
+	if err != nil {
+		t.Fatalf("unmarshal the written preset: %v", err)
+	}
+	if unstored.Tempo != 96 {
+		t.Errorf("the preset should keep the tempo it was given, got %d", unstored.Tempo)
+	}
+
+	silent := NewSpec()
+	silent.Name = "Nobody Said"
+	kept, err := UnmarshalThrl6p(MarshalThrl6p(silent))
+	if err != nil {
+		t.Fatalf("unmarshal the written preset: %v", err)
+	}
+	if kept.Tempo != thrl6pTempo {
+		t.Errorf("an unset tempo should stay at the device's own %d, got %d", thrl6pTempo, kept.Tempo)
+	}
+}
