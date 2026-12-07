@@ -473,3 +473,21 @@ func noteContains(notes []string, text string) bool {
 	}
 	return false
 }
+
+// TestAGP200DraftCarriesTheMeasuredDial: the GP-200's amp knobs have been
+// checked against its catalog, so a recording's dial reaches the amp. A device
+// with no verified row keeps its own defaults and says so.
+func TestAGP200DraftCarriesTheMeasuredDial(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "gp200", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	if noteContains(result.Notes, "no verified knob row") {
+		t.Fatalf("notes = %v: the GP-200 panel has been checked", result.Notes)
+	}
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+	if len(amp.Params) == 0 {
+		t.Fatalf("amp %q sets no tone knobs from the recording", amp.Model)
+	}
+}

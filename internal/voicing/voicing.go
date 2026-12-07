@@ -267,6 +267,11 @@ func capabilities() []struct {
 			knobs: []string{"gain", "bass", "mid", "treble", "presence"},
 			notes: []string{"no mid-frequency control", "preset names are capped at 14 characters"},
 		},
+		{
+			device: "gp200", display: "Valeton GP-200",
+			knobs: []string{"gain", "bass", "mid", "treble", "presence"},
+			notes: []string{"61 amp models carry Middle and 46 carry Presence; the rest have only bass and treble", "Volume is the amp's output, so it is not a tone knob"},
+		},
 	}
 }
 

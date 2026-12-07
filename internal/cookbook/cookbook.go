@@ -304,6 +304,7 @@ var paramAliases = map[string]string{
 	"BASS":          "bass",
 	"MID":           "mid",
 	"MIDDLE":        "mid",
+	"MIDRANGE":      "mid",
 	"MIDS":          "mid",
 	"TREBLE":        "treble",
 	"PRESENCE":      "presence",
