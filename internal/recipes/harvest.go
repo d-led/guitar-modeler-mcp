@@ -36,6 +36,9 @@ func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 			continue
 		}
 		if block.Role == xchange.RoleCab {
+			uncertain = append(uncertain, fmt.Sprintf(
+				"the cabinet, %s, does not travel: a catalog has no speaker size to match on, so a draft keeps the target's own first cab",
+				block.Model))
 			continue
 		}
 		r.Ingredients = append(r.Ingredients, fxIngredient(block, entry, &uncertain))

@@ -157,6 +157,30 @@ func TestAHarvestedDialComesBackOutOfADraft(t *testing.T) {
 	}
 }
 
+// TestAHarvestSaysTheCabinetStaysBehind: a cab is not part of a recipe yet, and
+// saying so is better than a draft silently choosing another speaker.
+func TestAHarvestSaysTheCabinetStaysBehind(t *testing.T) {
+	preset := presetOf("With A Cab",
+		xchange.Block{Model: "11 EPB II Crunch", Role: xchange.RoleAmp, Enabled: true},
+		xchange.Block{Model: "4x12 65W", Role: xchange.RoleCab, Enabled: true},
+	)
+
+	entry, err := Harvest(preset, "gigboard", "With A Cab")
+	if err != nil {
+		t.Fatalf("harvest: %v", err)
+	}
+
+	said := false
+	for _, line := range entry.Recipe.Uncertain {
+		if strings.Contains(line, "4x12 65W") && strings.Contains(line, "cabinet") {
+			said = true
+		}
+	}
+	if !said {
+		t.Fatalf("the cab that stays behind should be named, got %v", entry.Recipe.Uncertain)
+	}
+}
+
 // TestAHarvestedEntryDraftsLikeAnyOther: what a person plays comes back out as a
 // preset on another device.
 func TestAHarvestedEntryDraftsLikeAnyOther(t *testing.T) {
