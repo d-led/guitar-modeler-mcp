@@ -931,8 +931,15 @@ each preset goes. Say so rather than claiming the file lands in `01A`.
 5. `render_setup_card` — turn an existing `.mo` file into the printable card.
 6. `map_preset` — convert a preset between devices: any pair of the Gigboard,
    Mooer (in `target_model`'s layout), GP-200, THR and Waza Air works, and the
-   report names every block and knob that did not travel. A Quad Cortex `.pb`
-   reads out (`serial` unlocks a unit file) but is never a target.
+   report names every *chain* block and knob that did not travel. A Quad Cortex
+   `.pb` reads out (`serial` unlocks a unit file) but is never a target.
+   Two level settings sit outside the chain and therefore outside that report:
+   the Gigboard's own input gain and `RigVolume`, and an amp's second gain stage
+   (`GainB`). A conversion writes the device defaults for them — measured, a
+   same-device rig round trip turned `RigVolume` 6 dB into 0 dB and `GainB` 30
+   into 50 — so for a preset that must keep its level, either write it with
+   `design_rig`'s `input_gain`/`output_level` or set both on the unit, and use
+   `rig_diff` to see what a conversion moved.
 
 ## Cross-modeler ingredient matching
 
