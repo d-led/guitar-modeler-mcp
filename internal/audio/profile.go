@@ -22,6 +22,11 @@ type Measurement struct {
 
 // Measured builds a measurement from a value and its confidence in [0, 1].
 func Measured(value, confidence float64) Measurement {
+	// A degenerate division in an estimator must read as "not measured", never
+	// as a number: every reader of a profile treats a set confidence as a fact.
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return Measurement{}
+	}
 	return Measurement{Value: value, Confidence: confidence}
 }
 
@@ -145,10 +150,14 @@ type Stereo struct {
 
 // FX is the time-based and modulation content of the sample.
 type FX struct {
-	DelayMS       Measurement `json:"delay_ms"`
-	FeedbackDB    Measurement `json:"feedback_db"`    // repeat-to-repeat level drop
-	WetMixDB      Measurement `json:"wet_mix_db"`     // first repeat relative to the dry note
-	ReverbRT60S   Measurement `json:"reverb_rt60_s"`  // time to fall 60 dB
+	DelayMS     Measurement `json:"delay_ms"`
+	FeedbackDB  Measurement `json:"feedback_db"`   // repeat-to-repeat level drop
+	WetMixDB    Measurement `json:"wet_mix_db"`    // first repeat relative to the dry note
+	ReverbRT60S Measurement `json:"reverb_rt60_s"` // time to fall 60 dB
+	// ReverbMethod says which measurement produced the room time: "tail" when a
+	// note-off left one to fit, "gap bed" when the room was read from the level
+	// between notes because the playing never stopped.
+	ReverbMethod  string      `json:"reverb_method,omitempty"`
 	DampingRatio  Measurement `json:"reverb_damping"` // high-band RT60 over low-band RT60
 	DRRDB         Measurement `json:"drr_db"`
 	GapLevelDB    Measurement `json:"gap_level_db"` // gaps below the notes; the room standing in them

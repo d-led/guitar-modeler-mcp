@@ -124,6 +124,15 @@ func fxFrom(ctx context.Context, s Signal) (FX, error) {
 		fx.DelayMS = EstimateDelayFromRipple(s)
 	}
 	fx.ReverbRT60S, fx.DRRDB = EstimateReverbTail(s)
+	if fx.ReverbRT60S.Valid() {
+		fx.ReverbMethod = reverbMethodTail
+	} else if bed, notes := EstimateReverbFromBed(s); bed.Valid() && notes >= valleyMinCount {
+		// The playing never stops, so there is no tail to fit. What fills the
+		// gaps is the room, and how far it sits below the notes over the note
+		// spacing is its decay rate. Said out loud, because it is a model.
+		fx.ReverbRT60S = bed
+		fx.ReverbMethod = reverbMethodBed
+	}
 	fx.GapLevelDB = EstimateGapLevel(s)
 	fx.TremoloRateHz, fx.TremoloDepth = EstimateTremolo(s)
 	fx.Unmeasured = unmeasuredEffects(s, fx)
