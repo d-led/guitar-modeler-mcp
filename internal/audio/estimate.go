@@ -1,6 +1,9 @@
 package audio
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // DefaultMaxEstimatedSeconds is the analysis budget the CLI and MCP tool apply
 // unless the caller raises it. Two minutes of audio is expected to analyse in
@@ -46,10 +49,25 @@ func EstimateWork(s Signal, provenance Provenance, cfg Config) Work {
 	operations += float64(work.SpectrumFrames) * float64(cfg.SpectrumFrame) * 12 // FFT and accumulate
 	operations += stereoOperations(work, s, cfg)
 	operations += loudnessOperations(s)
-	operations += float64(len(s.Samples)) * 8 // envelope, hum, delay, loudness
+	operations += rippleOperations(s)
+	operations += float64(len(s.Samples)) * 8 // envelope, hum, delay, gap level
 
 	work.EstimatedSeconds = operations*estimateNanosPerOperation/1e9 + 0.02
 	return work
+}
+
+// rippleOperations is the cost of the frames the delay is read from when the
+// envelope has no repeats: two long transforms each, capped at a fixed count, so
+// a long file does not pay for it twice over.
+func rippleOperations(s Signal) float64 {
+	frameLen := rippleFrameLen(s)
+	if frameLen <= 0 {
+		return 0
+	}
+	frames := (len(s.Samples)-frameLen)/(frameLen/2) + 1
+	frames = minInt(frames, rippleFrames)
+	logarithm := math.Log2(float64(frameLen))
+	return 2 * 5 * float64(frames) * float64(frameLen) * logarithm
 }
 
 // loudnessOperations is the cost of the K-weighting pre-filter and the gating

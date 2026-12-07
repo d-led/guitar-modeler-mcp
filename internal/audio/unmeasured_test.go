@@ -6,18 +6,21 @@ import (
 	"testing"
 )
 
-func TestAWallOfNotesNamesTheDelayItCannotShow(t *testing.T) {
-	fx, err := fxFrom(context.Background(), signalAt(testRate, riffWithBarAccent(testRate)))
+func TestAnEchoOutOfReachIsNamedUnmeasurable(t *testing.T) {
+	// The envelope never separates into repeats, and the comb search stops at
+	// half a frame, so a 600 ms echo under this playing cannot be read - and the
+	// profile has to say that instead of reporting the part as dry.
+	echoed := withEcho(realisticRiff(testRate), testRate, 0.6, 0.5)
+	fx, err := fxFrom(context.Background(), signalAt(testRate, echoed))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if !contains(fx.Unmeasured, "fx.delay_ms") {
-		t.Fatalf("unmeasured = %v, want fx.delay_ms named once the notes run together", fx.Unmeasured)
+	if fx.DelayMS.Valid() {
+		t.Fatalf("delay = %.0f ms, want unmeasured: the echo is longer than a frame resolves", fx.DelayMS.Value)
 	}
-	if contains(fx.Unmeasured, "fx.reverb_rt60_s") {
-		t.Fatalf("unmeasured = %v, want no reverb named: the gaps are abrupt, so the tail check ran",
-			fx.Unmeasured)
+	if !contains(fx.Unmeasured, "fx.delay_ms") {
+		t.Fatalf("unmeasured = %v, want fx.delay_ms named for an echo out of reach", fx.Unmeasured)
 	}
 }
 

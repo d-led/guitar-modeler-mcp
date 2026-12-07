@@ -118,6 +118,11 @@ func validateSignal(s Signal) error {
 func fxFrom(ctx context.Context, s Signal) (FX, error) {
 	var fx FX
 	fx.DelayMS, fx.FeedbackDB, fx.WetMixDB = EstimateDelay(s)
+	if !fx.DelayMS.Valid() {
+		// The envelope has no repeats to read, so read the comb the copy carves
+		// into the spectrum instead. It gives the time and not the feedback.
+		fx.DelayMS = EstimateDelayFromRipple(s)
+	}
 	fx.ReverbRT60S, fx.DRRDB = EstimateReverbTail(s)
 	fx.GapLevelDB = EstimateGapLevel(s)
 	fx.TremoloRateHz, fx.TremoloDepth = EstimateTremolo(s)

@@ -16,6 +16,12 @@ func unmeasuredEffects(s Signal, fx FX) []string {
 	if !fx.DelayMS.Valid() && repeatDensity(s) > denseShare {
 		unmeasured = append(unmeasured, "fx.delay_ms")
 	}
+	if fx.DelayMS.Valid() && !fx.FeedbackDB.Valid() {
+		// The delay is known and the echo is not: a ripple gives the time and
+		// never the repeats' level, and a train of two repeats has no pair to
+		// measure a drop between.
+		unmeasured = append(unmeasured, "fx.feedback_db", "fx.wet_mix_db")
+	}
 	if !fx.ReverbRT60S.Valid() && !hasNoteOff(s) {
 		unmeasured = append(unmeasured, "fx.reverb_rt60_s")
 	}

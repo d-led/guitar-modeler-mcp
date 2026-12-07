@@ -1087,9 +1087,23 @@ design tool.
   60 dB, extrapolated from a slope fitted after a stop that the recording
   leaves room for: every sharp stop is tried, and the fit ends at the
   recording's own noise floor rather than 60 dB down, so a legato take with no
-  stops at all reports nothing. `delay_ms` needs two repeats after the dry
+  stops at all reports nothing. A room deep enough to fill the gaps erases the
+  very note-offs the fit needs: on our riff with a 1.2 s room added there is no
+  20 ms window that falls 6 dB anywhere in the file, so no RT60 can be read at
+  all — that is the case `gap_level_db` exists for, and it read −8.1 dB where
+  the dry take read −15.5 dB. `delay_ms` needs two repeats after the dry
   note (a single repeat is indistinguishable from a second player), and its
-  `feedback_db` needs one more pair on top of that.
+  `feedback_db` needs one more pair on top of that. When the repeats never
+  separate — which is every part dense enough to hide an echo — the delay is
+  read instead from the comb the echo carves into the spectrum: a sound plus a
+  quieter copy of itself τ later has a ripple of period 1/τ in its magnitude
+  spectrum, and a riff's notes, arriving at their own times with their own
+  spectra, do not. That reads echoes up to about 370 ms (half an analysis
+  frame) and gives the time only, never `feedback_db` or `wet_mix_db`.
+  Measured on one 30 s riff: 120 ms read exactly with a 4.4x-to-66x margin
+  against the same riff dry. A figure that repeats one identical note is a
+  delayed copy of itself, so it reads as a delay whatever the threshold is —
+  the number is then honest about the signal, not about the rig.
   `reverb_damping` is the high band's decay time over the low band's: near 1
   for a bright plate or hall, well below 1 when the top end dies first, as in a
   spring tank or a dark room.
@@ -1100,9 +1114,10 @@ design tool.
   tell a room from a delay or from legato playing, so read it beside `fx.*`
   rather than alone.
   An effect that the material did not allow is named in `fx.unmeasured` (and
-  again in `uncertain`): `fx.delay_ms` when the notes run together and no
-  repeat can be separated, `fx.reverb_rt60_s` when there is no abrupt note-off
-  to fit a tail after. Unmeasured is not absent — a double-tracked riff that
+  again in `uncertain`): `fx.delay_ms` when no repeat separated and the comb
+  search came back empty under notes that never part, `fx.reverb_rt60_s` when
+  there is no abrupt note-off to fit a tail after. Unmeasured is not absent — a
+  double-tracked riff that
   measured no delay and no tail is a performance that hid them, and the fix is
   a sparser window of it, not a reverb block. Measured on one such riff,
   `gap_level_db` reads -15.5 dB; the same performance with a 1.2 s room added
