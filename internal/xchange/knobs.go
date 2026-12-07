@@ -54,6 +54,14 @@ func Carry(block Block, carried []string) (Knobs, []string) {
 			out[canonical] = Knob{Value: position * 100, Unit: UnitPercent}
 		case UnitPercent, UnitMillisecond, UnitSecond:
 			out[canonical] = Knob{Value: p.Value, Unit: p.Unit}
+		case UnitDecibel:
+			if !IsLevelKnob(canonical) {
+				lost = append(lost, carryLoss(block.Model, p))
+				continue
+			}
+			// A level is the fraction a percentage knob means, so it is calculated
+			// rather than lost: minus 6 dB per repeat is half the signal back.
+			out[canonical] = Knob{Value: PercentOfDecibel(p.Value), Unit: UnitPercent}
 		default:
 			// A level in decibels and a rate in hertz have no field on these
 			// devices: named rather than dropped, so a reader knows which number
