@@ -70,24 +70,13 @@ func newConfigureCmd() *cobra.Command {
 // runConfigure asks for whatever the flags left open, builds the recipe, drafts
 // it for the device and writes it.
 func runConfigure(cmd *cobra.Command, flags configureFlags) error {
-	speaker, done := asker()
-	defer done()
-	answers, err := configure.Ask(speaker, configurableDevices(), flags.answers())
+	answers, err := askAnswers(configurableDevices(), flags.answers())
 	if err != nil {
-		if errors.Is(err, configure.ErrCancelled) {
-			return fmt.Errorf("nothing was written: the wizard was left before the questions were answered")
-		}
-		if errors.Is(err, configure.ErrNoInput) {
-			return fmt.Errorf("%w\nnothing can ask the questions here, so the answers have to be flags: `gmm configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
-		}
-		return err
+		return cancellation(err)
 	}
 	rec, err := configure.Build(answers)
 	if err != nil {
-		if speaker == nil {
-			return fmt.Errorf("%w\nnothing can ask the questions without a terminal, so the answers have to be flags: `gmm configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
-		}
-		return err
+		return fmt.Errorf("%w\nnothing can ask the questions here, so the answers have to be flags: `gmm configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
 	}
 	device, err := sketch.Device(answers.Device, flags.model)
 	if err != nil {
@@ -109,28 +98,26 @@ func runConfigure(cmd *cobra.Command, flags configureFlags) error {
 	return printJSON(cmd.OutOrStdout(), written)
 }
 
-// asker is the wizard the terminal gets: gum's menus when gum is installed, the
-// built-in wizard when it is not, the numbered list when the input already holds
-// answers, and nothing at all when nobody is answering.
-func asker() (configure.Asker, func()) {
-	return askerWith(configure.Available(), term.IsTerminal(int(os.Stdin.Fd())))
-}
-
-// askerWith is asker with its two facts passed in, so what the terminal gets can
-// be tested without installing anything.
-func askerWith(gumInstalled, terminal bool) (configure.Asker, func()) {
-	if gumInstalled && terminal {
-		return configure.Gum{}, func() {}
-	}
-	if terminal {
-		wizard := configure.NewTerminal(os.Stdin, os.Stdout)
-		return wizard, wizard.Restore
+// askAnswers is the wizard the terminal gets, the numbered list when the input
+// already holds answers, and the flags alone when nobody is answering. The wizard
+// is drawn on stderr, so the report is the last thing on stdout.
+func askAnswers(devices []string, given configure.Answers) (configure.Answers, error) {
+	if term.IsTerminal(int(os.Stdin.Fd())) {
+		return configure.AskInteractively(given, devices, os.Stdin, os.Stderr)
 	}
 	reader := bufio.NewReader(os.Stdin)
 	if _, err := reader.Peek(1); err != nil {
-		return nil, func() {}
+		return given, nil
 	}
-	return configure.NewTUIFrom(reader, os.Stdout), func() {}
+	return configure.Ask(configure.NewTUIFrom(reader, os.Stderr), devices, given)
+}
+
+// cancellation names a wizard that was left, rather than a broken answer.
+func cancellation(err error) error {
+	if errors.Is(err, configure.ErrCancelled) {
+		return fmt.Errorf("nothing was written: the wizard was left before the answers were given")
+	}
+	return err
 }
 
 // answers reads the flags as the answers they are.

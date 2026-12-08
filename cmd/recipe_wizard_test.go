@@ -1,103 +1,133 @@
 package cmd
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
+	"github.com/d-led/guitar-modeler-mcp/internal/configure"
+	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
+	"github.com/d-led/guitar-modeler-mcp/internal/recipes"
 )
 
-// TestTheRecipeWizardNeedsOnlyChoices: `recipe apply` with nothing named offers
-// the shelf, the devices and the recipe's effects, and writes the preset from the
-// answers alone.
-func TestTheRecipeWizardNeedsOnlyChoices(t *testing.T) {
-	dir := t.TempDir()
-	answers := strings.NewReader("3\n4\n1\n") // Classic Crunch, thr, keep the delay
-
-	out, err := runCLIWithInput(t, answers, "recipe", "apply", "--out", dir)
-	if err != nil {
-		t.Fatalf("the recipe wizard: %v", err)
+// TestTheRecipeFlowAsksTheEntryFirst: the shelf is the first thing a person sees,
+// and nothing else is asked until an entry is chosen.
+func TestTheRecipeFlowAsksTheEntryFirst(t *testing.T) {
+	steps := recipeFlow(shelf(t), recipeApplyFlags{})(nil)
+	if len(steps) == 0 || steps[0].Header != headerRecipe {
+		t.Fatalf("the first question is %+v, want the shelf", steps)
 	}
-	report := decodeSketchReport(t, out)
-	if !strings.HasSuffix(report.DeviceFile, ".thrl6p") {
-		t.Fatalf("device file = %q, want the THR's own preset", report.DeviceFile)
-	}
-	draft := readDraft(t, report.Intermediate)
-	if draft.Name != "Classic Crunch" {
-		t.Errorf("the preset is called %q, want the recipe's own name", draft.Name)
-	}
-	if len(fxBlocks(draft)) == 0 {
-		t.Error("the delay was kept, so an effect block should be in the chain")
+	if len(steps[0].Options) < 2 {
+		t.Errorf("the shelf offered %d entries, want the whole library", len(steps[0].Options))
 	}
 }
 
-// TestTheRecipeWizardCanDropAnEffect: the recipe is a starting point, and a
-// person who does not want its echo says so at the question.
-func TestTheRecipeWizardCanDropAnEffect(t *testing.T) {
-	dir := t.TempDir()
-	answers := strings.NewReader("3\n4\n2\n") // Classic Crunch, thr, drop the delay
+// TestTheEffectsAreOnlyAskedAboutOnceAnEntryIsChosen: the keep-or-drop questions
+// belong to the entry, so they appear after it is picked and not before.
+func TestTheEffectsAreOnlyAskedAboutOnceAnEntryIsChosen(t *testing.T) {
+	flow := recipeFlow(shelf(t), recipeApplyFlags{})
+	labels := flow(nil)[0].Options
 
-	out, err := runCLIWithInput(t, answers, "recipe", "apply", "--out", dir)
-	if err != nil {
-		t.Fatalf("the recipe wizard: %v", err)
-	}
-	draft := readDraft(t, decodeSketchReport(t, out).Intermediate)
-	if blocks := fxBlocks(draft); len(blocks) != 0 {
-		t.Errorf("the effect was dropped, so no effect block should remain: %+v", blocks)
-	}
-	if amp := blockOfRoleIn(t, draft, "amp"); amp.Model == "" {
-		t.Error("dropping an effect must not drop the amp")
-	}
-}
-
-// TestASketchWithoutAFileOffersTheRecordings: running `sketch` with no argument
-// asks which recording to read rather than refusing.
-func TestASketchWithoutAFileOffersTheRecordings(t *testing.T) {
-	dir := t.TempDir()
-	copyFixture(t, filepath.Join("..", "internal", "audio", "testdata", "tone-440.mp3"), dir)
-	t.Chdir(dir)
-
-	out, err := runCLIWithInput(t, strings.NewReader("1\n"), "sketch", "--device", "thr")
-	if err != nil {
-		t.Fatalf("sketch with no file: %v", err)
-	}
-	report := decodeSketchReport(t, out)
-	if !strings.HasSuffix(report.DeviceFile, ".thrl6p") {
-		t.Fatalf("device file = %q, want the THR's own preset", report.DeviceFile)
-	}
-}
-
-// readDraft is the neutral preset the command wrote.
-func readDraft(t *testing.T, path string) xchange.Preset {
-	t.Helper()
-	draft, err := xchange.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read the draft: %v", err)
-	}
-	return draft
-}
-
-// fxBlocks are the effect blocks in a chain.
-func fxBlocks(draft xchange.Preset) []xchange.Block {
-	var blocks []xchange.Block
-	for _, block := range draft.Blocks() {
-		if block.Role == xchange.RoleFX {
-			blocks = append(blocks, block)
+	var chosen string
+	for _, label := range labels {
+		if strings.HasPrefix(label, "High Gain Lead") {
+			chosen = label
 		}
 	}
-	return blocks
+	if chosen == "" {
+		t.Fatalf("the shelf has no High Gain Lead entry: %v", labels)
+	}
+
+	steps := flow(map[string]string{headerRecipe: chosen})
+	if !asksEffects(steps) {
+		t.Fatalf("after choosing %q the effects are missing from %+v", chosen, steps)
+	}
+	if asksEffects(flow(nil)) {
+		t.Error("with nothing chosen, no effect can be asked about")
+	}
 }
 
-// copyFixture puts a test fixture into a working directory.
-func copyFixture(t *testing.T, fixture, dir string) {
-	t.Helper()
-	data, err := os.ReadFile(fixture)
+// TestDroppingAnEffectKeepsTheAmp: the recipe is a starting point, and leaving its
+// echo behind must not leave the chain without an amp.
+func TestDroppingAnEffectKeepsTheAmp(t *testing.T) {
+	answers := map[string]string{headerRecipe: "Classic Crunch (crunch)", headerDevice: "gigboard"}
+	for _, step := range recipeFlow(shelf(t), recipeApplyFlags{})(answers) {
+		if strings.HasPrefix(step.Header, "keep the") {
+			answers[step.Header] = "drop"
+		}
+	}
+
+	entry, device, _, err := recipeResult(shelf(t), recipeApplyFlags{}, answers)
 	if err != nil {
-		t.Fatalf("read the fixture: %v", err)
+		t.Fatalf("recipe result: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, filepath.Base(fixture)), data, 0o600); err != nil {
-		t.Fatalf("write the fixture: %v", err)
+	if device != "gigboard" {
+		t.Errorf("device = %q, want the one answered", device)
 	}
+	if amps := ingredientsOfKind(entry, "amp"); len(amps) != 1 {
+		t.Errorf("the amp is missing after dropping the effects: %+v", entry.Recipe.Ingredients)
+	}
+	if effects := ingredientsOfKind(entry, "fx"); len(effects) != 0 {
+		t.Errorf("the effect was dropped, so none should remain: %+v", effects)
+	}
+}
+
+// TestAMooerIsAskedWhichModel: four models share the extension, so the wizard has
+// to ask which one before a preset can be written.
+func TestAMooerIsAskedWhichModel(t *testing.T) {
+	flow := recipeFlow(shelf(t), recipeApplyFlags{})
+	answers := map[string]string{headerRecipe: "Classic Crunch (crunch)", headerDevice: "mooer"}
+
+	if !hasHeader(flow(answers), headerModel) {
+		t.Fatalf("a Mooer target must ask which model: %+v", flow(answers))
+	}
+	answers[headerModel] = "ge150"
+	if hasHeader(flow(answers), headerModel) {
+		t.Error("the model was answered already and must not be asked twice")
+	}
+}
+
+// shelf is the shipped library, as the command sees it.
+func shelf(t *testing.T) []recipes.Entry {
+	t.Helper()
+	entries, err := recipeShelf()
+	if err != nil {
+		t.Fatalf("the shelf: %v", err)
+	}
+	return entries
+}
+
+// ingredientsOfKind are the recipe's ingredients of one kind.
+func ingredientsOfKind(entry recipes.Entry, kind string) []recipe.Ingredient {
+	var found []recipe.Ingredient
+	for _, ingredient := range entry.Recipe.Ingredients {
+		if ingredient.Kind == kind {
+			found = append(found, ingredient)
+		}
+	}
+	return found
+}
+
+// asksEffects reports whether any keep-or-drop question is in the steps.
+func asksEffects(steps []configure.Step) bool {
+	return hasHeaderPrefix(steps, "keep the")
+}
+
+// hasHeader reports whether a question with this header is in the steps.
+func hasHeader(steps []configure.Step, header string) bool {
+	for _, step := range steps {
+		if step.Header == header {
+			return true
+		}
+	}
+	return false
+}
+
+// hasHeaderPrefix reports whether a question starting with this text is asked.
+func hasHeaderPrefix(steps []configure.Step, prefix string) bool {
+	for _, step := range steps {
+		if strings.HasPrefix(step.Header, prefix) {
+			return true
+		}
+	}
+	return false
 }

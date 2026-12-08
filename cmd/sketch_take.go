@@ -6,34 +6,44 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"golang.org/x/term"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/configure"
 )
 
 // audioExtensions are the takes this tool can read, so the file menu offers only
 // what it can actually analyse.
 var audioExtensions = []string{".wav", ".mp3", ".flac", ".rf64"}
 
-// askTake offers the recordings in the working directory, which is where a
-// bounce or a phone export usually lands. With nothing to offer it says so
-// rather than opening an empty menu.
+// headerTake is the wizard question for the recording to sketch.
+const headerTake = "recording to sketch"
+
+// askTake offers the recordings in the working directory, which is where a bounce
+// or a phone export usually lands. With nothing to offer it says so rather than
+// opening an empty menu.
 func askTake() (string, error) {
 	takes, err := takesIn(".")
 	if err != nil {
 		return "", err
 	}
-	if len(takes) == 0 {
+	switch {
+	case len(takes) == 0:
 		return "", fmt.Errorf("no recording here: name one, e.g. `sketch take.wav` (%s)",
 			strings.Join(audioExtensions, ", "))
-	}
-	speaker, done := asker()
-	defer done()
-	if speaker == nil {
-		if len(takes) == 1 {
-			return takes[0], nil
-		}
-		return "", fmt.Errorf("%d recordings here and nobody can ask which: name one, e.g. `sketch %q`",
+	case len(takes) == 1:
+		return takes[0], nil
+	case !term.IsTerminal(int(os.Stdin.Fd())):
+		return "", fmt.Errorf("%d recordings here and no terminal to ask in: name one, e.g. `sketch %q`",
 			len(takes), takes[0])
 	}
-	return speaker.Choose("recording to sketch", takes)
+	answers, err := configure.AskWizard(os.Stdin, os.Stderr, func(map[string]string) []configure.Step {
+		return []configure.Step{{Header: headerTake, Options: takes}}
+	})
+	if err != nil {
+		return "", err
+	}
+	return answers[headerTake], nil
 }
 
 // takesIn lists the readable recordings in a directory, by name.

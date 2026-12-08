@@ -12,29 +12,86 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
-// askRecipe is the librarian: which recipe, for which device, and which of the
-// recipe's effects to keep. A question that was already answered on the command
-// line is not asked again.
-func askRecipe(speaker configure.Asker, entries []recipes.Entry, device string, deviceGiven bool) (recipes.Entry, string, error) {
-	labels, names := entryLabels(entries)
-	picked, err := speaker.Choose("recipe", labels)
-	if err != nil {
-		return recipes.Entry{}, "", err
+// The wizard's question keys for the recipe entrance.
+const (
+	headerRecipe = "recipe"
+	headerDevice = "device"
+	headerModel  = "mooer model"
+)
+
+// recipeFlow is the recipe entrance as one stateful wizard: which entry, for
+// which device, which model where the device has several, and whether each effect
+// the recipe carries is kept. Every step is computed from the answers so far, so
+// a model is only asked about for a Mooer and the effects only about for the entry
+// that was chosen.
+func recipeFlow(entries []recipes.Entry, flags recipeApplyFlags) configure.Flow {
+	labels, _ := entryLabels(entries)
+	return func(answers map[string]string) []configure.Step {
+		steps := []configure.Step{{Header: headerRecipe, Options: labels}}
+		if device := pickAnswer(answers, headerDevice, flags.device, true); device == "" {
+			steps = append(steps, configure.Step{Header: headerDevice, Options: configurableDevices()})
+		}
+		if needsModel(answers, flags) {
+			steps = append(steps, configure.Step{Header: headerModel, Options: mooerModelNames()})
+		}
+		return append(steps, effectSteps(entries, labels, answers)...)
 	}
-	entry, ok := recipes.Get(entries, nameOfPicked(labels, names, picked))
+}
+
+// effectSteps are the keep-or-drop questions for the effects of the entry chosen.
+func effectSteps(entries []recipes.Entry, labels []string, answers map[string]string) []configure.Step {
+	entry, ok := chosenEntry(entries, labels, answers[headerRecipe])
 	if !ok {
-		return recipes.Entry{}, "", fmt.Errorf("no recipe named %q; recipe list shows the shelf", picked)
+		return nil
 	}
-	if !deviceGiven {
-		if device, err = speaker.Choose("device", configurableDevices()); err != nil {
-			return recipes.Entry{}, "", err
+	var steps []configure.Step
+	for _, ingredient := range entry.Recipe.Ingredients {
+		if ingredient.Kind == cookbook.KindFX {
+			steps = append(steps, configure.Step{
+				Header:  effectHeader(ingredient),
+				Options: []string{"keep", "drop"},
+			})
 		}
 	}
-	kept, err := chooseIngredients(speaker, entry)
-	if err != nil {
-		return recipes.Entry{}, "", err
+	return steps
+}
+
+// needsModel reports whether the device chosen asks for a model the flags left
+// out.
+func needsModel(answers map[string]string, flags recipeApplyFlags) bool {
+	device := pickAnswer(answers, headerDevice, flags.device, flags.device != "")
+	return device == convert.DeviceMooer && strings.TrimSpace(pickAnswer(answers, headerModel, flags.model, flags.model != "")) == ""
+}
+
+// pickAnswer is the answer given so far, else the flag, else nothing.
+func pickAnswer(answers map[string]string, header, flag string, flagSet bool) string {
+	if answer := answers[header]; answer != "" {
+		return answer
 	}
-	return kept, device, nil
+	if flagSet {
+		return flag
+	}
+	return ""
+}
+
+// effectHeader names one keep-or-drop question, with the recipe's own reason so
+// the choice is made on the number and not the word.
+func effectHeader(ingredient recipe.Ingredient) string {
+	return fmt.Sprintf("keep the %s? %s", ingredient.Tag, ingredient.Reason)
+}
+
+// chosenEntry is the shelf entry behind the label the wizard recorded.
+func chosenEntry(entries []recipes.Entry, labels []string, picked string) (recipes.Entry, bool) {
+	_, names := entryLabels(entries)
+	for i, label := range labels {
+		if label == picked {
+			return recipes.Get(entries, names[i])
+		}
+	}
+	if picked == "" {
+		return recipes.Entry{}, false
+	}
+	return recipes.Get(entries, picked)
 }
 
 // entryLabels pairs what the menu offers with the entry it stands for: the gain
@@ -50,57 +107,38 @@ func entryLabels(entries []recipes.Entry) (labels, names []string) {
 	return labels, names
 }
 
-// nameOfPicked is the shelf name behind a menu label.
-func nameOfPicked(labels, names []string, picked string) string {
-	for i, label := range labels {
-		if label == picked {
-			return names[i]
-		}
-	}
-	return picked
-}
-
-// askModel fills in the model a device has more than one of: the Mooer line names
-// four, and a preset cannot be written without knowing which one plays it.
-func askModel(speaker configure.Asker, device, model string) (string, error) {
-	if strings.TrimSpace(model) != "" || device != convert.DeviceMooer {
-		return model, nil
-	}
+// mooerModelNames are the Mooer models a preset can be written for.
+func mooerModelNames() []string {
 	names := make([]string, 0, len(mooer.Models()))
-	for _, candidate := range mooer.Models() {
-		names = append(names, candidate.Name)
+	for _, model := range mooer.Models() {
+		names = append(names, model.Name)
 	}
-	return speaker.Choose("mooer model", names)
+	return names
 }
 
-// chooseIngredients asks about every effect the recipe carries, so a person can
-// take the amp and leave the wash behind. The amp and the cabinet are not asked
-// about: a recipe without them is not a tone.
-func chooseIngredients(speaker configure.Asker, entry recipes.Entry) (recipes.Entry, error) {
+// recipeResult turns the collected answers into the entry, device and model to
+// draft.
+func recipeResult(entries []recipes.Entry, flags recipeApplyFlags, answers map[string]string) (recipes.Entry, string, string, error) {
+	labels, _ := entryLabels(entries)
+	entry, ok := chosenEntry(entries, labels, answers[headerRecipe])
+	if !ok {
+		return recipes.Entry{}, "", "", fmt.Errorf("no recipe was chosen; recipe list shows the shelf")
+	}
+	entry = keepEffects(entry, answers)
+	device := pickAnswer(answers, headerDevice, flags.device, flags.device != "")
+	model := pickAnswer(answers, headerModel, flags.model, flags.model != "")
+	return entry, device, model, nil
+}
+
+// keepEffects drops the effects the wizard was told to leave out, and keeps the
+// amp and the cabinet: a recipe without them is not a tone.
+func keepEffects(entry recipes.Entry, answers map[string]string) recipes.Entry {
 	kept := entry
 	kept.Recipe.Ingredients = nil
 	for _, ingredient := range entry.Recipe.Ingredients {
-		keep, err := keepIngredient(speaker, ingredient)
-		if err != nil {
-			return recipes.Entry{}, err
-		}
-		if keep {
+		if ingredient.Kind != cookbook.KindFX || answers[effectHeader(ingredient)] != "drop" {
 			kept.Recipe.Ingredients = append(kept.Recipe.Ingredients, ingredient)
 		}
 	}
-	return kept, nil
-}
-
-// keepIngredient asks whether one ingredient stays, with the recipe's own reason
-// beside it so the choice is made on the number, not the name.
-func keepIngredient(speaker configure.Asker, ingredient recipe.Ingredient) (bool, error) {
-	if ingredient.Kind != cookbook.KindFX {
-		return true, nil
-	}
-	answer, err := speaker.Choose(fmt.Sprintf("keep the %s? %s", ingredient.Tag, ingredient.Reason),
-		[]string{"keep", "drop"})
-	if err != nil {
-		return false, err
-	}
-	return answer == "keep", nil
+	return kept
 }
