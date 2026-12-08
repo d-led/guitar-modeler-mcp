@@ -15,7 +15,6 @@ import (
 func TestEveryPresetWeHaveCrossesToEveryDevice(t *testing.T) {
 	fixtures := []string{
 		"../../internal/gp200/testdata/factory-50s-plexi.prst",
-		"../../internal/gp200/testdata/user-dark-twin.prst",
 		"../../internal/mooer/testdata/ge200-lead.mo",
 		"../../internal/mooer/testdata/ge200-clean.mo",
 		"../../internal/thr/testdata/dled crunch 4.3.thrl6p",

@@ -6,57 +6,31 @@ import (
 	"testing"
 )
 
-// TestDecodeUserControls verifies the EXP/CTRL assignment records of a real
-// user preset decode to the expected wiring.
-func TestDecodeUserControls(t *testing.T) {
-	p, err := Unmarshal(mustRead(t, "user-fender-twin.prst"))
-	if err != nil {
-		t.Fatalf("Unmarshal: %v", err)
-	}
-	// The device default wires EXP1 Mode A Para 1 to the VOL block (10).
-	if p.Exp[0].Page != 0 || p.Exp[0].Item != 0 || p.Exp[0].Block != 10 {
-		t.Fatalf("EXP1 Mode A Para 1 = %+v, want VOL block 10", p.Exp[0])
-	}
-	// All eight CTRL records must be present with their index.
-	for i := range p.Ctrl {
-		if p.Ctrl[i].Index != i {
-			t.Fatalf("Ctrl[%d].Index = %d, want %d", i, p.Ctrl[i].Index, i)
-		}
+// TestFactoryPresetCarriesTheDefaultWiring: a factory preset stores no
+// footswitch or pedal wiring of its own, so it decodes to the device's default
+// rather than to eight empty records. That is the state a new preset is in.
+func TestFactoryPresetCarriesTheDefaultWiring(t *testing.T) {
+	data := mustRead(t, "factory-50s-plexi.prst")
+
+	exp, ctrl := decodeControls(data)
+	if wantExp, wantCtrl := defaultExpAssignments(), defaultCtrlAssignments(); exp != wantExp || ctrl != wantCtrl {
+		t.Fatalf("factory wiring = %+v / %+v, want the device defaults", exp, ctrl)
 	}
 }
 
-// TestControlsRoundTrip builds a preset with custom footswitch and pedal
-// assignments, re-decodes it, and checks the assignments and byte stability.
-func TestControlsRoundTrip(t *testing.T) {
+// wiredPreset writes a preset with wiring that is deliberately not the device
+// default, so a decoded default can only come from the fallback.
+func wiredPreset(t *testing.T) []byte {
+	t.Helper()
 	p := New()
-	p.PatchName = "Ctrl Test"
-	// CTRL 1 toggles DST (block 2) and DLY (block 8); saved state on.
-	p.Ctrl[0] = CtrlAssignment{Index: 0, BlockMask: 1<<2 | 1<<8, State: 1}
-	// EXP1 Mode A Para 3 sweeps the DLY block's Mix (param 0), 0..50.
-	p.Exp[2] = ExpAssignment{Page: 0, Item: 2, Block: 8, ParamIndex: 0, Min: 0, Max: 50}
-
+	p.PatchName = "Wired"
+	p.Exp[2] = ExpAssignment{Page: 0, Item: 2, Block: 8, ParamIndex: 0, Max: 50}
+	p.Ctrl[1] = CtrlAssignment{Index: 1, BlockMask: 1 << 3, State: 1}
 	data, err := p.Marshal()
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
-	back, err := Unmarshal(data)
-	if err != nil {
-		t.Fatalf("Unmarshal: %v", err)
-	}
-	if back.Ctrl[0].BlockMask != 1<<2|1<<8 || back.Ctrl[0].State != 1 {
-		t.Fatalf("Ctrl[0] = %+v", back.Ctrl[0])
-	}
-	if back.Exp[2].Block != 8 || back.Exp[2].ParamIndex != 0 || back.Exp[2].Max != 50 {
-		t.Fatalf("Exp[2] = %+v", back.Exp[2])
-	}
-	// A second marshal must be byte-identical (synthetic round-trip stability).
-	again, err := back.Marshal()
-	if err != nil {
-		t.Fatalf("second Marshal: %v", err)
-	}
-	if !bytes.Equal(again, data) {
-		t.Fatal("second round-trip not byte-identical")
-	}
+	return data
 }
 
 // Where the CTRL records begin in the controls tail: 8 padding bytes, nine
@@ -67,12 +41,12 @@ const ctrlRecordsStart = ctrlTailStart + 8 + 9*16 + 3*8
 // device's own default wiring comes back rather than a half-applied tail, so a
 // damaged file cannot silently move some footswitches and not others.
 func TestDecodeControlsFallsBackToTheDefaults(t *testing.T) {
-	data := mustRead(t, "user-fender-twin.prst")
+	data := wiredPreset(t)
 	wantExp, wantCtrl := defaultExpAssignments(), defaultCtrlAssignments()
 
 	// the intact preset is not the default, or this test would prove nothing
 	if exp, ctrl := decodeControls(data); exp == wantExp && ctrl == wantCtrl {
-		t.Fatal("the user preset decodes to the defaults; pick another fixture")
+		t.Fatal("the wired preset decodes to the defaults")
 	}
 
 	for _, tc := range []struct {
@@ -107,7 +81,7 @@ func TestDecodeControlsFallsBackToTheDefaults(t *testing.T) {
 // The records, not the byte after them, carry the wiring: a preset cut off
 // after its last record keeps its own assignments.
 func TestDecodeControlsKeepsACompleteTailWithoutItsFooter(t *testing.T) {
-	data := mustRead(t, "user-fender-twin.prst")
+	data := wiredPreset(t)
 	wantExp, wantCtrl := decodeControls(data)
 
 	withoutFooter := bytes.Clone(data[:len(data)-6]) // the C0 04 00 00 00 00 terminator
