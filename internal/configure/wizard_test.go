@@ -154,3 +154,19 @@ func hasHeader(steps []Step, header string) bool {
 	}
 	return false
 }
+
+// TestTheWizardAsksEverythingInOrderWhenNoFlagAnswered: the five choices a player
+// makes, in the order they think of them, with nothing repeated.
+func TestTheWizardAsksEverythingInOrderWhenNoFlagAnswered(t *testing.T) {
+	steps := Steps(Answers{}, map[string]string{}, []string{"gigboard", "thr"})
+
+	want := []string{headerDevice, headerInstrument, headerGain, headerRoom, headerEcho}
+	if len(steps) != len(want) {
+		t.Fatalf("questions = %+v, want %d", steps, len(want))
+	}
+	for i, header := range want {
+		if steps[i].Header != header {
+			t.Errorf("question %d is %q, want %q", i+1, steps[i].Header, header)
+		}
+	}
+}
