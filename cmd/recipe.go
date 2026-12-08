@@ -90,9 +90,13 @@ func newRecipeApplyCmd() *cobra.Command {
 		Short: "Draft a preset from a recipe, and write it for a device",
 		Long: "Draft the named recipe for a device and write the neutral preset and, where the " +
 			"device takes one, its own preset file. With --from, a recording also sets the " +
-			"front-panel knobs, so the recipe's chain and the take's tone meet.",
-		Args: cobra.ExactArgs(1),
+			"front-panel knobs, so the recipe's chain and the take's tone meet. With no name, a " +
+			"wizard offers the shelf: pick a recipe, pick the device, keep or drop each effect.",
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return runRecipeWizard(cmd, flags)
+			}
 			return runRecipeApply(cmd, args[0], flags)
 		},
 	}
@@ -128,20 +132,11 @@ func runRecipeApply(cmd *cobra.Command, name string, flags recipeApplyFlags) err
 	if err != nil {
 		return err
 	}
-	result, err := recipes.Draft(entry, profile, catalogDevice, sketch.Name(flags.name, entry.Name),
-		sketch.Choices(flags.amp, flags.cab)...)
+	result, err := draftEntry(entry, profile, catalogDevice, flags)
 	if err != nil {
 		return err
 	}
-	outDir := flags.outDir
-	if outDir == "" {
-		outDir = "."
-	}
-	written, err := sketch.Write(result, outDir, flags.device, flags.model, flags.irOnly)
-	if err != nil {
-		return err
-	}
-	return printJSON(cmd.OutOrStdout(), written)
+	return writeDraft(cmd, result, flags.device, flags)
 }
 
 // recipeHarvestFlags are the harvest command's inputs.

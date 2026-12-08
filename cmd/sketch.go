@@ -43,9 +43,16 @@ func newSketchCmd() *cobra.Command {
 			"tag its amps by gain, a knob the device lacks.\n\n" +
 			"Expected audio: the same as analyze - 5-30 s of one instrument, DI or close-mic, " +
 			"with no backing track.",
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runSketch(cmd, args[0], flags)
+			if len(args) == 1 {
+				return runSketch(cmd, args[0], flags)
+			}
+			path, err := askTake()
+			if err != nil {
+				return err
+			}
+			return runSketch(cmd, path, flags)
 		},
 	}
 	cmd.Flags().StringVarP(&flags.device, "device", "d", convert.DeviceGigboard,

@@ -620,7 +620,7 @@ Use "guitar-modeler-mcp recipe [command] --help" for more information about a co
 ## `guitar-modeler-mcp recipe apply`
 
 ```text
-Draft the named recipe for a device and write the neutral preset and, where the device takes one, its own preset file. With --from, a recording also sets the front-panel knobs, so the recipe's chain and the take's tone meet.
+Draft the named recipe for a device and write the neutral preset and, where the device takes one, its own preset file. With --from, a recording also sets the front-panel knobs, so the recipe's chain and the take's tone meet. With no name, a wizard offers the shelf: pick a recipe, pick the device, keep or drop each effect.
 
 Usage:
   guitar-modeler-mcp recipe apply <name> [flags]
