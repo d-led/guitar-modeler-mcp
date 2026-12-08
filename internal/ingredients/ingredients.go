@@ -72,6 +72,12 @@ type characterAnswer struct {
 // because a model whose own description says "(Clean)" or "Hi Gain" says it best,
 // then the catalogs, which have to share a model word rather than only the make.
 func characterOf(hardware string) (Character, bool) {
+	return characterFrom(catalogs(), hardware)
+}
+
+// characterFrom is characterOf over an explicit list of catalogs, so a caller
+// building one of them can borrow from the others without a cycle.
+func characterFrom(catalogs [][]cookbook.Ingredient, hardware string) (Character, bool) {
 	if gain := cookbook.GainOf(cookbook.TagsIn(hardware)); gain != "" {
 		return Character{Gain: gain, Model: hardware}, true
 	}
@@ -80,7 +86,7 @@ func characterOf(hardware string) (Character, bool) {
 		best  Character
 		score int
 	)
-	for _, catalog := range catalogs() {
+	for _, catalog := range catalogs {
 		for _, item := range catalog {
 			if item.Kind != cookbook.KindAmp && item.Kind != cookbook.KindBassAmp {
 				continue
@@ -132,7 +138,16 @@ func CabinetClassOf(hardware string) (Cabinet, bool) {
 // catalogs is every catalog this tool can read, which is what makes a harvest
 // able to read a character no single device states.
 func catalogs() [][]cookbook.Ingredient {
-	out := [][]cookbook.Ingredient{fromGigboard(), fromQC(), fromWaza(), fromGP200(), fromMooer(mooer.Default())}
+	others := otherCatalogs()
+	out := [][]cookbook.Ingredient{others[0], others[1], others[2], fromGP200(others)}
+	return append(out, others[3:]...)
+}
+
+// otherCatalogs is every catalog except the GP-200's, in the order the character
+// search reads them. The GP-200's own amps borrow a class from these, so it
+// cannot be among them without a cycle.
+func otherCatalogs() [][]cookbook.Ingredient {
+	out := [][]cookbook.Ingredient{fromGigboard(), fromQC(), fromWaza(), fromMooer(mooer.Default())}
 	for _, model := range thr.Models() {
 		out = append(out, fromTHR(model))
 	}
@@ -163,7 +178,7 @@ func familyCatalog(device string) ([]cookbook.Ingredient, bool) {
 func modelCatalog(device string) ([]cookbook.Ingredient, bool) {
 	for _, m := range gp200.Models() {
 		if strings.EqualFold(m.Name, device) {
-			return fromGP200(), true
+			return fromGP200(otherCatalogs()), true
 		}
 	}
 	for _, m := range mooer.Models() {
@@ -376,26 +391,37 @@ func fromTHR(t thr.Device) []cookbook.Ingredient {
 // fromGP200 reduces the GP-200's shared catalog to ingredients. Its eleven
 // blocks are fixed-function, so the module a model sits in carries the primary
 // feature tag (DST is drive, DLY is delay, …) the way a Mooer module does.
-func fromGP200() []cookbook.Ingredient {
+func fromGP200(others [][]cookbook.Ingredient) []cookbook.Ingredient {
 	d := gp200.Default()
 	var out []cookbook.Ingredient
 	for _, a := range gp200.Amps() {
-		out = append(out, gp200Ingredient(d.Name, cookbook.KindAmp, cookbook.KindAmp, a))
+		out = append(out, gp200Ingredient(d.Name, cookbook.KindAmp, cookbook.KindAmp, a, others))
 	}
 	for _, c := range gp200.Cabs() {
-		out = append(out, gp200Ingredient(d.Name, cookbook.KindCab, cookbook.KindCab, c))
+		out = append(out, gp200Ingredient(d.Name, cookbook.KindCab, cookbook.KindCab, c, others))
 	}
 	for _, e := range gp200.Effects() {
 		if strings.EqualFold(e.Module, "AMP") || strings.EqualFold(e.Module, "CAB") {
 			continue
 		}
-		out = append(out, gp200Ingredient(d.Name, cookbook.KindFX, cookbook.PrimaryFX(e.Module), e))
+		out = append(out, gp200Ingredient(d.Name, cookbook.KindFX, cookbook.PrimaryFX(e.Module), e, others))
 	}
 	return out
 }
 
-func gp200Ingredient(device, kind, primary string, e gp200.Effect) cookbook.Ingredient {
-	in := cookbook.NewIngredient(device, kind, e.Name, gp200.InspiredBy(e.Name), primary, "", e.Name+" "+e.Module)
+// gp200Ingredient reduces one catalog entry. The GP-200's own catalog names the
+// hardware a model stands for but never says how hard it drives, so an amp
+// borrows the class another catalog states for that hardware - the same rule
+// Harvest applies to a preset whose device says nothing.
+func gp200Ingredient(device, kind, primary string, e gp200.Effect, others [][]cookbook.Ingredient) cookbook.Ingredient {
+	ref := gp200.InspiredBy(e.Name)
+	gain := ""
+	if kind == cookbook.KindAmp {
+		if character, ok := characterFrom(others, e.Name+" "+ref); ok {
+			gain = character.Gain
+		}
+	}
+	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Module)
 	in.Params = gp200ParamNames(e.Code)
 	return in
 }

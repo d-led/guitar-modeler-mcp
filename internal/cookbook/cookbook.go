@@ -250,7 +250,7 @@ func NewIngredient(device, kind, name, ref, primary, gain, desc string) Ingredie
 	if gain == "" && (kind == KindAmp || kind == KindBassAmp) {
 		gain = gainFromName(name)
 	}
-	class := ampGainTags[strings.ToLower(gain)]
+	class := gainClassTag(gain)
 	add(class)
 	// A gain character the catalog or the model's own name states outranks one a
 	// description merely mentions: an amp that is clean by its catalog but whose
@@ -268,6 +268,19 @@ func NewIngredient(device, kind, name, ref, primary, gain, desc string) Ingredie
 	}
 	sort.Strings(out)
 	return Ingredient{Device: device, Kind: kind, Name: name, Ref: ref, Tags: out}
+}
+
+// gainClassTag maps the spelling a caller uses to a gain class tag: a measured
+// class writes "highgain", the catalog table keys "high gain", and a catalog of
+// its own may write "high-gain". All three mean the same amp.
+func gainClassTag(gain string) string {
+	normal := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(gain)), "-", " ")
+	for key, tag := range ampGainTags {
+		if tag == normal || strings.ReplaceAll(key, "-", " ") == normal {
+			return tag
+		}
+	}
+	return ""
 }
 
 // ampGainFromName is how a catalog that carries no gain field still states the
@@ -430,20 +443,44 @@ func TagsIn(text string) []string { return tagsFor(text) }
 // dictionary. It deliberately only applies the more specific entries so a
 // block named "delay" does not also claim "pitch".
 func tagsFor(text string) []string {
-	lower := unspacedHyphens(strings.ToLower(text))
+	tokens := strings.FieldsFunc(unspacedHyphens(strings.ToLower(text)), notWord)
 	var out []string
 	used := map[string]bool{}
 	for _, k := range keywordTags {
-		if !strings.Contains(lower, unspacedHyphens(k.kw)) {
-			continue
-		}
-		if used[k.kw] {
+		if used[k.kw] || !startsWithWord(tokens, unspacedHyphens(strings.ToLower(k.kw))) {
 			continue
 		}
 		used[k.kw] = true
 		out = append(out, k.tag)
 	}
 	return out
+}
+
+// startsWithWord reports whether some word of the text starts where the keyword
+// starts. A keyword is a word prefix and not a substring: "Distortion" is a
+// drive and "Octaver" an octave, while "hall" inside "Marshall" is not a reverb.
+func startsWithWord(tokens []string, keyword string) bool {
+	words := strings.FieldsFunc(keyword, notWord)
+	if len(words) == 0 || len(tokens) < len(words) {
+		return false
+	}
+	for i := 0; i+len(words) <= len(tokens); i++ {
+		if wordsMatchAt(tokens[i:], words) {
+			return true
+		}
+	}
+	return false
+}
+
+// wordsMatchAt reports whether every keyword word is a prefix of the token at
+// the same position.
+func wordsMatchAt(tokens, words []string) bool {
+	for j, word := range words {
+		if !strings.HasPrefix(tokens[j], word) {
+			return false
+		}
+	}
+	return true
 }
 
 // tokenize splits text into lowercase word tokens.

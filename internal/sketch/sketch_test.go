@@ -6,6 +6,7 @@ import (
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
@@ -125,10 +126,26 @@ func TestAMeasuredToneIsSetOnTheAmpKnobsTheDeviceHas(t *testing.T) {
 	}
 }
 
-// TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose: a device whose catalog does
-// not tag its amps by gain still has the amp a person wants, and naming it is how
-// they get it instead of the first model every time.
-func TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose(t *testing.T) {
+// gp200AmpClass is the gain class the catalog states for a GP-200 model.
+func gp200AmpClass(t *testing.T, model string) string {
+	t.Helper()
+	items, err := ingredients.Lookup("gp200")
+	if err != nil {
+		t.Fatalf("look up the GP-200 catalog: %v", err)
+	}
+	for _, item := range items {
+		if item.Kind == cookbook.KindAmp && item.Name == model {
+			return cookbook.GainOf(item.Tags)
+		}
+	}
+	t.Fatalf("the GP-200 catalog has no amp called %q", model)
+	return ""
+}
+
+// TestANamedAmpIsUsedEvenWhenTheCatalogCouldChoose: naming an amp wins over
+// whatever the catalog would have picked, which is how a person overrides the
+// class the recipe asks for.
+func TestANamedAmpIsUsedEvenWhenTheCatalogCouldChoose(t *testing.T) {
 	crunch := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
 		{Kind: "amp", Tag: "crunch", Confidence: 1},
 	}}
@@ -137,8 +154,9 @@ func TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FromRecipe: %v", err)
 	}
-	if !noteContains(auto.Notes, "whose hardware the catalogs class crunch") {
-		t.Fatalf("notes = %v, want the stand-in named when nobody chooses", auto.Notes)
+	amp := blockOfRole(t, auto.Preset.Blocks(), xchange.RoleAmp)
+	if gain := gp200AmpClass(t, amp.Model); gain != "crunch" {
+		t.Fatalf("auto amp = %q classed %q, want a crunch amp: %v", amp.Model, gain, auto.Notes)
 	}
 
 	named, err := FromRecipe(crunch, nil, "gp200", "Riff", WithAmp("Mess4 LD"))
