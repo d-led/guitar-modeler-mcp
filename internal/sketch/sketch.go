@@ -248,16 +248,19 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 // ingredient names. A recipe harvested off one device keeps that identity, which is
 // what lets a preset cross over when neither catalog tags the block by character.
 func (s *sketch) sameHardware(ing recipe.Ingredient, kind string) (cookbook.Ingredient, bool) {
-	wanted := wordsOf(ing.Name + " " + ing.Ref)
+	wanted := cookbook.HardwareWords(ing.Name + " " + ing.Ref)
 	best, score := cookbook.Ingredient{}, 0
 	for _, model := range s.catalog {
 		if !containsKind([]string{kind}, model.Kind) {
 			continue
 		}
-		if shared(wanted, wordsOf(model.Name+" "+model.Ref)) > score {
-			best, score = model, shared(wanted, wordsOf(model.Name+" "+model.Ref))
+		if match := cookbook.SharedHardware(wanted, cookbook.HardwareWords(model.Name+" "+model.Ref)); match > score {
+			best, score = model, match
 		}
 	}
+	// Any shared word beats none: this picks the nearest model a device has, and
+	// the draft says which hardware it stands for, so a thin match is visible
+	// rather than silent.
 	return best, score > 0
 }
 
@@ -288,69 +291,6 @@ func nameOf(ing recipe.Ingredient) string {
 		return ing.Name
 	}
 	return ing.Tag
-}
-
-// wordsOf is the distinctive words of a description: short ones ("to", "2") say
-// nothing about which hardware a name means, and neither do the words every
-// description of that kind carries - every cabinet's text ends in "cabinet", so
-// on its own it would pair two unrelated speakers.
-func wordsOf(text string) map[string]bool {
-	words := map[string]bool{}
-	for _, word := range strings.FieldsFunc(strings.ToLower(text), notWord) {
-		if len(word) > 3 && !genericGearWords[word] && !isSpeakerCount(word) {
-			words[word] = true
-		}
-	}
-	return words
-}
-
-// isSpeakerCount reports whether a word is a cabinet's configuration, as in
-// "4x10": two cabinets of the same configuration are the same kind of cabinet,
-// which is what the class already says.
-func isSpeakerCount(word string) bool {
-	if strings.Count(word, "x") != 1 {
-		return false
-	}
-	drivers, inches, _ := strings.Cut(word, "x")
-	return isDigits(drivers) && isDigits(inches)
-}
-
-// isDigits reports whether a word is a number and nothing else.
-func isDigits(word string) bool {
-	for _, r := range word {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return word != ""
-}
-
-// genericGearWords are what a description says about the kind of thing rather
-// than about which one it is.
-var genericGearWords = map[string]bool{
-	"cabinet": true, "speaker": true, "speakers": true, "combo": true,
-	"vintage": true, "custom": true, "channel": true, "normal": true,
-	"amplifier": true, "pedal": true, "module": true, "emulation": true,
-}
-
-// shared counts the words two descriptions hold in common.
-func shared(left, right map[string]bool) int {
-	count := 0
-	for word := range left {
-		if right[word] {
-			count++
-		}
-	}
-	return count
-}
-
-// notWord splits a description on anything that is not part of a model name, so
-// "JMP50 (Jumper)" gives the words "jmp50" and "jumper".
-func notWord(r rune) bool { return !isWordRune(r) }
-
-// isWordRune is the alphabet a model name is written in, once lowercased.
-func isWordRune(r rune) bool {
-	return r >= '0' && r <= '9' || r >= 'a' && r <= 'z'
 }
 
 // gainNeighbours is the order a gain class borrows from when the device has no

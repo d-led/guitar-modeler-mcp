@@ -278,6 +278,87 @@ func gainFromName(name string) string {
 	return ""
 }
 
+// GainOf is the gain character a set of tags states, or "" when they state none.
+func GainOf(tags []string) string {
+	for _, tag := range tags {
+		switch tag {
+		case "clean", "edge", "crunch", "highgain":
+			return tag
+		}
+	}
+	return ""
+}
+
+// HardwareWords is what a description says about which hardware a model stands
+// for. Short words ("to", "2") say nothing, and neither do the words every
+// description of a kind carries - every cabinet's text ends in "cabinet", so on
+// its own it would pair two unrelated speakers - nor a speaker count, which the
+// cabinet class already says.
+func HardwareWords(text string) map[string]bool {
+	words := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(text), notWord) {
+		if len(word) > 3 && !genericGearWords[word] && !isSpeakerCount(word) {
+			words[word] = true
+		}
+	}
+	return words
+}
+
+// SharedHardware counts the hardware words two descriptions hold in common.
+func SharedHardware(left, right map[string]bool) int {
+	count := 0
+	for word := range left {
+		if right[word] {
+			count++
+		}
+	}
+	return count
+}
+
+// HardwareMatch is how strongly two descriptions name the same hardware: the
+// number of distinctive words they share.
+func HardwareMatch(left, right string) int {
+	return SharedHardware(HardwareWords(left), HardwareWords(right))
+}
+
+// genericGearWords are what a description says about the kind of thing rather
+// than about which one it is.
+var genericGearWords = map[string]bool{
+	"cabinet": true, "speaker": true, "speakers": true, "combo": true,
+	"vintage": true, "custom": true, "channel": true, "normal": true,
+	"amplifier": true, "pedal": true, "module": true, "emulation": true,
+}
+
+// notWord splits a description on anything that is not part of a model name, so
+// "JMP50 (Jumper)" gives the words "jmp50" and "jumper".
+func notWord(r rune) bool { return !isWordRune(r) }
+
+// isWordRune is the alphabet a model name is written in, once lowercased.
+func isWordRune(r rune) bool {
+	return r >= '0' && r <= '9' || r >= 'a' && r <= 'z'
+}
+
+// isSpeakerCount reports whether a word is a cabinet's configuration, as in
+// "4x10": two cabinets of the same configuration are the same kind of cabinet,
+// which is what the class already says.
+func isSpeakerCount(word string) bool {
+	if strings.Count(word, "x") != 1 {
+		return false
+	}
+	drivers, inches, _ := strings.Cut(word, "x")
+	return isDigits(drivers) && isDigits(inches)
+}
+
+// isDigits reports whether a word is a number and nothing else.
+func isDigits(word string) bool {
+	for _, r := range word {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return word != ""
+}
+
 // GainFromName is the gain character a model's own name states, or "" when the
 // name says nothing about gain. A catalog that carries no gain field still names
 // its amps CLEAN, CRUNCH, LEAD or HI GAIN, and a harvest reads that name.

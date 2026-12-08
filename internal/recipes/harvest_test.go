@@ -90,10 +90,11 @@ func TestAHarvestedReverbReadsAsATailInSeconds(t *testing.T) {
 	}
 }
 
-// TestAnAmpNoTagClassifiesIsStillHarvested: a preset is never refused for want
-// of a tag. The block travels by name and by the hardware it stands for, and the
-// gain is named as the thing this library could not read.
-func TestAnAmpNoTagClassifiesIsStillHarvested(t *testing.T) {
+// TestAHarvestedAmpTakesItsClassFromItsHardware: a preset is never refused for
+// want of a tag. The block travels by name and by the hardware it stands for, and
+// the class comes from whichever catalog states it - here the hardware a Gigboard
+// amp models.
+func TestAHarvestedAmpTakesItsClassFromItsHardware(t *testing.T) {
 	preset := presetOf("Mystery", xchange.Block{
 		Model:   "MK IV Purple",
 		BasedOn: "Mesa Boogie Mark IV",
@@ -103,12 +104,34 @@ func TestAnAmpNoTagClassifiesIsStillHarvested(t *testing.T) {
 
 	entry, err := Harvest(preset, "gigboard", "Mystery")
 	if err != nil {
-		t.Fatalf("harvest an amp no catalog tags: %v", err)
+		t.Fatalf("harvest an amp its own catalog does not tag: %v", err)
+	}
+
+	if entry.Recipe.GainClass != "highgain" {
+		t.Errorf("the Mesa Boogie Mark IV is a high-gain amp, harvested %q", entry.Recipe.GainClass)
+	}
+	amp := ingredientByTag(t, entry.Recipe, "highgain")
+	if amp.Name != "MK IV Purple" || amp.Ref != "Mesa Boogie Mark IV" {
+		t.Errorf("the amp should keep its identity, harvested %q standing for %q", amp.Name, amp.Ref)
+	}
+	if !strings.Contains(amp.Reason, "states highgain") {
+		t.Errorf("the reason should say what stated the class, got %q", amp.Reason)
+	}
+}
+
+// TestAnAmpNoCatalogCanPlaceKeepsItsIdentity: hardware nothing documents is still
+// harvested. The class is named as the thing that could not be read.
+func TestAnAmpNoCatalogCanPlaceKeepsItsIdentity(t *testing.T) {
+	preset := presetOf("Mystery", xchange.Block{Model: "Some Amp", Role: xchange.RoleAmp, Enabled: true})
+
+	entry, err := Harvest(preset, "gigboard", "Mystery")
+	if err != nil {
+		t.Fatalf("harvest an amp nobody can place: %v", err)
 	}
 
 	amp := ingredientByTag(t, entry.Recipe, "unknown")
-	if amp.Name != "MK IV Purple" || amp.Ref != "Mesa Boogie Mark IV" {
-		t.Errorf("the amp should keep its identity, harvested %q standing for %q", amp.Name, amp.Ref)
+	if amp.Name != "Some Amp" {
+		t.Errorf("the amp should keep its name, harvested %q", amp.Name)
 	}
 	if entry.Recipe.GainClass != "unknown" {
 		t.Errorf("an unread gain is named as unread, got %q", entry.Recipe.GainClass)

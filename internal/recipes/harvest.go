@@ -232,29 +232,23 @@ func decibelOfPercent(percent float64) float64 {
 // it emulates. A device whose catalog carries no gain field is still readable, so
 // a preset from it can be harvested rather than refused.
 func gainOfBlock(block xchange.Block, entry cookbook.Ingredient) (gain, stated string) {
-	if gain := gainOf(entry.Tags); gain != "" && gain != "unknown" {
+	if gain := cookbook.GainOf(entry.Tags); gain != "" {
 		return gain, "whose catalog tags read " + gain
 	}
 	if gain := cookbook.GainFromName(block.Model); gain != "" {
 		return gain, "which states " + gain + " in its own name"
 	}
 	for _, tag := range cookbook.TagsIn(block.Model + " " + block.BasedOn) {
-		if gainOf([]string{tag}) != "unknown" {
+		if cookbook.GainOf([]string{tag}) != "" {
 			return tag, "whose emulated hardware says " + tag
 		}
 	}
-	return "unknown", "which states no gain character this library can read"
-}
-
-// gainOf reads the gain character the catalog's tags give an amp.
-func gainOf(tags []string) string {
-	for _, tag := range tags {
-		switch tag {
-		case "clean", "edge", "crunch", "highgain":
-			return tag
-		}
+	// Nothing here says what it sounds like, but the hardware it stands for may be
+	// classed in another device's catalog, which is this tool's own knowledge.
+	if character, ok := ingredients.CharacterOf(block.Model + " " + block.BasedOn); ok {
+		return character.Gain, fmt.Sprintf("whose hardware %s states %s", character.Model, character.Gain)
 	}
-	return "unknown"
+	return "unknown", "which states no gain character this library can read"
 }
 
 // effectTag is the first tag the recipe vocabulary knows, so a device's own

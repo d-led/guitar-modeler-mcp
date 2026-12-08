@@ -31,6 +31,54 @@ func Lookup(device string) ([]cookbook.Ingredient, error) {
 	return nil, fmt.Errorf("unknown device %q", device)
 }
 
+// Character is the gain class the catalogs state for a piece of hardware, and the
+// model that states it. It is this tool's own knowledge base read across devices:
+// a device whose catalog tags nothing still brings the hardware with it, and
+// another device's catalog may say what that hardware sounds like.
+type Character struct {
+	Gain  string
+	Model string
+}
+
+// characterEvidence is how many hardware words a model has to share with the
+// hardware asked about before its class counts as a statement about that
+// hardware: one word is often only the brand, and a brand is no gain class.
+const characterEvidence = 2
+
+// CharacterOf finds the class the catalogs state for the hardware a block stands
+// for, or nothing when no catalog says.
+func CharacterOf(hardware string) (Character, bool) {
+	wanted := cookbook.HardwareWords(hardware)
+	var (
+		best  Character
+		score int
+	)
+	for _, catalog := range catalogs() {
+		for _, item := range catalog {
+			if item.Kind != cookbook.KindAmp && item.Kind != cookbook.KindBassAmp {
+				continue
+			}
+			gain := cookbook.GainOf(item.Tags)
+			match := cookbook.SharedHardware(wanted, cookbook.HardwareWords(item.Name+" "+item.Ref))
+			if gain == "" || match <= score {
+				continue
+			}
+			best, score = Character{Gain: gain, Model: item.Name}, match
+		}
+	}
+	return best, score >= characterEvidence
+}
+
+// catalogs is every catalog this tool can read, which is what makes a harvest
+// able to read a character no single device states.
+func catalogs() [][]cookbook.Ingredient {
+	out := [][]cookbook.Ingredient{fromGigboard(), fromQC(), fromWaza(), fromGP200(), fromMooer(mooer.Default())}
+	for _, model := range thr.Models() {
+		out = append(out, fromTHR(model))
+	}
+	return out
+}
+
 // familyCatalog is the catalog of a device named by its family: the Gigboard, the
 // Quad Cortex and the Waza Air have one model each, and the Mooer family means
 // whichever unit the file came off.
