@@ -39,6 +39,10 @@ const (
 	ParamTimeMS = "time_ms"
 	// ParamFeedbackDB is a delay's repeat-to-repeat level drop, in dB.
 	ParamFeedbackDB = "feedback_db"
+	// ParamResonance is a modulation effect's feedback, in per cent of the knob's
+	// travel: on a flanger or a phaser the same knob is resonance, not a repeat
+	// level, and a percentage of it is no decibel value.
+	ParamResonance = "resonance"
 	// ParamWetDB is a delay's first repeat against the dry note, in dB.
 	ParamWetDB = "wet_db"
 	// ParamRT60S is a reverb's time to fall 60 dB, in seconds.
@@ -81,8 +85,8 @@ func ToneParams() []string {
 // ParamNames lists the whole vocabulary, so a consumer can reject a key it does
 // not know instead of silently ignoring a setting.
 func ParamNames() []string {
-	return append([]string{ParamTimeMS, ParamFeedbackDB, ParamWetDB, ParamRT60S, ParamDamping, ParamRateHz, ParamDepth, ParamFlatness},
-		ToneParams()...)
+	return append([]string{ParamTimeMS, ParamFeedbackDB, ParamResonance, ParamWetDB, ParamRT60S, ParamDamping,
+		ParamRateHz, ParamDepth, ParamFlatness}, ToneParams()...)
 }
 
 // ParamUnits is the unit each parameter is measured in. A device knob takes the
@@ -93,6 +97,7 @@ func ParamUnits() map[string]string {
 	return map[string]string{
 		ParamTimeMS:     "ms",
 		ParamFeedbackDB: "dB",
+		ParamResonance:  "%",
 		ParamWetDB:      "dB",
 		ParamRT60S:      "s",
 		ParamDamping:    "ratio",

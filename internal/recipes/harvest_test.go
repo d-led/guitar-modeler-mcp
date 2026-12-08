@@ -355,3 +355,31 @@ func paramValue(block xchange.Block, canonical string) float64 {
 	}
 	return 0
 }
+
+// TestAFlangersFeedbackIsResonanceNotARepeatLevel: both knobs are labelled
+// feedback, but a delay's is a level in decibels and a flanger's is resonance in
+// per cent. Reading the second as the first would invent a repeat the pedal does
+// not have.
+func TestAFlangersFeedbackIsResonanceNotARepeatLevel(t *testing.T) {
+	preset := presetOf("Both",
+		xchange.Block{Model: "11 EPB II Crunch", Role: xchange.RoleAmp, Enabled: true},
+		xchange.Block{Model: "AIR Flanger", Role: xchange.RoleFX, Enabled: true, Params: []xchange.Param{
+			{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitPercent, Value: 50},
+		}},
+		xchange.Block{Model: "AIR Delay", Role: xchange.RoleFX, Enabled: true, Params: []xchange.Param{
+			{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitPercent, Value: 50},
+		}},
+	)
+
+	entry, err := Harvest(preset, "gigboard", "Both")
+	if err != nil {
+		t.Fatalf("harvest a chain with both knobs: %v", err)
+	}
+
+	if got := ingredientByTag(t, entry.Recipe, "flanger").Params[recipe.ParamResonance]; got != 50 {
+		t.Errorf("the flanger's feedback is 50 %% resonance, harvested %g", got)
+	}
+	if got := ingredientByTag(t, entry.Recipe, "delay").Params[recipe.ParamFeedbackDB]; got != -6.02 {
+		t.Errorf("half the signal back is -6.02 dB per repeat, harvested %g", got)
+	}
+}

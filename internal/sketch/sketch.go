@@ -640,20 +640,24 @@ func anyCanonical(set map[string]bool, canonicals []string) bool {
 
 // paramWords says what a measured knob is, in the words a player uses.
 func paramWords(param xchange.Param) string {
-	if name, ok := paramHuman[paramNameOf(param.Canonical)]; ok {
+	if name, ok := paramHuman[paramNameOf(param)]; ok {
 		return name
 	}
 	return param.Canonical
 }
 
-// paramNameOf is the recipe name behind a canonical knob name.
-func paramNameOf(canonical string) string {
+// paramNameOf is the recipe name behind a knob. The unit tells two knobs with one
+// name apart: a delay's feedback is a level in decibels, a flanger's is resonance
+// in per cent, and calling the second a repeat level would be a lie.
+func paramNameOf(param xchange.Param) string {
 	for _, name := range recipe.ParamNames() {
-		if knob, ok := effectKnobs[name]; ok && anyCanonical(map[string]bool{canonical: true}, knob.canonicals) {
-			return name
+		knob, ok := effectKnobs[name]
+		if !ok || knob.unit != param.Unit || !anyCanonical(map[string]bool{param.Canonical: true}, knob.canonicals) {
+			continue
 		}
+		return name
 	}
-	return canonical
+	return param.Canonical
 }
 
 // unitWord is a unit as a person says it.
@@ -676,6 +680,7 @@ var unitWords = map[xchange.Unit]string{
 var paramHuman = map[string]string{
 	recipe.ParamTimeMS:     "echo time",
 	recipe.ParamFeedbackDB: "repeat level",
+	recipe.ParamResonance:  "resonance",
 	recipe.ParamWetDB:      "echo level",
 	recipe.ParamRT60S:      "room decay",
 	recipe.ParamDamping:    "room tone",
@@ -1012,6 +1017,7 @@ var effectKnobs = map[string]struct {
 }{
 	recipe.ParamTimeMS:     {canonicals: []string{"time"}, unit: xchange.UnitMillisecond, scale: 1},
 	recipe.ParamFeedbackDB: {canonicals: []string{"feedback"}, unit: xchange.UnitDecibel, scale: 1},
+	recipe.ParamResonance:  {canonicals: []string{"feedback"}, unit: xchange.UnitPercent, scale: 1},
 	recipe.ParamWetDB:      {canonicals: []string{"mix", "wet", "level"}, unit: xchange.UnitDecibel, scale: 1},
 	recipe.ParamRT60S:      {canonicals: []string{"decay", "time"}, unit: xchange.UnitSecond, scale: 1},
 	recipe.ParamRateHz:     {canonicals: []string{"rate", "speed"}, unit: xchange.UnitHertz, scale: 1},

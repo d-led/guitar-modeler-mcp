@@ -213,7 +213,12 @@ func recipeParamFor(p xchange.Param, tag string) (string, bool) {
 		}
 		return recipe.ParamTimeMS, p.Unit == xchange.UnitMillisecond
 	case "feedback":
-		return recipe.ParamFeedbackDB, true
+		if tag == "delay" {
+			return recipe.ParamFeedbackDB, true
+		}
+		// On a flanger or a phaser the same knob is resonance, and its percentage is
+		// not a level to convert into decibels.
+		return recipe.ParamResonance, p.Unit == xchange.UnitPercent
 	case "mix", "wet":
 		return recipe.ParamWetDB, true
 	case "rate", "speed":
@@ -231,6 +236,9 @@ func recripocalValue(p xchange.Param, name string) (float64, bool) {
 	case xchange.UnitMillisecond, xchange.UnitSecond, xchange.UnitHertz:
 		return p.Value, true
 	case xchange.UnitPercent:
+		if name == recipe.ParamResonance {
+			return p.Value, true
+		}
 		if name == recipe.ParamDepth {
 			return p.Value / 100, true
 		}
