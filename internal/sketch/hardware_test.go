@@ -50,6 +50,69 @@ func TestAHarvestedAmpLandsOnTheHardwareItStandsFor(t *testing.T) {
 	}
 }
 
+// cabOf is the cab a draft carried, if it carried one.
+func cabOf(t *testing.T, result Result) string {
+	t.Helper()
+	for _, block := range result.Preset.Blocks() {
+		if block.Role == "cab" {
+			return block.Model
+		}
+	}
+	t.Fatalf("the draft has no cab: %+v", result.Preset)
+	return ""
+}
+
+// TestAHarvestedCabLandsOnTheSameSpeaker: a cabinet is more than its speaker
+// count, so a draft looks for the speaker that was in the room before the one
+// with the right number of drivers.
+func TestAHarvestedCabLandsOnTheSameSpeaker(t *testing.T) {
+	harvested := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "crunch",
+		Ingredients: []recipe.Ingredient{
+			{Kind: "amp", Tag: "crunch", Reason: "harvested", Confidence: 1},
+			{Kind: "cab", Tag: "4x10", Name: "Bellman 2",
+				Ref: `Fender® '59 Bassman® 4x10" cabinet`, Reason: "harvested", Confidence: 1},
+		},
+	}
+
+	result, err := FromRecipe(harvested, nil, "gigboard", "Bassman")
+	if err != nil {
+		t.Fatalf("draft a harvested cabinet: %v", err)
+	}
+
+	if got := cabOf(t, result); got != "4x10 Tweed Bass" {
+		t.Errorf("the Gigboard's Fender 59 Bassman stands for the same speaker, drafted %q", got)
+	}
+}
+
+// TestTwoCabinetsSharingOnlyTheirKindAreNotTheSameSpeaker: every cabinet
+// description ends in the word cabinet, so that word must not pair a Bassman
+// with a Deluxe.
+func TestTwoCabinetsSharingOnlyTheirKindAreNotTheSameSpeaker(t *testing.T) {
+	harvested := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "clean",
+		Ingredients: []recipe.Ingredient{
+			{Kind: "amp", Tag: "clean", Reason: "harvested", Confidence: 1},
+			{Kind: "cab", Tag: "2x12", Name: "Some Duo", Ref: "A 2x12 cabinet",
+				Reason: "harvested", Confidence: 1},
+		},
+	}
+
+	result, err := FromRecipe(harvested, nil, "gigboard", "Duo")
+	if err != nil {
+		t.Fatalf("draft a cabinet nobody can place: %v", err)
+	}
+
+	if notesMention(result.Notes, "which stands for the same speaker") {
+		t.Errorf("an unplaceable cabinet must not claim a match, got %v", result.Notes)
+	}
+	if got := cabOf(t, result); got != "2x12 AC Blue" && got != "2x12 B30" && got != "2x12 Black Panel Duo" {
+		t.Errorf("the draft should fall back to a 2x12, drafted %q", got)
+	}
+}
+
 // TestAHarvestedEffectLandsOnTheHardwareItStandsFor: the same rule carries an
 // effect whose class the recipe does not know.
 func TestAHarvestedEffectLandsOnTheHardwareItStandsFor(t *testing.T) {

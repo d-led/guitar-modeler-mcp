@@ -31,8 +31,9 @@ func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 				"%s is not in the %s catalog, so its character comes from its own name", block.Model, device))
 		}
 		if isAmp(block.Role) {
-			r.GainClass = gainOfBlock(block, entry)
-			r.Ingredients = append(r.Ingredients, ampIngredient(block, entry, r.GainClass))
+			gain, stated := gainOfBlock(block, entry)
+			r.GainClass = gain
+			r.Ingredients = append(r.Ingredients, ampIngredient(block, entry, gain, stated))
 			continue
 		}
 		if block.Role == xchange.RoleCab {
@@ -100,7 +101,7 @@ func cabIngredient(block xchange.Block, entry cookbook.Ingredient, uncertain *[]
 // ampIngredient names the amp by the gain class its catalog tags give it, and
 // carries the front panel it was dialled to, so the recipe returns the dial and
 // not only the shape of the chain.
-func ampIngredient(block xchange.Block, entry cookbook.Ingredient, gain string) recipe.Ingredient {
+func ampIngredient(block xchange.Block, entry cookbook.Ingredient, gain, stated string) recipe.Ingredient {
 	kind := cookbook.KindAmp
 	if entry.Kind == cookbook.KindBassAmp {
 		kind = cookbook.KindBassAmp
@@ -110,7 +111,7 @@ func ampIngredient(block xchange.Block, entry cookbook.Ingredient, gain string) 
 		Tag:        gain,
 		Name:       block.Model,
 		Ref:        hardwareOf(block, entry),
-		Reason:     fmt.Sprintf("harvested from %s, whose tags read %s", block.Model, strings.Join(entry.Tags, ", ")),
+		Reason:     fmt.Sprintf("harvested from %s, %s", block.Model, stated),
 		Confidence: 1,
 		Params:     toneOf(block),
 	}
@@ -230,19 +231,19 @@ func decibelOfPercent(percent float64) float64 {
 // then the model's own name ("LEAD MODERN", "HI GAIN CLASSIC"), then the hardware
 // it emulates. A device whose catalog carries no gain field is still readable, so
 // a preset from it can be harvested rather than refused.
-func gainOfBlock(block xchange.Block, entry cookbook.Ingredient) string {
+func gainOfBlock(block xchange.Block, entry cookbook.Ingredient) (gain, stated string) {
 	if gain := gainOf(entry.Tags); gain != "" && gain != "unknown" {
-		return gain
+		return gain, "whose catalog tags read " + gain
 	}
 	if gain := cookbook.GainFromName(block.Model); gain != "" {
-		return gain
+		return gain, "which states " + gain + " in its own name"
 	}
 	for _, tag := range cookbook.TagsIn(block.Model + " " + block.BasedOn) {
-		if gain := gainOf([]string{tag}); gain != "unknown" {
-			return gain
+		if gainOf([]string{tag}) != "unknown" {
+			return tag, "whose emulated hardware says " + tag
 		}
 	}
-	return "unknown"
+	return "unknown", "which states no gain character this library can read"
 }
 
 // gainOf reads the gain character the catalog's tags give an amp.

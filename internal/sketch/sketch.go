@@ -291,15 +291,46 @@ func nameOf(ing recipe.Ingredient) string {
 }
 
 // wordsOf is the distinctive words of a description: short ones ("to", "2") say
-// nothing about which hardware a name means.
+// nothing about which hardware a name means, and neither do the words every
+// description of that kind carries - every cabinet's text ends in "cabinet", so
+// on its own it would pair two unrelated speakers.
 func wordsOf(text string) map[string]bool {
 	words := map[string]bool{}
 	for _, word := range strings.FieldsFunc(strings.ToLower(text), notWord) {
-		if len(word) > 3 {
+		if len(word) > 3 && !genericGearWords[word] && !isSpeakerCount(word) {
 			words[word] = true
 		}
 	}
 	return words
+}
+
+// isSpeakerCount reports whether a word is a cabinet's configuration, as in
+// "4x10": two cabinets of the same configuration are the same kind of cabinet,
+// which is what the class already says.
+func isSpeakerCount(word string) bool {
+	if strings.Count(word, "x") != 1 {
+		return false
+	}
+	drivers, inches, _ := strings.Cut(word, "x")
+	return isDigits(drivers) && isDigits(inches)
+}
+
+// isDigits reports whether a word is a number and nothing else.
+func isDigits(word string) bool {
+	for _, r := range word {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return word != ""
+}
+
+// genericGearWords are what a description says about the kind of thing rather
+// than about which one it is.
+var genericGearWords = map[string]bool{
+	"cabinet": true, "speaker": true, "speakers": true, "combo": true,
+	"vintage": true, "custom": true, "channel": true, "normal": true,
+	"amplifier": true, "pedal": true, "module": true, "emulation": true,
 }
 
 // shared counts the words two descriptions hold in common.
@@ -632,6 +663,9 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 		}
 		return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
 	}
+	if block, ok := s.cabOfHardware(); ok {
+		return block, true, nil
+	}
 	if class, ok := s.cabClass(); ok {
 		return s.cabOfClass(class)
 	}
@@ -643,6 +677,25 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 	s.note("the cab is %s, the catalog's first: a recording does not say which speaker was in the room",
 		chosen.Name)
 	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+}
+
+// cabOfHardware is the cabinet that stands for the same speaker the recipe was
+// harvested from, which is nearer than the right number of speakers of the wrong
+// make: a Bassman 4x10 and a modern 4x10 are both 4x10, and only one of them is
+// the amp it was played through.
+func (s *sketch) cabOfHardware() (xchange.Block, bool) {
+	for _, ing := range s.recipe.Ingredients {
+		if ing.Kind != cookbook.KindCab {
+			continue
+		}
+		model, ok := s.sameHardware(ing, cookbook.KindCab)
+		if !ok {
+			continue
+		}
+		s.note("the %s cab is %s, which stands for the same speaker", s.deviceName(), model.Name)
+		return xchange.Block{Model: model.Name, BasedOn: model.Ref, Role: xchange.RoleCab, Enabled: true}, true
+	}
+	return xchange.Block{}, false
 }
 
 // cabClass is the speaker configuration the recipe carries, which is what a
