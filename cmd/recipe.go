@@ -155,9 +155,10 @@ func newRecipeHarvestCmd() *cobra.Command {
 		Use:   "harvest <preset>",
 		Short: "Write a preset you already play down as a library entry",
 		Long: "Read a preset in any format this tool decodes and write it down as a recipe: the " +
-			"gain class from the amp's catalog tags, the effects from the blocks it plays, and " +
-			"every value the preset stores in the units the recipe speaks. Without --out the entry " +
-			"is printed, so you can look before you keep it.",
+			"gain class the amp states, the effects from the blocks it plays, and every value the " +
+			"preset stores in the units the recipe speaks. Each block keeps the model it came from " +
+			"and the hardware that model stands for, so another device can be offered the same " +
+			"hardware. Without --out the entry is printed, so you can look before you keep it.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runRecipeHarvest(cmd, args[0], flags)
