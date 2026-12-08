@@ -445,3 +445,15 @@ func isNotACabinetSlot(in cookbook.Ingredient) bool {
 		strings.Contains(lower, "user ir") ||
 		strings.Contains(lower, "simulat")
 }
+
+// TestTheMooerFamilyNameFindsItsCatalog: a .mo file names its model inside, so the
+// family name has to resolve without one being chosen first.
+func TestTheMooerFamilyNameFindsItsCatalog(t *testing.T) {
+	catalog, err := Lookup("mooer")
+	if err != nil {
+		t.Fatalf("the mooer family should resolve: %v", err)
+	}
+	if len(catalog) == 0 {
+		t.Fatal("the mooer family resolved to an empty catalog")
+	}
+}

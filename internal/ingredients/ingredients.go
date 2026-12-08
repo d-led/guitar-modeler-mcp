@@ -22,31 +22,53 @@ import (
 // The tags are derived statically from each catalog's own fields (category,
 // gain character, speaker config) plus the keyword dictionary in cookbook.go.
 func Lookup(device string) ([]cookbook.Ingredient, error) {
-	d := strings.ToLower(strings.TrimSpace(device))
-	switch d {
-	case "gigboard", "headrush", "headrush-gigboard":
-		return fromGigboard(), nil
-	case "quad-cortex", "quad cortex", "qc", "neural-dsp-quad-cortex":
-		return fromQC(), nil
-	case "wazaair", "waza", "waza-air", "boss-waza-air":
-		return fromWaza(), nil
+	if catalog, ok := familyCatalog(strings.ToLower(strings.TrimSpace(device))); ok {
+		return catalog, nil
 	}
+	if catalog, ok := modelCatalog(strings.ToLower(strings.TrimSpace(device))); ok {
+		return catalog, nil
+	}
+	return nil, fmt.Errorf("unknown device %q", device)
+}
+
+// familyCatalog is the catalog of a device named by its family: the Gigboard, the
+// Quad Cortex and the Waza Air have one model each, and the Mooer family means
+// whichever unit the file came off.
+func familyCatalog(device string) ([]cookbook.Ingredient, bool) {
+	switch device {
+	case "gigboard", "headrush", "headrush-gigboard":
+		return fromGigboard(), true
+	case "quad-cortex", "quad cortex", "qc", "neural-dsp-quad-cortex":
+		return fromQC(), true
+	case "wazaair", "waza", "waza-air", "boss-waza-air":
+		return fromWaza(), true
+	case "mooer":
+		// The file names the model and the preset format is shared, so the family
+		// name resolves to the default one's catalog.
+		return fromMooer(mooer.Default()), true
+	}
+	return nil, false
+}
+
+// modelCatalog is the catalog of a device named by its model, which is how a file
+// that says which unit it came off is read.
+func modelCatalog(device string) ([]cookbook.Ingredient, bool) {
 	for _, m := range gp200.Models() {
-		if strings.EqualFold(m.Name, d) {
-			return fromGP200(), nil
+		if strings.EqualFold(m.Name, device) {
+			return fromGP200(), true
 		}
 	}
 	for _, m := range mooer.Models() {
-		if strings.EqualFold(m.Name, d) {
-			return fromMooer(m), nil
+		if strings.EqualFold(m.Name, device) {
+			return fromMooer(m), true
 		}
 	}
 	for _, t := range thr.Models() {
-		if strings.EqualFold(t.Name, d) {
-			return fromTHR(t), nil
+		if strings.EqualFold(t.Name, device) {
+			return fromTHR(t), true
 		}
 	}
-	return nil, fmt.Errorf("unknown device %q", device)
+	return nil, false
 }
 
 func fromGigboard() []cookbook.Ingredient {
