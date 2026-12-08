@@ -45,10 +45,9 @@ func newConfigureCmd() *cobra.Command {
 		Long: "Answer a few questions in the words a player uses and get a preset out. Nothing " +
 			"asks for a unit: a space is named and an echo is named, and the milliseconds a " +
 			"delay takes are calculated from the tempo and the note value. Inside a terminal " +
-			"the questions are a built-in wizard - the arrow keys move, enter picks, a number " +
-			"picks in one press and q leaves - with nothing to install; a pipe answers with " +
-			"the same numbers, and the flags answer everything, so the pipeline runs without " +
-			"anyone watching.",
+			"the questions are gum menus when gum is installed, the built-in wizard (arrow " +
+			"keys, enter, or the number beside an option) when it is not, numbered answers " +
+			"from a pipe, and the flags when nobody is watching.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return runConfigure(cmd, flags) },
 	}
@@ -110,10 +109,20 @@ func runConfigure(cmd *cobra.Command, flags configureFlags) error {
 	return printJSON(cmd.OutOrStdout(), written)
 }
 
-// asker is the wizard: the arrow keys on a terminal, the numbered list when the
-// input already holds answers, and nothing at all when nobody is answering.
+// asker is the wizard the terminal gets: gum's menus when gum is installed, the
+// built-in wizard when it is not, the numbered list when the input already holds
+// answers, and nothing at all when nobody is answering.
 func asker() (configure.Asker, func()) {
-	if term.IsTerminal(int(os.Stdin.Fd())) {
+	return askerWith(configure.Available(), term.IsTerminal(int(os.Stdin.Fd())))
+}
+
+// askerWith is asker with its two facts passed in, so what the terminal gets can
+// be tested without installing anything.
+func askerWith(gumInstalled, terminal bool) (configure.Asker, func()) {
+	if gumInstalled && terminal {
+		return configure.Gum{}, func() {}
+	}
+	if terminal {
 		wizard := configure.NewTerminal(os.Stdin, os.Stdout)
 		return wizard, wizard.Restore
 	}
