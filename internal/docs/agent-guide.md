@@ -1387,16 +1387,19 @@ tempo field, so an effect added on the unit follows the same beat.
 
 ### Naming the model yourself
 
-Some catalogs do not tag amps by gain, so a draft returns their first amp every
-time; `amp` and `cab` (`--amp`, `--cab`) say which model, and `models`
-(`list_models`) lists the names a device takes.
+A device whose catalog states no gain character is searched by the class another
+catalog states for the same hardware, so a high-gain word reaches a JCM800 and not
+its first amp; `amp` and `cab` (`--amp`, `--cab`) name the model for taste, and
+`models` (`list_models`) lists the names a device takes.
 
 ### Harvesting a tone you already play
 
 `recipe` `action=harvest` (CLI `gmm recipe harvest <preset> --out mine.json`) reads
 any preset this tool decodes into an entry - chain, effects, the amp's front panel,
-the cabinet's speakers - and `--library` puts it beside the shipped shelf, a
-same-named entry winning. A recording outranks a stored dial.
+the cabinet's speakers - keeping each block with the model it came from and the
+hardware that model stands for, so the entry crosses to any device, and refusing a
+preset for want of a tag never happens. `--library` puts it beside the shipped
+shelf, a same-named entry winning. A recording outranks a stored dial.
 
 ### Starting from a recipe instead of a recording
 
