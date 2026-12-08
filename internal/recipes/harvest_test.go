@@ -383,3 +383,25 @@ func TestAFlangersFeedbackIsResonanceNotARepeatLevel(t *testing.T) {
 		t.Errorf("half the signal back is -6.02 dB per repeat, harvested %g", got)
 	}
 }
+
+// TestAMooerAmpIsClassedByItsOwnManual: the GE200's manual names each amp's
+// channel, so a harvest reads the class from the device's own catalog instead of
+// borrowing one from another device.
+func TestAMooerAmpIsClassedByItsOwnManual(t *testing.T) {
+	preset := presetOf("Manual",
+		xchange.Block{Model: "HT CLUB DS", BasedOn: "Blackstar HT Stage 100", Role: xchange.RoleAmp, Enabled: true},
+	)
+
+	entry, err := Harvest(preset, "ge200", "Manual")
+	if err != nil {
+		t.Fatalf("harvest a Mooer amp: %v", err)
+	}
+
+	if entry.Recipe.GainClass != "highgain" {
+		t.Errorf("the HT Stage 100's distortion channel is high gain, harvested %q", entry.Recipe.GainClass)
+	}
+	amp := ingredientByTag(t, entry.Recipe, "highgain")
+	if !strings.Contains(amp.Reason, "whose catalog tags read highgain") {
+		t.Errorf("the reason should say the catalog stated it, got %q", amp.Reason)
+	}
+}

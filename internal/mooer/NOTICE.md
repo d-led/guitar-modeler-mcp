@@ -23,6 +23,16 @@ firmware.
   checksum rule (the u16 sum of bytes 0x200..0x7FF) is verified against two real
   exports, and the cab block's MIC and TUBE knobs are selectors over the editor's
   own lists (ten microphones, four tube types).
+- **Gain characters** (`character.go`) are the manual's own, not an inference from
+  the sound: the amp table gives each model a clean (CL), overdrive (OD) or
+  distortion (DS) channel, and the manual's starting settings group the
+  single-channel models by what they are played for (Jazz 120 and 65 US TW under
+  clean, 65 US DX and UK30 OD under edge of breakup, J800, PLX 100, HWT 4103 and
+  CITRUS 50 under classic rock, POWERBELL DS, TRI REC DS, PV 5050 DS and EV 5050 DS
+  under metal, MARK V DS and SLOW 100 DS under lead). The same groupings were
+  cross-checked against a published summary of that manual's tables
+  (tonelify.com/gear/mooer-ge200, whose sources list the Mooer GE200 owner's
+  manual). Models neither source places are listed as unread rather than guessed.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.
 
 ### GE100 Pro (`ge100pro.go`, `ge100procodec.go`, `ge100pro_catalog_data.go`)

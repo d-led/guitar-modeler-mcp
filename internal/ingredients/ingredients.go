@@ -305,7 +305,8 @@ func fromWaza() []cookbook.Ingredient {
 func fromMooer(m mooer.Model) []cookbook.Ingredient {
 	var out []cookbook.Ingredient
 	for _, a := range m.Amps {
-		in := cookbook.NewIngredient(m.Name, cookbook.KindAmp, a.Name, a.InspiredBy, cookbook.KindAmp, "", a.Name)
+		in := cookbook.NewIngredient(m.Name, cookbook.KindAmp, a.Name, a.InspiredBy, cookbook.KindAmp,
+			mooer.GainClass(a.Name), a.Name)
 		in.Params = mooer.ModuleKnobs("amp")
 		out = append(out, in)
 	}
