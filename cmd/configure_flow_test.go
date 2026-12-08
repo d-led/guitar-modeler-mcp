@@ -32,17 +32,17 @@ func TestTheConfigureWizardStartsWithARecipeAndEndsWithTheOutput(t *testing.T) {
 	}
 }
 
-// TestTheOutputQuestionOffersTheUnitsByTheirNames: the report is written for a
-// unit a person recognises, or for no unit at all.
+// TestTheMappingQuestionLeavesTheSketchNeutralFirst: a device is a place to put the
+// sketch, so the neutral preset is the first answer and the units follow it.
 func TestTheOutputQuestionOffersTheUnitsByTheirNames(t *testing.T) {
 	choices := outputChoices()
 
 	if choices[0] != neutralChoice {
-		t.Errorf("the first output is %q, want the neutral preset", choices[0])
+		t.Errorf("the first answer is %q, want the sketch left neutral", choices[0])
 	}
 	for _, want := range []string{"HeadRush Gigboard", "Yamaha THR-II"} {
 		if !containsLabel(choices, want) {
-			t.Errorf("the output does not offer %q: %v", want, choices)
+			t.Errorf("the mapping question does not offer %q: %v", want, choices)
 		}
 	}
 }

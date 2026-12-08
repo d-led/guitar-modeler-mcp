@@ -345,7 +345,9 @@ Flags:
 ## `guitar-modeler-mcp configure`
 
 ```text
-Answer a few questions in the words a player uses and get a preset out. Nothing asks for a unit: a space is named and an echo is named, and the milliseconds a delay takes are calculated from the tempo and the note value. Inside a terminal the questions are gum menus when gum is installed, the built-in wizard (arrow keys, enter, or the number beside an option) when it is not, numbered answers from a pipe, and the flags when nobody is watching.
+Sketch a preset in the words a player uses, or from a recipe, with no unit involved: the neutral preset is what this produces, and a device is something the sketch is mapped onto afterwards. Nothing asks for a unit - a space is named and an echo is named, and the milliseconds a delay takes are calculated from the tempo and the note value.
+
+Inside a terminal the questions are one wizard: gum's menus when gum is installed, the built-in one otherwise, where the arrow keys move, enter advances, the left arrow goes back and a number picks in one press. A pipe answers with the same numbers, and the flags answer everything, so the pipeline runs without anyone watching.
 
 Usage:
   guitar-modeler-mcp configure [flags]

@@ -15,15 +15,16 @@ import (
 // The wizard's question keys for the configure entrance.
 const (
 	headerStart   = "starting point"
-	headerOutput  = "output"
+	headerOutput  = "map the sketch onto a device"
 	wordsChoice   = "describe it in words"
-	neutralChoice = "neutral preset only"
+	neutralChoice = "no device: keep the sketch neutral"
 )
 
 // configureFlow is everything `configure` asks, as one page a person can move
 // around: where to start - a recipe from the shelf, or the gain character, space
-// and echo said in words - the questions that start needs, and the output to
-// write, which is the last thing offered.
+// and echo said in words - the questions that start needs, and, last, whether to
+// map the sketch onto a device. The sketch is the product; the device is a place
+// to put it.
 func configureFlow(entries []recipes.Entry, given configure.Answers, deviceGiven bool) configure.Flow {
 	labels, _ := entryLabels(entries)
 	starts := append([]string{wordsChoice}, labels...)
@@ -49,8 +50,8 @@ func startSteps(entries []recipes.Entry, labels []string, answers map[string]str
 	return effectSteps(entries, labels, answers[headerStart])
 }
 
-// outputChoices are the ways a draft can come out: the neutral preset alone, or
-// one device's own file, named the way the unit is named.
+// outputChoices are the ways a sketch can come out: the neutral preset on its own,
+// or mapped onto one device, named the way the unit is named.
 func outputChoices() []string {
 	return append([]string{neutralChoice}, deviceLabels(configurableDevices())...)
 }
