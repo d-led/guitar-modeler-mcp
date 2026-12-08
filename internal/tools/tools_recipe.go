@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/mcp"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipes"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
@@ -67,7 +68,11 @@ func (r *Registrar) recipeHarvest(args map[string]any) (string, error) {
 	}
 	catalog := argString(args, "catalog")
 	if strings.TrimSpace(catalog) == "" {
-		catalog = source
+		resolved, err := ingredients.CatalogOf(source, path)
+		if err != nil {
+			return "", err
+		}
+		catalog = resolved
 	}
 	preset, err := convert.Read(source, path, argString(args, "serial"))
 	if err != nil {

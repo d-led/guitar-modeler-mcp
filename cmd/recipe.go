@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
-	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipes"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
@@ -218,16 +218,7 @@ func harvestCatalog(source, named, path string) (string, error) {
 	if source == convert.DeviceIR {
 		return "", fmt.Errorf("a neutral preset does not name a device: --catalog takes the one whose models it holds, for example gigboard")
 	}
-	if source == convert.DeviceMooer {
-		// The Mooer family names several units and each has its own catalog, so the
-		// file's own layout decides which one this preset was played on.
-		detected, err := mooer.DetectMOFile(path)
-		if err != nil {
-			return "", fmt.Errorf("read which Mooer model this file belongs to: %w", err)
-		}
-		return detected.Model.Name, nil
-	}
-	return source, nil
+	return ingredients.CatalogOf(source, path)
 }
 
 // harvested is what harvest prints when it wrote the entry to a library.

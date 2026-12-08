@@ -3,6 +3,7 @@ package tools
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/recipes"
@@ -68,5 +69,30 @@ func TestIntegrationRecipeHarvestPrintsWithoutALibrary(t *testing.T) {
 	mustContain(t, out, `"note"`, "Harvested from", `"version"`)
 	if _, err := os.Stat(filepath.Join(dir, "Look.json")); err == nil {
 		t.Fatal("harvest without a library should write no file")
+	}
+}
+
+// TestIntegrationHarvestFilesAMooerPresetAgainstItsUnit: the tool and the CLI read
+// the same rule, so an agent harvesting a .mo gets the entry the unit's own catalog
+// gives it rather than the family default's.
+func TestIntegrationHarvestFilesAMooerPresetAgainstItsUnit(t *testing.T) {
+	server := newIntegrationServer(t)
+	library := filepath.Join(t.TempDir(), "mooer.json")
+
+	out := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "recipe",
+		"arguments": map[string]any{
+			"action": "harvest", "preset_file": "../../internal/mooer/testdata/ge200-lead.mo",
+			"name": "Mooer Lead", "library": library,
+		},
+	}))
+	mustContain(t, out, "Mooer GE200 preset")
+
+	entries, err := recipes.LoadFile(library)
+	if err != nil {
+		t.Fatalf("read the harvested library: %v", err)
+	}
+	if !strings.Contains(entries[0].Note, "Mooer GE200 preset") {
+		t.Errorf("a GE200 file is a GE200 preset, filed as %q", entries[0].Note)
 	}
 }
