@@ -157,8 +157,8 @@ func carriedValues(block xchange.Block, target string, carried []string) (map[st
 		}
 		value, ok := sameUnitValue(param, def)
 		if !ok {
-			lost = append(lost, fmt.Sprintf("%s: %s = %g %s stays where the device has it, because no knob there takes it",
-				block.Model, canonical, param.Value, param.Unit))
+			lost = append(lost, fmt.Sprintf("%s: %s = %s %s stays where the device has it, because no knob there takes it",
+				block.Model, canonical, xchange.ReadableValue(param.Value), param.Unit))
 			continue
 		}
 		params[def.Name] = float32(value)

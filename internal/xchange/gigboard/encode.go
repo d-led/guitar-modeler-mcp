@@ -206,8 +206,8 @@ func (e *Encoded) carry(source xchange.Block, specName string, carried []string,
 			// No knob here means what the measurement means: a level in dB has
 			// no percentage knob to sit on. Saying so is the difference between a
 			// preset that reads its default and one that plays the measurement.
-			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s = %g %s stays where the device has it, because no knob there takes it",
-				source.Model, canonical, param.Value, param.Unit))
+			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s = %s %s stays where the device has it, because no knob there takes it",
+				source.Model, canonical, xchange.ReadableValue(param.Value), param.Unit))
 			continue
 		}
 		out[place.key] = place.value

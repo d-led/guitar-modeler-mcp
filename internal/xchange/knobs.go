@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 )
 
 // Knob is one carried value with the unit it is measured in, so a rounded
@@ -77,12 +78,19 @@ func carryLoss(model string, p Param) string {
 	return Unplaced(model, p.Canonical, Knob{Value: p.Value, Unit: p.Unit})
 }
 
+// ReadableValue writes a measured value the way a person reads it: whole numbers
+// as they are, everything else to two decimals, so a report never prints
+// 1.0270379156221006 where it means 1.03.
+func ReadableValue(value float64) string {
+	return strconv.FormatFloat(math.Round(value*100)/100, 'f', -1, 64)
+}
+
 // Unplaced is the sentence for a value the target has no knob for. A writer that
 // consumes some of a block's carried values calls it for the rest, so a number
 // is named whichever side of the conversion noticed it could not be placed.
 func Unplaced(model, canonical string, knob Knob) string {
-	return fmt.Sprintf("%s: %s = %g %s stays where the device has it, because no knob there takes it",
-		model, canonical, knob.Value, knob.Unit)
+	return fmt.Sprintf("%s: %s = %s %s stays where the device has it, because no knob there takes it",
+		model, canonical, ReadableValue(knob.Value), knob.Unit)
 }
 
 // UnplacedValues names every carried value that is not in used, in a stable

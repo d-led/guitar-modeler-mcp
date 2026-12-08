@@ -53,3 +53,21 @@ func TestCarryNamesTheValuesItCannotPlace(t *testing.T) {
 		t.Fatalf("lost = %v, want the rate named once", lost)
 	}
 }
+
+// TestAValueIsWrittenTheWayAPersonReadsIt: a report carries numbers a player reads,
+// so a decay is 1.03 s and not 1.0270379156221006 s, while a whole number keeps no
+// decimals at all.
+func TestAValueIsWrittenTheWayAPersonReadsIt(t *testing.T) {
+	cases := map[float64]string{
+		1.0270379156221006: "1.03",
+		1.6:                "1.6",
+		469.0:              "469",
+		0.0:                "0",
+		-6.25:              "-6.25",
+	}
+	for value, want := range cases {
+		if got := ReadableValue(value); got != want {
+			t.Errorf("ReadableValue(%v) = %q, want %q", value, got, want)
+		}
+	}
+}
