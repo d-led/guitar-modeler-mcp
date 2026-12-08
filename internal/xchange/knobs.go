@@ -89,8 +89,15 @@ func ReadableValue(value float64) string {
 // consumes some of a block's carried values calls it for the rest, so a number
 // is named whichever side of the conversion noticed it could not be placed.
 func Unplaced(model, canonical string, knob Knob) string {
-	return fmt.Sprintf("%s: %s = %s %s stays where the device has it, because no knob there takes it",
-		model, canonical, ReadableValue(knob.Value), knob.Unit)
+	return UnplacedBecause(model, canonical, knob, "no knob there takes it")
+}
+
+// UnplacedBecause is the same sentence with the reason the target gave, so a knob
+// that exists but measures differently, or that does not reach far enough, says so
+// instead of claiming there is no knob at all.
+func UnplacedBecause(model, canonical string, knob Knob, because string) string {
+	return fmt.Sprintf("%s: %s = %s %s stays where the device has it, because %s",
+		model, canonical, ReadableValue(knob.Value), knob.Unit, because)
 }
 
 // UnplacedValues names every carried value that is not in used, in a stable

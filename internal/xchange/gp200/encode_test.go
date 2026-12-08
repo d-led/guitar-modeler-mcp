@@ -321,3 +321,27 @@ func TestTheGP200AnswersWhatItsModelsTake(t *testing.T) {
 		t.Fatal("no GP-200 delay has a pitch knob")
 	}
 }
+
+// TestAKnobThatCannotReachSaysSo: a value outside the range a knob offers is not
+// the same news as a knob that does not exist, and the report should read which.
+func TestAKnobThatCannotReachSaysSo(t *testing.T) {
+	neutral := delayDraft()
+	neutral.Graph.Nodes[2].Block = &xchange.Block{
+		Model: "A-Chorus", Role: xchange.RoleFX, Enabled: true,
+		Params: []xchange.Param{{Name: "Rate", Canonical: "rate", Unit: xchange.UnitHertz, Value: 0,
+			Raw: xchange.RawValue{Value: 0, Min: 0, Max: 0, Curve: xchange.CurveLinear}}},
+	}
+
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	if !containsText(encoded.Lost, "its Rate knob takes") {
+		t.Fatalf("lost = %v, want the knob's own reason", encoded.Lost)
+	}
+}

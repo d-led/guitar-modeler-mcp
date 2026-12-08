@@ -157,14 +157,25 @@ func carriedValues(block xchange.Block, target string, carried []string) (map[st
 		}
 		value, ok := sameUnitValue(param, def)
 		if !ok {
-			lost = append(lost, fmt.Sprintf("%s: %s = %s %s stays where the device has it, because no knob there takes it",
-				block.Model, canonical, xchange.ReadableValue(param.Value), param.Unit))
+			lost = append(lost, xchange.UnplacedBecause(block.Model, canonical,
+				xchange.Knob{Value: param.Value, Unit: param.Unit}, refusal(param, def)))
 			continue
 		}
 		params[def.Name] = float32(value)
 		verbatim = append(verbatim, block.Model+"."+canonical)
 	}
 	return params, verbatim, lost
+}
+
+// refusal says why a knob did not take a value: it is measured differently, or the
+// value is outside what the knob offers. A knob that exists but cannot go that low
+// is not the same news as a knob that does not exist.
+func refusal(p xchange.Param, def device.ParamDef) string {
+	if !unitAgrees(p, def) {
+		return fmt.Sprintf("its %s knob is a %s, not %s", def.Name, device.ParamUnit(def), p.Unit)
+	}
+	return fmt.Sprintf("its %s knob takes %s to %s %s", def.Name,
+		xchange.ReadableValue(def.Min), xchange.ReadableValue(def.Max), device.ParamUnit(def))
 }
 
 func paramByCanonical(block xchange.Block, canonical string) (xchange.Param, bool) {
