@@ -78,10 +78,10 @@ func indexCatalog(catalog []cookbook.Ingredient) map[string]cookbook.Ingredient 
 
 // cabIngredient carries the speaker configuration a cabinet states, which is the
 // part of it that travels: the model name does not survive a change of device.
-// A cabinet whose own documentation says nothing is named in uncertain, because
-// then a draft keeps the target's first cab and a player should know it.
+// A cabinet whose hardware no catalog states is named in uncertain, because then
+// a draft keeps the target's first cab and a player should know it.
 func cabIngredient(block xchange.Block, entry cookbook.Ingredient, uncertain *[]string) recipe.Ingredient {
-	class := cookbook.CabClass(entry.Name, entry.Ref)
+	class, reason := cabClassOf(block, entry)
 	if class == "" {
 		*uncertain = append(*uncertain, fmt.Sprintf(
 			"the cabinet, %s, does not say which speakers it has, so a draft keeps the target's own first cab", block.Model))
@@ -93,9 +93,24 @@ func cabIngredient(block xchange.Block, entry cookbook.Ingredient, uncertain *[]
 		Tag:        class,
 		Name:       block.Model,
 		Ref:        hardwareOf(block, entry),
-		Reason:     fmt.Sprintf("harvested from %s, a %s cabinet", block.Model, class),
+		Reason:     reason,
 		Confidence: 1,
 	}
+}
+
+// cabClassOf is the speaker configuration the cabinet states, and where it was
+// read: this device's own catalog, or the catalog of a device that models the
+// same cabinet and says what it is.
+func cabClassOf(block xchange.Block, entry cookbook.Ingredient) (class, reason string) {
+	if class := cookbook.CabClass(entry.Name, entry.Ref); class != "" {
+		return class, fmt.Sprintf("harvested from %s, a %s cabinet", block.Model, class)
+	}
+	stated, ok := ingredients.CabinetClassOf(block.Model + " " + block.BasedOn)
+	if !ok {
+		return "", ""
+	}
+	return stated.Class, fmt.Sprintf("harvested from %s, whose hardware %s states a %s cabinet",
+		block.Model, stated.Model, stated.Class)
 }
 
 // ampIngredient names the amp by the gain class its catalog tags give it, and

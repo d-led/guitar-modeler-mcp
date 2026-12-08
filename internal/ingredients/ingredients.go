@@ -69,6 +69,38 @@ func CharacterOf(hardware string) (Character, bool) {
 	return best, score >= characterEvidence
 }
 
+// Cabinet is the speaker configuration the catalogs state for a cabinet's
+// hardware, and the model that states it.
+type Cabinet struct {
+	Class string
+	Model string
+}
+
+// CabinetClassOf reads a cabinet's speaker configuration from whichever catalog
+// states it, by the same rule a gain class is read: hardware another device
+// models carries its speakers with it.
+func CabinetClassOf(hardware string) (Cabinet, bool) {
+	wanted := cookbook.HardwareWords(hardware)
+	var (
+		best  Cabinet
+		score int
+	)
+	for _, catalog := range catalogs() {
+		for _, item := range catalog {
+			if item.Kind != cookbook.KindCab {
+				continue
+			}
+			class := cookbook.CabClass(item.Name, item.Ref)
+			match := cookbook.SharedHardware(wanted, cookbook.HardwareWords(item.Name+" "+item.Ref))
+			if class == "" || match <= score {
+				continue
+			}
+			best, score = Cabinet{Class: class, Model: item.Name}, match
+		}
+	}
+	return best, score >= characterEvidence
+}
+
 // catalogs is every catalog this tool can read, which is what makes a harvest
 // able to read a character no single device states.
 func catalogs() [][]cookbook.Ingredient {

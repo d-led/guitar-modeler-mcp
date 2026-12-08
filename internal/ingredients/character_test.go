@@ -34,3 +34,24 @@ func TestUnknownHardwareReadsNothing(t *testing.T) {
 		t.Errorf("nothing documents this amp, read %q from %s", character.Gain, character.Model)
 	}
 }
+
+// TestACabinetClassIsReadFromWhicheverCatalogStatesIt: a cabinet whose own
+// catalog states no configuration still carries its speakers, because another
+// device models the same cabinet and says what it is.
+func TestACabinetClassIsReadFromWhicheverCatalogStatesIt(t *testing.T) {
+	cabinet, ok := CabinetClassOf("Fender® '65 Twin Reverb")
+
+	if !ok {
+		t.Fatal("a Gigboard cabinet stands for the Fender Twin and states its speakers")
+	}
+	if cabinet.Class != "2x12" {
+		t.Errorf("a '65 Twin Reverb is a 2x12 combo, read %q", cabinet.Class)
+	}
+}
+
+// TestAnUnknownCabinetStatesNoSize: a name no catalog states gives no answer.
+func TestAnUnknownCabinetStatesNoSize(t *testing.T) {
+	if cabinet, ok := CabinetClassOf("Homebuilt 1x12 Pine Box"); ok {
+		t.Errorf("nothing documents this cabinet, read %q from %s", cabinet.Class, cabinet.Model)
+	}
+}

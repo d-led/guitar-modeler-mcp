@@ -70,6 +70,26 @@ func TestHarvestingAPresetKeepsWhatItPlays(t *testing.T) {
 	}
 }
 
+// TestACabinetReadsItsSizeFromTheDeviceThatModelsIt: the GP-200 documents its Twin
+// cabinet by the amp it was voiced for, so the speaker configuration comes from
+// whichever catalog states it.
+func TestACabinetReadsItsSizeFromTheDeviceThatModelsIt(t *testing.T) {
+	preset := presetOf("Twin",
+		xchange.Block{Model: "Dark DLX", BasedOn: "Fender® Deluxe Reverb", Role: xchange.RoleAmp, Enabled: true},
+		xchange.Block{Model: "Dark Twin", BasedOn: "Fender® '65 Twin Reverb", Role: xchange.RoleCab, Enabled: true},
+	)
+
+	entry, err := Harvest(preset, "gigboard", "Twin")
+	if err != nil {
+		t.Fatalf("harvest a preset whose cabinet states no size: %v", err)
+	}
+
+	cab := ingredientByTag(t, entry.Recipe, "2x12")
+	if cab.Name != "Dark Twin" {
+		t.Errorf("the cabinet should keep its name, harvested %q", cab.Name)
+	}
+}
+
 // TestAHarvestedReverbReadsAsATailInSeconds: a reverb's time is a tail, so it is
 // named as one whether the device stores it in seconds or milliseconds.
 func TestAHarvestedReverbReadsAsATailInSeconds(t *testing.T) {
