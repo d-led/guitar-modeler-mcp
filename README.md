@@ -96,6 +96,15 @@ the Quad Cortex workflow can and cannot do, and
 servers were tried, what they return, and where each one hands off to this tool;
 planned work lives in [docs/roadmap.md](docs/roadmap.md).
 
+**Recipes, and crossing between devices.** A preset you already play can be
+harvested into a device-neutral recipe (`gmm recipe harvest`): every block keeps
+the model it came from and the hardware that model stands for, so the entry can
+be drafted onto any other supported modeler, and the draft says which model stood
+in and why. `gmm configure` builds a chain from words a player uses - a gain
+character, a space, an echo - in a terminal wizard or from flags, with no model in
+the loop, and `gmm recipe apply` drafts a shelf entry for a device (`gmm recipe
+list` browses the shelf).
+
 ## Workflow
 
 Give it a song and a tone description, and it will:
