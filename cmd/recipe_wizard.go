@@ -29,10 +29,12 @@ func recipeFlow(entries []recipes.Entry, flags recipeApplyFlags) configure.Flow 
 	return func(answers map[string]string) []configure.Step {
 		steps := []configure.Step{{Header: headerRecipe, Options: labels}}
 		if device := pickAnswer(answers, headerDevice, flags.device, true); device == "" {
-			steps = append(steps, configure.Step{Header: headerDevice, Options: configurableDevices()})
+			labels, _ := deviceChoices(configurableDevices())
+			steps = append(steps, configure.Step{Header: headerDevice, Options: labels})
 		}
 		if needsModel(answers, flags) {
-			steps = append(steps, configure.Step{Header: headerModel, Options: mooerModelNames()})
+			labels, _ := mooerModelChoices()
+			steps = append(steps, configure.Step{Header: headerModel, Options: labels})
 		}
 		return append(steps, effectSteps(entries, labels, answers)...)
 	}
@@ -107,13 +109,24 @@ func entryLabels(entries []recipes.Entry) (labels, names []string) {
 	return labels, names
 }
 
-// mooerModelNames are the Mooer models a preset can be written for.
-func mooerModelNames() []string {
-	names := make([]string, 0, len(mooer.Models()))
+// mooerModelChoices are the Mooer models a preset can be written for, by their
+// proper names, with the id each label stands for.
+func mooerModelChoices() (labels []string, ids map[string]string) {
+	ids = make(map[string]string, len(mooer.Models()))
 	for _, model := range mooer.Models() {
-		names = append(names, model.Name)
+		labels = append(labels, model.Display)
+		ids[model.Display] = model.Name
 	}
-	return names
+	return labels, ids
+}
+
+// mooerModelID is the model id behind a label, or the answer itself when a flag
+// already named the model.
+func mooerModelID(label string) string {
+	if _, ids := mooerModelChoices(); ids[label] != "" {
+		return ids[label]
+	}
+	return label
 }
 
 // recipeResult turns the collected answers into the entry, device and model to
@@ -125,8 +138,8 @@ func recipeResult(entries []recipes.Entry, flags recipeApplyFlags, answers map[s
 		return recipes.Entry{}, "", "", fmt.Errorf("no recipe was chosen; recipe list shows the shelf")
 	}
 	entry = keepEffects(entry, answers)
-	device := pickAnswer(answers, headerDevice, flags.device, flags.device != "")
-	model := pickAnswer(answers, headerModel, flags.model, flags.model != "")
+	device := deviceID(pickAnswer(answers, headerDevice, flags.device, flags.device != ""))
+	model := mooerModelID(pickAnswer(answers, headerModel, flags.model, flags.model != ""))
 	return entry, device, model, nil
 }
 

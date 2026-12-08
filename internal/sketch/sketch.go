@@ -16,6 +16,7 @@ import (
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/voicing"
@@ -226,15 +227,15 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 	}
 	if model, ok := s.nearestGain(ing); ok {
 		s.note("the %s has no %s amp, so %s, the nearest it has, stands in",
-			s.device, ing.Tag, model.Name)
+			s.deviceName(), ing.Tag, model.Name)
 		return model, nil
 	}
 	model, ok := s.firstOfKind(ing.Kind)
 	if !ok {
-		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s block", s.device, ing.Kind)
+		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s block", s.deviceName(), ing.Kind)
 	}
 	s.note("the %s catalog does not tag its amps by gain character, so %s, its first amp, stands in",
-		s.device, model.Name)
+		s.deviceName(), model.Name)
 	return model, nil
 }
 
@@ -270,10 +271,10 @@ func (s *sketch) named(model string, kinds ...string) (cookbook.Ingredient, erro
 	near := s.closest(model, kinds)
 	if len(near) > 0 {
 		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s called %q; did you mean %s? `models %s` lists them all",
-			s.device, strings.Join(kinds, " or "), model, strings.Join(near, ", "), s.device)
+			s.deviceName(), kindWords(kinds), model, strings.Join(near, ", "), s.deviceName())
 	}
 	return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s called %q; `models %s` lists the ones it has",
-		s.device, strings.Join(kinds, " or "), model, s.device)
+		s.deviceName(), kindWords(kinds), model, s.deviceName())
 }
 
 // closest lists the models whose name or emulated hardware holds what was asked
@@ -298,6 +299,16 @@ func (s *sketch) closest(model string, kinds []string) []string {
 	return out
 }
 
+// kindWords names the block kinds the way a player does: an amp and a bass amp,
+// not the catalog's "amp or bassamp".
+func kindWords(kinds []string) string {
+	words := make([]string, len(kinds))
+	for i, kind := range kinds {
+		words[i] = strings.ReplaceAll(kind, "bassamp", "bass amp")
+	}
+	return strings.Join(words, " or ")
+}
+
 // containsKind reports whether a block kind is one of the kinds a name may match.
 func containsKind(kinds []string, kind string) bool {
 	for _, k := range kinds {
@@ -307,6 +318,10 @@ func containsKind(kinds []string, kind string) bool {
 	}
 	return false
 }
+
+// deviceName is the target the way a person says it: "Yamaha THR-II", not "thr".
+// Every note the draft carries is read by a person, so the notes use it too.
+func (s *sketch) deviceName() string { return devices.Describe(s.device) }
 
 // ampRole is the block role of an amp ingredient: a bass profile gets a bass
 // amp, so it is not forced onto a guitar model.
@@ -334,7 +349,7 @@ func (s *sketch) ampIngredient() (recipe.Ingredient, bool) {
 func (s *sketch) effect(ing recipe.Ingredient) (xchange.Block, bool) {
 	model, params, ok := s.bestEffect(ing)
 	if !ok {
-		s.note("the %s has no %s model, so the %s is left out", s.device, ing.Tag, ing.Tag)
+		s.note("the %s has no %s model, so the %s is left out", s.deviceName(), ing.Tag, ing.Tag)
 		return xchange.Block{}, false
 	}
 	s.noteUnset(ing, model, params)
@@ -516,7 +531,7 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 	}
 	chosen, ok := s.firstOfKind(cookbook.KindCab)
 	if !ok {
-		s.note("the %s has no cab block, so the amp's own speaker stays as the device sets it", s.device)
+		s.note("the %s has no cab block, so the amp's own speaker stays as the device sets it", s.deviceName())
 		return xchange.Block{}, false, nil
 	}
 	s.note("the cab is %s, the catalog's first: a recording does not say which speaker was in the room",
@@ -546,10 +561,10 @@ func (s *sketch) cabOfClass(class string) (xchange.Block, bool, error) {
 	chosen, ok := s.firstOfKind(cookbook.KindCab)
 	if !ok {
 		s.note("the %s has no cab block, so a %s cabinet cannot be drafted and the amp's own speaker stays as the device sets it",
-			s.device, class)
+			s.deviceName(), class)
 		return xchange.Block{}, false, nil
 	}
-	s.note("the %s catalog names no %s cabinet, so %s, its first, stands in", s.device, class, chosen.Name)
+	s.note("the %s catalog names no %s cabinet, so %s, its first, stands in", s.deviceName(), class, chosen.Name)
 	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
 }
 
@@ -574,7 +589,7 @@ func (s *sketch) toneParams(ing recipe.Ingredient, amp cookbook.Ingredient) []xc
 	}
 	if s.panel.Device == "" {
 		if s.measured {
-			s.note("no verified knob row for the %s: its tone knobs stay at the device's own defaults", s.device)
+			s.note("no verified knob row for the %s: its tone knobs stay at the device's own defaults", s.deviceName())
 		} else {
 			s.note("no recording to set the tone from: the amp's tone knobs stay at the device's own defaults")
 		}

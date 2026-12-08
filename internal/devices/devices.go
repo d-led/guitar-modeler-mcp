@@ -5,6 +5,8 @@
 package devices
 
 import (
+	"strings"
+
 	"github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
@@ -48,4 +50,16 @@ func All() []Info {
 	q := qc.Default()
 	list = append(list, Info{Name: q.Name, Description: q.Display, FileExchange: q.FileExchange, FileExt: q.FileExt})
 	return list
+}
+
+// Describe is the device's proper name, for a report that should say "Yamaha
+// THR-II" rather than "thr". An unknown name is returned as it came in, so a
+// caller never gets an empty label.
+func Describe(name string) string {
+	for _, info := range All() {
+		if strings.EqualFold(info.Name, name) {
+			return info.Description
+		}
+	}
+	return name
 }

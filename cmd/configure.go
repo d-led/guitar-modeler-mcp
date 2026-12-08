@@ -102,19 +102,37 @@ func runConfigure(cmd *cobra.Command, flags configureFlags) error {
 // already holds answers, and the flags alone when nobody is answering. The wizard
 // is drawn on stderr, so the report is the last thing on stdout.
 func askAnswers(devices []string, given configure.Answers) (configure.Answers, error) {
-	if term.IsTerminal(int(os.Stdin.Fd())) {
-		// gum is the wizard some people already have installed; GMM_ASKER=gum
-		// asks through it, and the built-in one is what everybody else gets.
-		if os.Getenv("GMM_ASKER") == "gum" && configure.Available() {
-			return configure.Ask(configure.Gum{}, devices, given)
-		}
-		return configure.AskInteractively(given, devices, os.Stdin, os.Stderr)
+	labels := deviceLabels(devices)
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		return askFromPipe(labels, given)
 	}
+	if os.Getenv("GMM_ASKER") == "gum" && configure.Available() {
+		answered, err := configure.Ask(configure.Gum{}, labels, given)
+		return translated(answered, err)
+	}
+	answered, err := configure.AskInteractively(given, labels, os.Stdin, os.Stderr)
+	return translated(answered, err)
+}
+
+// askFromPipe answers with numbered choices when the input already holds answers,
+// and leaves the flags alone when nobody is answering.
+func askFromPipe(labels []string, given configure.Answers) (configure.Answers, error) {
 	reader := bufio.NewReader(os.Stdin)
 	if _, err := reader.Peek(1); err != nil {
 		return given, nil
 	}
-	return configure.Ask(configure.NewTUIFrom(reader, os.Stderr), devices, given)
+	answered, err := configure.Ask(configure.NewTUIFrom(reader, os.Stderr), labels, given)
+	return translated(answered, err)
+}
+
+// translated turns the device label the menu offered back into the id the writer
+// takes, so a person picks "Yamaha THR-II" and the encoder is handed "thr".
+func translated(answers configure.Answers, err error) (configure.Answers, error) {
+	if err != nil {
+		return configure.Answers{}, err
+	}
+	answers.Device = deviceID(answers.Device)
+	return answers, nil
 }
 
 // cancellation names a wizard that was left, rather than a broken answer.
@@ -123,6 +141,12 @@ func cancellation(err error) error {
 		return fmt.Errorf("nothing was written: the wizard was left before the answers were given")
 	}
 	return err
+}
+
+// deviceLabels are the proper names of the devices a preset can be written for.
+func deviceLabels(targets []string) []string {
+	labels, _ := deviceChoices(targets)
+	return labels
 }
 
 // answers reads the flags as the answers they are.

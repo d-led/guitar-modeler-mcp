@@ -164,8 +164,8 @@ func TestANamedAmpTheDeviceDoesNotHaveIsAnError(t *testing.T) {
 	if err == nil {
 		t.Fatal("the GP-200 has no such amp")
 	}
-	if !strings.Contains(err.Error(), "Bogs Vee") || !strings.Contains(err.Error(), "gp200") {
-		t.Errorf("the error should name the model and the device, got %q", err)
+	if !strings.Contains(err.Error(), "Bogs Vee") || !strings.Contains(err.Error(), "Valeton GP-200") {
+		t.Errorf("the error should name the model and the device properly, got %q", err)
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
@@ -21,6 +22,8 @@ func Name(name, path string) string {
 
 // Written is what a sketch leaves on disk.
 type Written struct {
+	// Device is the target's proper name, as a person would say it.
+	Device string `json:"device"`
 	// Intermediate is the neutral draft, always written.
 	Intermediate string `json:"intermediate"`
 	// DeviceFile is the target's own preset, empty when the device takes none.
@@ -40,7 +43,7 @@ func Write(result Result, outDir, target, model string, irOnly bool) (Written, e
 	if err := xchange.WriteFile(irPath, result.Preset); err != nil {
 		return Written{}, err
 	}
-	written := Written{Intermediate: irPath, Notes: result.Notes}
+	written := Written{Device: devices.Describe(target), Intermediate: irPath, Notes: result.Notes}
 	if irOnly {
 		return written, nil
 	}
