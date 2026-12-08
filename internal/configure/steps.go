@@ -42,8 +42,17 @@ type Flow func(answers map[string]string) []Step
 // for, what plays it, how hard, in what space, with what echo, and then the
 // numbers that echo needs.
 func Steps(given Answers, answers map[string]string, devices []string) []Step {
+	steps := StepsWithoutDevice(given, answers)
+	if answeredAlready(given, answers, headerDevice) {
+		return steps
+	}
+	return append([]Step{{Header: headerDevice, Options: devices}}, steps...)
+}
+
+// StepsWithoutDevice is the same questions with the target left to the caller,
+// which is what a wizard that asks for the output last needs.
+func StepsWithoutDevice(given Answers, answers map[string]string) []Step {
 	steps := []Step{
-		{Header: headerDevice, Options: devices},
 		{Header: headerInstrument, Options: Instruments()},
 		{Header: headerGain, Options: Gains()},
 		{Header: headerRoom, Options: roomNames()},
@@ -103,9 +112,9 @@ func answeredAlready(given Answers, answers map[string]string, header string) bo
 	}
 }
 
-// applyCollected turns what the wizard collected into answers, leaving the flags
-// in place for everything it did not ask.
-func applyCollected(given Answers, collected map[string]string) (Answers, error) {
+// ApplyAnswers turns what a wizard collected into answers, leaving the flags in
+// place for everything it did not ask.
+func ApplyAnswers(given Answers, collected map[string]string) (Answers, error) {
 	answers := given
 	set := func(target *string, header string) {
 		if value := collected[header]; value != "" {

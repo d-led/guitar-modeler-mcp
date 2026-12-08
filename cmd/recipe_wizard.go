@@ -36,13 +36,14 @@ func recipeFlow(entries []recipes.Entry, flags recipeApplyFlags) configure.Flow 
 			labels, _ := mooerModelChoices()
 			steps = append(steps, configure.Step{Header: headerModel, Options: labels})
 		}
-		return append(steps, effectSteps(entries, labels, answers)...)
+		return append(steps, effectSteps(entries, labels, answers[headerRecipe])...)
 	}
 }
 
-// effectSteps are the keep-or-drop questions for the effects of the entry chosen.
-func effectSteps(entries []recipes.Entry, labels []string, answers map[string]string) []configure.Step {
-	entry, ok := chosenEntry(entries, labels, answers[headerRecipe])
+// effectSteps are the keep-or-drop questions for the effects of one entry, named
+// by the label the menu offered.
+func effectSteps(entries []recipes.Entry, labels []string, picked string) []configure.Step {
+	entry, ok := chosenEntry(entries, labels, picked)
 	if !ok {
 		return nil
 	}

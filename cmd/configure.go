@@ -1,16 +1,12 @@
 package cmd
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/term"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/configure"
-	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
@@ -67,72 +63,18 @@ func newConfigureCmd() *cobra.Command {
 	return cmd
 }
 
-// runConfigure asks for whatever the flags left open, builds the recipe, drafts
-// it for the device and writes it.
+// runConfigure asks where to start and what to write, drafts the preset and
+// prints the report last.
 func runConfigure(cmd *cobra.Command, flags configureFlags) error {
-	answers, err := askAnswers(configurableDevices(), flags.answers())
+	entries, err := recipeShelf()
+	if err != nil {
+		return err
+	}
+	choices, err := askConfigureFlow(cmd, entries, flags)
 	if err != nil {
 		return cancellation(err)
 	}
-	rec, err := configure.Build(answers)
-	if err != nil {
-		return fmt.Errorf("%w\nnothing can ask the questions here, so the answers have to be flags: `gmm configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
-	}
-	device, err := sketch.Device(answers.Device, flags.model)
-	if err != nil {
-		return err
-	}
-	drafted, err := sketch.FromRecipe(rec, nil, device, sketch.Name(answers.Name, configure.Name(answers)),
-		sketch.Choices(flags.amp, flags.cab)...)
-	if err != nil {
-		return err
-	}
-	outDir := flags.outDir
-	if outDir == "" {
-		outDir = "."
-	}
-	written, err := sketch.Write(drafted, outDir, answers.Device, flags.model, flags.irOnly)
-	if err != nil {
-		return err
-	}
-	return printJSON(cmd.OutOrStdout(), written)
-}
-
-// askAnswers is the wizard the terminal gets, the numbered list when the input
-// already holds answers, and the flags alone when nobody is answering. The wizard
-// is drawn on stderr, so the report is the last thing on stdout.
-func askAnswers(devices []string, given configure.Answers) (configure.Answers, error) {
-	labels := deviceLabels(devices)
-	if !term.IsTerminal(int(os.Stdin.Fd())) {
-		return askFromPipe(labels, given)
-	}
-	if os.Getenv("GMM_ASKER") == "gum" && configure.Available() {
-		answered, err := configure.Ask(configure.Gum{}, labels, given)
-		return translated(answered, err)
-	}
-	answered, err := configure.AskInteractively(given, labels, os.Stdin, os.Stderr)
-	return translated(answered, err)
-}
-
-// askFromPipe answers with numbered choices when the input already holds answers,
-// and leaves the flags alone when nobody is answering.
-func askFromPipe(labels []string, given configure.Answers) (configure.Answers, error) {
-	reader := bufio.NewReader(os.Stdin)
-	if _, err := reader.Peek(1); err != nil {
-		return given, nil
-	}
-	answered, err := configure.Ask(configure.NewTUIFrom(reader, os.Stderr), labels, given)
-	return translated(answered, err)
-}
-
-// translated turns the device label the menu offered back into the id the writer
-// takes, so a person picks "Yamaha THR-II" and the encoder is handed "thr".
-func translated(answers configure.Answers, err error) (configure.Answers, error) {
-	if err != nil {
-		return configure.Answers{}, err
-	}
-	answers.Device = deviceID(answers.Device)
-	return answers, nil
+	return writeConfigured(cmd, flags, entries, choices)
 }
 
 // cancellation names a wizard that was left, rather than a broken answer.

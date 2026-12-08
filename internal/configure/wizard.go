@@ -247,5 +247,5 @@ func AskInteractively(given Answers, devices []string, in io.Reader, out io.Writ
 	if err != nil {
 		return Answers{}, err
 	}
-	return applyCollected(given, collected)
+	return ApplyAnswers(given, collected)
 }
