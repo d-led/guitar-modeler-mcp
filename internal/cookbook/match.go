@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode"
 )
 
 // ParamLink maps one source knob to the target's equivalent knob.
@@ -209,12 +210,45 @@ func sameModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
 	return Ingredient{}, false
 }
 
+// sameHardwareModel is the target model that is the same hardware as the source:
+// they name the same model designation, a word with a digit in it, the way "800"
+// and "82 Lead 800" both name the Marshall JCM800. A designation cannot be prose,
+// so a GP-200 delay described as a "tube-driven tape echo" does not become a tape
+// echo by its description alone.
+func sameHardwareModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
+	wanted := designations(src.Name + " " + src.Ref)
+	for _, t := range target {
+		if src.Kind == t.Kind && SharedHardware(wanted, designations(t.Name+" "+t.Ref)) > 0 {
+			return t, true
+		}
+	}
+	return Ingredient{}, false
+}
+
+// designations keeps the hardware words that are model designations.
+func designations(text string) map[string]bool {
+	words := map[string]bool{}
+	for word := range HardwareWords(text) {
+		if strings.IndexFunc(word, func(r rune) bool { return unicode.IsDigit(r) }) >= 0 {
+			words[word] = true
+		}
+	}
+	return words
+}
+
 // bestMatch returns the highest-scoring target and whether it clears the bar. A
 // model the target already has is that model: scoring by kind, tags and hardware
 // alone picked the catalog's first block of a class, so writing a preset for the
 // device it came from could swap a named 4x12 for another 4x12.
 func bestMatch(src Ingredient, target []Ingredient) (Ingredient, float64, bool) {
 	if same, ok := sameModel(src, target); ok {
+		return same, 1, true
+	}
+	// Then the model that stands for the same hardware. A catalog that calls an
+	// amp "800" and another that calls it "82 Lead 800" agree on the Marshall
+	// JCM800 they emulate, and that is a better answer than whatever else shares
+	// the source's gain class.
+	if same, ok := sameHardwareModel(src, target); ok {
 		return same, 1, true
 	}
 	var best Ingredient
