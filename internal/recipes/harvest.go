@@ -13,10 +13,12 @@ import (
 )
 
 // Harvest reads a preset's chain as a recipe, so the library can grow from what
-// a person actually plays rather than from a description of it. The gain class
-// comes from the amp's own catalog tags, each effect from its block's tags, and
-// every value that has a canonical unit is carried into the recipe's own names;
-// whatever cannot be named is listed under uncertain instead of guessed.
+// a person actually plays rather than from a description of it. Every block keeps
+// the model it came from and the hardware that model stands for, so the recipe can
+// cross devices; the gain class is read from the amp's catalog tags, its own name,
+// its hardware and then the catalogs of every other device, in that order, and each
+// effect from its block's tags. Whatever cannot be named is listed under uncertain
+// rather than guessed, and a preset is never refused for want of a tag.
 func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 	catalog, err := ingredients.Lookup(device)
 	if err != nil {
@@ -114,9 +116,9 @@ func cabClassOf(block xchange.Block, entry cookbook.Ingredient) (class, reason s
 		block.Model, stated.Model, stated.Class)
 }
 
-// ampIngredient names the amp by the gain class its catalog tags give it, and
-// carries the front panel it was dialled to, so the recipe returns the dial and
-// not only the shape of the chain.
+// ampIngredient names the amp by the gain class it states - through its catalog,
+// its name or the hardware it stands for - and carries the front panel it was
+// dialled to, so the recipe returns the dial and not only the shape of the chain.
 func ampIngredient(block xchange.Block, entry cookbook.Ingredient, gain, stated string) recipe.Ingredient {
 	kind := cookbook.KindAmp
 	if entry.Kind == cookbook.KindBassAmp {
