@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/modspec"
@@ -171,8 +172,8 @@ func Carries(model string, param xchange.Param) bool {
 	if !ok {
 		return false
 	}
-	_, ok = placementOf(spec, sortedKeys(spec), param.Canonical, param)
-	return ok
+	_, placed, _ := placementOf(spec, sortedKeys(spec), param.Canonical, param)
+	return placed
 }
 
 // sortedKeys is a module's knob names in a fixed order, so the writer and the
@@ -201,13 +202,15 @@ func (e *Encoded) carry(source xchange.Block, specName string, carried []string,
 		if !ok {
 			continue
 		}
-		place, ok := placementOf(spec, keys, canonical, param)
+		place, ok, because := placementOf(spec, keys, canonical, param)
 		if !ok {
-			// No knob here means what the measurement means: a level in dB has
-			// no percentage knob to sit on. Saying so is the difference between a
-			// preset that reads its default and one that plays the measurement.
-			e.Lost = append(e.Lost, fmt.Sprintf("%s: %s = %s %s stays where the device has it, because no knob there takes it",
-				source.Model, canonical, xchange.ReadableValue(param.Value), param.Unit))
+			// What the measurement is may have no knob here - a level in dB has no
+			// percentage knob to sit on - and a knob that exists may measure
+			// differently or not reach that far. Saying which is the difference
+			// between a preset that reads its default and one that plays the
+			// measurement, and a report a person can act on.
+			e.Lost = append(e.Lost, xchange.UnplacedBecause(source.Model, canonical,
+				xchange.Knob{Value: param.Value, Unit: param.Unit}, because))
 			continue
 		}
 		out[place.key] = place.value
@@ -235,7 +238,7 @@ type placement struct {
 // always written on the free face: the number, with Sync switched off. That is
 // what lets a kick-measured 320 ms land on a delay whose editor only offers
 // divisions.
-func placementOf(spec modspec.Module, keys []string, canonical string, param xchange.Param) (placement, bool) {
+func placementOf(spec modspec.Module, keys []string, canonical string, param xchange.Param) (placement, bool, string) {
 	// A free value - a time in milliseconds or a rate in hertz - only means what
 	// it is while the module's Sync switch is off: with Sync on the knob is a note
 	// division instead.
@@ -246,10 +249,32 @@ func placementOf(spec modspec.Module, keys []string, canonical string, param xch
 			continue
 		}
 		if value, ok := valueFor(p, canonical, param); ok {
-			return placement{key: key, value: value, syncOff: freeTime && p.Kind == "sync"}, true
+			return placement{key: key, value: value, syncOff: freeTime && p.Kind == "sync"}, true, ""
 		}
+		return placement{}, false, declined(p, param)
 	}
-	return placement{}, false
+	return placement{}, false, "no knob there takes it"
+}
+
+// declined says why the module's knob did not take a value: it offers a fixed list
+// of settings, it is measured in another unit, or it does not reach that far.
+func declined(p modspec.Param, param xchange.Param) string {
+	label := strings.TrimSpace(p.Label)
+	if label == "" {
+		label = "own"
+	}
+	if p.Kind == "set" {
+		return fmt.Sprintf("its %s knob offers %d settings", label, len(p.Values))
+	}
+	if p.Min == nil || p.Max == nil {
+		return fmt.Sprintf("its %s knob takes no free value", label)
+	}
+	unit, scale := unitOf(p.Unit, *p.Min, *p.Max)
+	if unit != param.Unit || scale != 1 {
+		return fmt.Sprintf("its %s knob is measured in %s, not %s", label, unit, param.Unit)
+	}
+	return fmt.Sprintf("its %s knob takes %s to %s %s", label,
+		xchange.ReadableValue(*p.Min), xchange.ReadableValue(*p.Max), unit)
 }
 
 // valueFor is the value a knob takes for a parameter, in the knob's own scale.

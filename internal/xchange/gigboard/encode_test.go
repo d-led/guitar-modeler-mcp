@@ -501,3 +501,47 @@ func TestAMeasuredRateGoesOnTheFreeFaceOfItsKnob(t *testing.T) {
 		t.Fatalf("lost = %v, want the rate placed", encoded.Lost)
 	}
 }
+
+// TestAKnobThatCannotReachSaysSo: a chorus rate of 0 Hz is not a knob the module
+// lacks, it is a knob that starts at 0.1 Hz, and the report says which.
+func TestAKnobThatCannotReachSaysSo(t *testing.T) {
+	draft := xchange.Preset{
+		Version: xchange.CurrentVersion,
+		Name:    "Zero",
+		Source:  xchange.SourceSketch,
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "82 Lead 800 100W", Role: xchange.RoleAmp, Enabled: true,
+				}},
+				{ID: "chorus", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "Chorus", Role: xchange.RoleFX, Enabled: true,
+					Params: []xchange.Param{{Name: "Rate", Canonical: "rate", Unit: xchange.UnitHertz, Value: 0,
+						Raw: xchange.RawValue{Value: 0, Min: 0, Max: 0, Curve: xchange.CurveLinear}}},
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{
+				{From: "in", To: "amp"},
+				{From: "amp", To: "chorus"},
+				{From: "chorus", To: "out"},
+			},
+		},
+	}
+
+	report, err := plan.Build(draft, "gigboard", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(draft, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	if !lostContains(encoded.Lost, "knob takes") && !lostContains(encoded.Lost, "knob is measured in") {
+		t.Fatalf("lost = %v, want the knob's own reason", encoded.Lost)
+	}
+}
