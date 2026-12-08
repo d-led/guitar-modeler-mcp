@@ -16,13 +16,14 @@ import (
 func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 	s.Register(mcp.Tool{
 		Name:        "recipe",
-		Description: "The recipe library: starting points written down rather than read off a device, each with a gain class, the ingredients a tone is built from, the numbers between them and a note on where those numbers come from. action=list searches by any words given (a tag such as metal or ambient, the gain, the instrument, the name); action=show returns one entry in full; action=apply drafts it for a device through the same path sketch_preset takes, so the device's own models and limits apply, and writes the neutral preset plus the device's file where it takes one. Give `from` on apply and a recording also sets the front-panel knobs, so the recipe's chain meets the take's tone. action=harvest reads a preset the caller already plays and writes it down as an entry - every block kept with the model it came from and the hardware that model stands for, the gain class read from whatever states it, the effects from their blocks, values in canonical units - printing it, or adding it to the file named by `library`. A harvested entry can cross to any device, and a preset is never refused for want of a tag. Name `library` on the other actions to search a harvested shelf beside the shipped one.",
+		Description: "The recipe library: starting points written down rather than read off a device, each with a gain class, the ingredients a tone is built from, the numbers between them and a note on where those numbers come from. action=list searches by any words given (a tag such as metal or ambient, the gain, the instrument, the name); action=show returns one entry in full; action=apply drafts it for a device through the same path sketch_preset takes, so the device's own models and limits apply, and writes the neutral preset plus the device's file where it takes one. Give `from` on apply and a recording also sets the front-panel knobs, so the recipe's chain meets the take's tone. action=harvest reads a preset the caller already plays and writes it down as an entry - every block kept with the model it came from and the hardware that model stands for, the gain class read from whatever states it, the effects from their blocks, values in canonical units, plus any `tags` given - printing it, or adding it to the file named by `library`. A harvested entry can cross to any device, and a preset is never refused for want of a tag. Name `library` on the other actions to search a harvested shelf beside the shipped one.",
 		InputSchema: objectSchema(map[string]any{
 			"action":        stringSchema("list, show, apply or harvest."),
 			"library":       stringSchema("Additional library file to search or harvest into (harvest creates it)."),
 			"preset_file":   stringSchema("Preset to harvest, on harvest: any format this tool decodes."),
 			"catalog":       stringSchema("On harvest, the device catalog to place the models against, when the file is a neutral preset (its own source device otherwise)."),
 			"name":          stringSchema("The recipe's name, for show and apply (e.g. High Gain Lead)."),
+			"tags":          arraySchema("On harvest, tags to add beyond the gain class and the effects.", stringSchema("One tag.")),
 			"words":         arraySchema("Words to search for on list: any tag, the gain class, the instrument or part of a name.", stringSchema("One word.")),
 			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair or quad-cortex."),
 			"target_model":  stringSchema("Device model, where the device has more than one: the Mooer's GE150, GE200 or GE100Pro."),
@@ -86,6 +87,7 @@ func (r *Registrar) recipeHarvest(args map[string]any) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	entry.Tags = append(entry.Tags, argStrings(args["tags"])...)
 	library := argString(args, "library")
 	if strings.TrimSpace(library) == "" {
 		return marshal(entry)

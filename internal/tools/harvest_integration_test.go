@@ -96,3 +96,24 @@ func TestIntegrationHarvestFilesAMooerPresetAgainstItsUnit(t *testing.T) {
 		t.Errorf("a GE200 file is a GE200 preset, filed as %q", entries[0].Note)
 	}
 }
+
+// TestIntegrationHarvestKeepsTheTagsGiven: a tag a caller adds is how the shelf
+// becomes searchable by their own words, so it has to survive the harvest.
+func TestIntegrationHarvestKeepsTheTagsGiven(t *testing.T) {
+	server := newIntegrationServer(t)
+	library := filepath.Join(t.TempDir(), "tagged.json")
+
+	resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "recipe",
+		"arguments": map[string]any{
+			"action": "harvest", "preset_file": "../../internal/mooer/testdata/ge200-lead.mo",
+			"name": "Tagged", "tags": []any{"mine", "stage"}, "library": library,
+		},
+	}))
+
+	entries, err := recipes.LoadFile(library)
+	if err != nil {
+		t.Fatalf("read the harvested library: %v", err)
+	}
+	mustContain(t, strings.Join(entries[0].Tags, " "), "mine", "stage")
+}
