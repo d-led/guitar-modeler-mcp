@@ -37,7 +37,24 @@ an option; from a pipe the wizard reads numbered answers; and the flags answer
 every question, so the pipeline runs unattended.
 
 **Harvesting works**: `recipe harvest` reads a preset you already play into an
-entry, and `--library` puts your own shelf beside the shipped one. Still open:
+entry, and `--library` puts your own shelf beside the shipped one.
+
+**The harvest is neutral** (2026-12-08). Every block keeps the model it came from
+and the hardware that model stands for (`name`, `ref`), so an entry is an identity
+plus the values, not one device's vocabulary. The gain class is read from the
+catalog's tags, the model's own name or description, the hardware it stands for,
+and then the catalogs of every other device - a GP-200 `Dark DLX` is clean because
+a THR-II `CLEAN CLASSIC` models the same amp - and no preset is refused for want
+of a tag. A harvested entry therefore crosses to any device: the draft offers the
+model that stands for the same hardware, says whether that is the same hardware or
+only the nearest by make, reads an amp's own gain knob when nothing states a class,
+and searches a tag-silent catalog by the class its hardware is known to have (the
+GP-200 answers a high-gain word with its JCM800). Drafting and writing now agree on
+the unit (`ge200`, not the family `mooer`), and the whole shelf is proved against
+every device: five fixtures across six devices, plus write-and-read-back on the
+five devices that take a file.
+
+Still open:
 
 - **Nothing third-party.** Everything shipped is ours; no outside collection has
   been studied, and their text is not copied without a licence.
@@ -55,12 +72,15 @@ entry, and `--library` puts your own shelf beside the shipped one. Still open:
   Gigboard 15/15, THR 16/16, both Mooers 26/26, GP-200 59/59. The GP-200's three
   blanks (`US STO`, `Bellman 2`, `Workman 2`) came from the community FX list the
   crate already credits; the only cabinet that still states nothing is
-  `Dark Twin`, documented as the amp rather than the cabinet. The ten acoustic
-  instrument simulations and the user-IR slots are not cabinets and carry no class.
+  `Dark Twin` is now read from the Gigboard's model of the same cabinet (2x12).
+  The ten acoustic instrument simulations and the user-IR slots are not cabinets
+  and carry no class.
   A test holds this: a named cabinet either states its speakers or is listed as a
   documented exception.
-- **A cabinet that states nothing** falls back to the target's first cabinet and
-  the note says which class was missing (`Uncertain` on the harvested entry).
+- **A cabinet that states nothing** is read from a catalog that models the same
+  cabinet, and a device that carries it under the same name keeps it; when nobody
+  states it, the target's first cabinet stands in and the note says so
+  (`Uncertain` on the harvested entry).
 - **More of the vocabulary.** One echo per choice, one room per choice. A player
   who wants "dotted eighth behind a plate, but only on the neck" writes it by
   hand in the intermediate preset.
