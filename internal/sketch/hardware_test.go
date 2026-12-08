@@ -228,3 +228,121 @@ func TestAnEffectIsOnlyClaimedOnMoreThanAWord(t *testing.T) {
 		t.Errorf("the draft should say the block was left out, got %v", result.Notes)
 	}
 }
+
+// TestASameNamedCabinetStaysPut: a GP-200 preset drafted back onto the GP-200 keeps
+// its cabinet, even though that cabinet's own catalog states no configuration for it
+// and another 2x12 would be a legal class match.
+func TestASameNamedCabinetStaysPut(t *testing.T) {
+	harvested := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "clean",
+		Ingredients: []recipe.Ingredient{
+			{Kind: "amp", Tag: "clean", Name: "Dark DLX", Ref: "Fender® Deluxe Reverb",
+				Reason: "harvested", Confidence: 1},
+			{Kind: "cab", Tag: "2x12", Name: "Dark Twin", Ref: "Fender® '65 Twin Reverb",
+				Reason: "harvested", Confidence: 1},
+		},
+	}
+
+	result, err := FromRecipe(harvested, nil, "gp200", "Twin")
+	if err != nil {
+		t.Fatalf("draft back onto the GP-200: %v", err)
+	}
+
+	if got := cabOf(t, result); got != "Dark Twin" {
+		t.Errorf("the GP-200 carries that cabinet under the same name, drafted %q", got)
+	}
+}
+
+// TestARecipeWithNoCabinetSaysTheRecipeNamedNone: a draft from words is not a
+// recording, and its note should not blame a recording for the silence.
+func TestARecipeWithNoCabinetSaysTheRecipeNamedNone(t *testing.T) {
+	words := recipe.Recipe{
+		Instrument:  "guitar",
+		GainClass:   "clean",
+		Ingredients: []recipe.Ingredient{{Kind: "amp", Tag: "clean", Reason: "words", Confidence: 1}},
+	}
+
+	result, err := FromRecipe(words, nil, "gigboard", "Quiet")
+	if err != nil {
+		t.Fatalf("draft from words: %v", err)
+	}
+
+	if !notesMention(result.Notes, "the recipe names no cabinet") {
+		t.Errorf("the note should say what was missing, got %v", result.Notes)
+	}
+}
+
+// TestAnUnreadGainIsNotTheDevicesFault: a device that does tag its amps by class is
+// not blamed when the class came in unread.
+func TestAnUnreadGainIsNotTheDevicesFault(t *testing.T) {
+	harvested := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "unknown",
+		Ingredients: []recipe.Ingredient{{
+			Kind: "amp", Tag: "unknown", Name: "Mystery Head", Ref: "Undocumented Head",
+			Reason: "harvested", Confidence: 1,
+		}},
+	}
+
+	result, err := FromRecipe(harvested, nil, "thr", "Mystery")
+	if err != nil {
+		t.Fatalf("draft an unread amp: %v", err)
+	}
+
+	if !notesMention(result.Notes, "the gain is unread") {
+		t.Errorf("the note should say the gain was unread, got %v", result.Notes)
+	}
+	if notesMention(result.Notes, "does not tag its amps") {
+		t.Errorf("the THR-II does tag its amps, so the note must not blame the catalog, got %v", result.Notes)
+	}
+}
+
+// TestAnUnreadAmpIsPlacedByItsOwnGainKnob: a preset stores the panel it was played
+// at, so a lead whose model nothing classifies still lands on a high-gain amp instead
+// of the catalog's first, and the note says which reading decided it.
+func TestAnUnreadAmpIsPlacedByItsOwnGainKnob(t *testing.T) {
+	lead := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "unknown",
+		Ingredients: []recipe.Ingredient{{
+			Kind: "amp", Tag: "unknown", Name: "HT CLUB DS", Ref: "Blackstar HT Stage 100",
+			Reason: "harvested", Confidence: 1,
+			Params: map[string]float64{recipe.ParamGain: 88},
+		}},
+	}
+
+	result, err := FromRecipe(lead, nil, "thr", "Lead")
+	if err != nil {
+		t.Fatalf("draft a lead whose class is unread: %v", err)
+	}
+
+	if got := ampOf(t, result); got != "HI GAIN CLASSIC" {
+		t.Errorf("a gain knob at 88 %% is a high-gain setting, drafted %q", got)
+	}
+	if !notesMention(result.Notes, "the amp's own gain knob is at 88 %") {
+		t.Errorf("the note should say what decided the amp, got %v", result.Notes)
+	}
+}
+
+// TestAQuietUnreadAmpFallsBackToTheCatalogsFirst: a knob low on its travel says
+// nothing, so the draft keeps the catalog's first and admits the class was unread.
+func TestAQuietUnreadAmpFallsBackToTheCatalogsFirst(t *testing.T) {
+	quiet := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "unknown",
+		Ingredients: []recipe.Ingredient{{
+			Kind: "amp", Tag: "unknown", Name: "Mystery Head", Reason: "harvested", Confidence: 1,
+			Params: map[string]float64{recipe.ParamGain: 20},
+		}},
+	}
+
+	result, err := FromRecipe(quiet, nil, "thr", "Quiet")
+	if err != nil {
+		t.Fatalf("draft a quiet amp whose class is unread: %v", err)
+	}
+
+	if !notesMention(result.Notes, "the gain is unread") {
+		t.Errorf("the note should say the class was unread, got %v", result.Notes)
+	}
+}

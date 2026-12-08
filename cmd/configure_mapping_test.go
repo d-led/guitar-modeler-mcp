@@ -29,9 +29,9 @@ func TestTheGainWordDecidesTheAmpWhereTheCatalogSaysSo(t *testing.T) {
 	}
 }
 
-// TestAWordTheCatalogCannotHonourIsSaidOutLoud: where the catalog carries no
-// gain character, the report names the amp that stood in, so nobody reads a
-// stand-in as a match.
+// TestAWordTheCatalogCannotHonourIsSaidOutLoud: where the catalog names no amp of
+// that character, the report says so and names the amp that stood in, so nobody
+// reads a stand-in as a match.
 func TestAWordTheCatalogCannotHonourIsSaidOutLoud(t *testing.T) {
 	out, err := runCLIOutput("configure", "--device", "gp200", "--gain", "highgain",
 		"--room", "hall", "--echo", "no echo", "--out", t.TempDir())
@@ -39,7 +39,7 @@ func TestAWordTheCatalogCannotHonourIsSaidOutLoud(t *testing.T) {
 		t.Fatalf("configure for the GP-200: %v", err)
 	}
 
-	if !strings.Contains(out, "does not tag its amps by gain character") {
+	if !strings.Contains(out, "names no highgain amp") {
 		t.Fatalf("the report should say the amp stood in:\n%s", out)
 	}
 }

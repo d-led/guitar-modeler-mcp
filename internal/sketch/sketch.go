@@ -244,13 +244,56 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 			s.deviceName(), ing.Tag, model.Name)
 		return model, nil
 	}
+	return s.ampFailingAClass(ing)
+}
+
+// ampFailingAClass is the amp a draft uses when nothing names the class: the front
+// panel a preset stores, which says a lot or a little even when the model does not,
+// and otherwise the catalog's first, with a note saying which it was.
+func (s *sketch) ampFailingAClass(ing recipe.Ingredient) (cookbook.Ingredient, error) {
+	if model, ok := s.ampFromDial(ing); ok {
+		return model, nil
+	}
 	model, ok := s.firstOfKind(ing.Kind)
 	if !ok {
 		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s block", s.deviceName(), ing.Kind)
 	}
-	s.note("the %s catalog does not tag its amps by gain character, so %s, its first amp, stands in",
-		s.deviceName(), model.Name)
+	if unread(ing.Tag) {
+		s.note("the gain is unread, so %s, the %s's first amp, stands in", model.Name, s.deviceName())
+		return model, nil
+	}
+	s.note("the %s names no %s amp, so %s, its first, stands in", s.deviceName(), ing.Tag, model.Name)
 	return model, nil
+}
+
+// dialCrunchPercent and dialHighGainPercent are where a gain knob's travel reads as
+// crunch and as high gain. The knob is scaled per model - a crunch amp can sit at
+// 100 % and a clean one at 50 - so a reading can only say "a lot" or "some", and the
+// class it stands in for is the nearest the device has.
+const (
+	dialCrunchPercent   = 55
+	dialHighGainPercent = 80
+)
+
+// ampFromDial reads the class off the amp's own gain knob when nothing else states
+// one: a preset stores the panel it was played at, so a knob four fifths of the way
+// up is a high-gain setting on every amp this tool writes, and the note says the
+// reading the choice came from.
+func (s *sketch) ampFromDial(ing recipe.Ingredient) (cookbook.Ingredient, bool) {
+	percent, stored := ing.Params[recipe.ParamGain]
+	if !stored || percent < dialCrunchPercent {
+		return cookbook.Ingredient{}, false
+	}
+	class := "crunch"
+	if percent >= dialHighGainPercent {
+		class = "highgain"
+	}
+	model, ok := s.pick(class, ing.Kind)
+	if !ok {
+		return cookbook.Ingredient{}, false
+	}
+	s.note("the gain is unread, but the amp's own gain knob is at %g %%, so %s stands in", percent, model.Name)
+	return model, true
 }
 
 // sameHardware finds the model of another device that stands for the hardware the
@@ -285,6 +328,10 @@ func hardwareMatch(wanted map[string]bool, ing recipe.Ingredient, model cookbook
 	}
 	return cookbook.SharedHardware(wanted, cookbook.HardwareWords(model.Name+" "+model.Ref))
 }
+
+// unread reports whether a class was never read, which is not the same as a class
+// the device does not model.
+func unread(tag string) bool { return tag == "" || tag == "unknown" }
 
 // noteDropped says why an effect did not travel: a class the device does not
 // model, or a block nobody classified, which is named as the block it is.
@@ -508,11 +555,11 @@ func (s *sketch) noteEffectHardware(ing recipe.Ingredient, model cookbook.Ingred
 	s.note("%s plays on %s, the nearest by make the %s has", nameOf(ing), model.Name, s.deviceName())
 }
 
-// sameCabinetClass reports whether a cabinet the draft found states the speaker
-// configuration the recipe carries: the same make with the wrong number of
-// drivers is not the speaker that was in the room.
-func sameCabinetClass(class string, model cookbook.Ingredient) bool {
-	return class == "" || cookbook.CabClass(model.Name, model.Ref) == class
+// sameCabinet reports whether a cabinet standing for the same hardware is the
+// speaker the recipe names: the same make with the wrong number of drivers is not
+// the speaker that was in the room.
+func sameCabinet(ing recipe.Ingredient, model cookbook.Ingredient) bool {
+	return ing.Tag == "" || cookbook.CabClass(model.Name, model.Ref) == ing.Tag
 }
 
 // reverbRoomMaxS and reverbPlateMaxS are where a decay stops sounding like a
@@ -659,9 +706,19 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 		s.note("the %s has no cab block, so the amp's own speaker stays as the device sets it", s.deviceName())
 		return xchange.Block{}, false, nil
 	}
-	s.note("the cab is %s, the catalog's first: a recording does not say which speaker was in the room",
-		chosen.Name)
+	s.noteNoCab(chosen)
 	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+}
+
+// noteNoCab says why the catalogue's first cabinet stood in, which is a different
+// admission for a recording than for a recipe.
+func (s *sketch) noteNoCab(chosen cookbook.Ingredient) {
+	if s.measured {
+		s.note("the cab is %s, the catalog's first: a recording does not say which speaker was in the room",
+			chosen.Name)
+		return
+	}
+	s.note("the recipe names no cabinet, so %s, the catalog's first, stands in", chosen.Name)
 }
 
 // cabOfHardware is the cabinet that stands for the same speaker the recipe was
@@ -673,14 +730,31 @@ func (s *sketch) cabOfHardware() (xchange.Block, bool) {
 		if ing.Kind != cookbook.KindCab {
 			continue
 		}
-		model, match := s.sameHardware(ing, cookbook.KindCab)
-		if match < sameHardwareWords || !sameCabinetClass(ing.Tag, model) {
+		model, ok := s.cabinetFor(ing)
+		if !ok {
 			continue
 		}
 		s.note("the %s cab is %s, which stands for the same speaker", s.deviceName(), model.Name)
 		return xchange.Block{Model: model.Name, BasedOn: model.Ref, Role: xchange.RoleCab, Enabled: true}, true
 	}
 	return xchange.Block{}, false
+}
+
+// cabinetFor is the cabinet the recipe names. A device that carries it under the
+// same name has it, whatever its own documentation says about the speakers; failing
+// that, the cabinet standing for the same hardware has to state the configuration
+// the recipe carries.
+func (s *sketch) cabinetFor(ing recipe.Ingredient) (cookbook.Ingredient, bool) {
+	for _, model := range s.catalog {
+		if model.Kind == cookbook.KindCab && strings.EqualFold(strings.TrimSpace(model.Name), strings.TrimSpace(ing.Name)) {
+			return model, true
+		}
+	}
+	model, match := s.sameHardware(ing, cookbook.KindCab)
+	if match < sameHardwareWords || !sameCabinet(ing, model) {
+		return cookbook.Ingredient{}, false
+	}
+	return model, true
 }
 
 // cabClass is the speaker configuration the recipe carries, which is what a

@@ -137,7 +137,7 @@ func TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FromRecipe: %v", err)
 	}
-	if !noteContains(auto.Notes, "its first amp, stands in") {
+	if !noteContains(auto.Notes, "names no crunch amp") {
 		t.Fatalf("notes = %v, want the fallback named when nobody chooses", auto.Notes)
 	}
 
@@ -148,8 +148,8 @@ func TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose(t *testing.T) {
 	if amp := blockOfRole(t, named.Preset.Blocks(), xchange.RoleAmp); amp.Model != "Mess4 LD" {
 		t.Fatalf("amp = %q, want the model that was named", amp.Model)
 	}
-	if noteContains(named.Notes, "stands in") {
-		t.Fatalf("notes = %v: nothing stood in, a person chose", named.Notes)
+	if noteContains(named.Notes, "names no crunch amp") || noteContains(named.Notes, "the gain is unread") {
+		t.Fatalf("notes = %v: nothing stood in for the amp, a person chose", named.Notes)
 	}
 }
 
