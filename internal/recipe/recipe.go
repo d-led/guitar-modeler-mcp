@@ -131,6 +131,21 @@ const (
 	cleanMaxDB  = 3
 	edgeMaxDB   = 8
 	crunchMaxDB = 15
+
+	// Harmonic slope bands, in dB per octave of harmonic number, from the
+	// EGFxSet corpus (scripts/audio-corpus.sh): a clean Stratocaster measured
+	// -29 to -21, a RAT2 at distortion full -14 to -8, with no overlap. A
+	// steeper slope is a darker, cleaner harmonic series; a shallow one means
+	// the harmonics keep their level, which is what clipping does.
+	slopeHighgainDBOct = -12
+	slopeCrunchDBOct   = -16
+	slopeEdgeDBOct     = -20
+	// crestSquashedDB is the crest factor below which the peaks were flattened
+	// by something in the chain. On the corpus 5% of clean clips sit under it
+	// while 78% of the tube-screamer clips do, so it decides on its own only
+	// for a class that is otherwise too low: a take whose peaks are gone is
+	// not clean, whatever its harmonics do.
+	crestSquashedDB = 4
 )
 
 // Crest thresholds in dB of peak above RMS. Distortion lifts the RMS towards the
@@ -166,20 +181,61 @@ func FromProfile(p audio.Profile) Recipe {
 	return r
 }
 
-// gainClass names the gain character a take was played with. Harmonic richness
-// decides; the crest factor overrules it when the transients are still there,
-// because a plucked clean note carries plenty of harmonics and only a driven
-// amp flattens its peaks.
+// gainClass names the gain character a take was played with. The harmonic slope
+// decides when it was measured, because the sum of harmonics does not separate
+// a clean guitar from a distortion: both are dominated by their first five
+// harmonics, and a RAT2 and a clean Stratocaster both measured about 0 dB of
+// richness on the EGFxSet corpus. Richness decides when there is no slope, which
+// is what an older profile carries. Either way the crest factor overrules a
+// high class when the transients are still there, because only a driven amp
+// flattens its peaks.
 func gainClass(p audio.Profile) string {
-	richness := p.Gain.HarmonicRichnessDB
-	if !richness.Valid() {
-		return "unknown"
+	class := classFromSlopeOrRichness(p)
+	if class == "unknown" {
+		return class
 	}
-	class := classFromRichness(richness.Value)
 	if crest := p.Gain.CrestFactorDB; crest.Valid() {
 		class = cappedByCrest(class, crest.Value)
 	}
 	return class
+}
+
+// classFromSlopeOrRichness decides whether a take is driven at all and, when it
+// is, how hard. The corpus is blunt about the first half: a harmonic slope
+// shallower than slopeCrunchDBOct, or peaks that were squashed under
+// crestSquashedDB, reads as driven for 99.8% of the pedal clips and for 4.8% of
+// the clean ones. Either signal alone is worse - the slope alone takes 8% of the
+// clean clips, and the crest alone misses most of a tube screamer's.
+func classFromSlopeOrRichness(p audio.Profile) string {
+	slope := p.Gain.HarmonicSlopeDBOct
+	if !slope.Valid() {
+		if richness := p.Gain.HarmonicRichnessDB; richness.Valid() {
+			return classFromRichness(richness.Value)
+		}
+		return "unknown"
+	}
+	driven := slope.Value > slopeCrunchDBOct
+	if crest := p.Gain.CrestFactorDB; crest.Valid() && crest.Value < crestSquashedDB {
+		driven = true
+	}
+	if !driven {
+		return "clean"
+	}
+	return classFromSlope(slope.Value)
+}
+
+// classFromSlope reads the gain character off how fast the harmonics fall.
+func classFromSlope(slopeDBOct float64) string {
+	switch {
+	case slopeDBOct > slopeHighgainDBOct:
+		return "highgain"
+	case slopeDBOct > slopeCrunchDBOct:
+		return "crunch"
+	case slopeDBOct > slopeEdgeDBOct:
+		return "edge"
+	default:
+		return "clean"
+	}
 }
 
 // classFromRichness is the gain character the harmonic content alone implies.
