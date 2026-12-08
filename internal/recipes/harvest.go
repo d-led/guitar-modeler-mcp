@@ -251,16 +251,28 @@ func gainOfBlock(block xchange.Block, entry cookbook.Ingredient) (gain, stated s
 	return "unknown", "which states no gain character this library can read"
 }
 
-// effectTag is the first tag the recipe vocabulary knows, so a device's own
-// words ("tape", "plate") do not leak into the library.
+// effectClass is the first of these tags a recipe carries as an effect, so a
+// block travels by what it does rather than by what a device calls it: a device's
+// own words ("tape", "plate", "digital") do not leak into the library.
 func effectTag(tags []string) string {
 	for _, tag := range tags {
-		switch tag {
-		case "delay", "reverb", "tremolo", "fuzz", "drive", "chorus", "phaser", "flanger":
+		if effectClasses[tag] {
 			return tag
 		}
 	}
 	return ""
+}
+
+// effectClasses are the effects a recipe names: the cookbook's own feature tags
+// minus the ones that describe how a device flavours an effect rather than what
+// the effect is.
+var effectClasses = map[string]bool{
+	"drive": true, "fuzz": true, "boost": true, "comp": true, "gate": true,
+	"wah": true, "eq": true, "filter": true,
+	"chorus": true, "phaser": true, "flanger": true, "tremolo": true,
+	"rotary": true, "univibe": true, "pitch": true, "octave": true,
+	"delay": true, "reverb": true,
+	"looper": true, "freeze": true,
 }
 
 // tagsOf gives the entry what it is for: its gain class and its effects. A class

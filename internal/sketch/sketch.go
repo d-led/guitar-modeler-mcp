@@ -225,9 +225,8 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 	if tagged {
 		return model, nil
 	}
-	if model, ok := s.sameHardware(ing, ing.Kind); ok {
-		s.note("the %s names no %s amp, so %s, which stands for the same hardware, stands in",
-			s.deviceName(), characterOf(ing), model.Name)
+	if model, match := s.sameHardware(ing, ing.Kind); match > 0 {
+		s.noteAmpHardware(ing, model, match)
 		return model, nil
 	}
 	if model, ok := s.nearestGain(ing); ok {
@@ -247,7 +246,7 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 // sameHardware finds the model of another device that stands for the hardware the
 // ingredient names. A recipe harvested off one device keeps that identity, which is
 // what lets a preset cross over when neither catalog tags the block by character.
-func (s *sketch) sameHardware(ing recipe.Ingredient, kind string) (cookbook.Ingredient, bool) {
+func (s *sketch) sameHardware(ing recipe.Ingredient, kind string) (cookbook.Ingredient, int) {
 	wanted := cookbook.HardwareWords(ing.Name + " " + ing.Ref)
 	best, score := cookbook.Ingredient{}, 0
 	for _, model := range s.catalog {
@@ -258,10 +257,7 @@ func (s *sketch) sameHardware(ing recipe.Ingredient, kind string) (cookbook.Ingr
 			best, score = model, match
 		}
 	}
-	// Any shared word beats none: this picks the nearest model a device has, and
-	// the draft says which hardware it stands for, so a thin match is visible
-	// rather than silent.
-	return best, score > 0
+	return best, score
 }
 
 // noteDropped says why an effect did not travel: a class the device does not
@@ -272,16 +268,6 @@ func (s *sketch) noteDropped(ing recipe.Ingredient) {
 		return
 	}
 	s.note("the %s has no %s model, so %s is left out", s.deviceName(), ing.Tag, nameOf(ing))
-}
-
-// characterOf is how a note names the class an ingredient was read as: a device
-// whose catalog tags nothing leaves the class unread, and a note that says so is
-// more use than one that says "unknown".
-func characterOf(ing recipe.Ingredient) string {
-	if ing.Tag == "" || ing.Tag == "unknown" {
-		return "such"
-	}
-	return ing.Tag
 }
 
 // nameOf is what a note calls an ingredient: the model it was harvested from, or
@@ -462,12 +448,45 @@ func (s *sketch) bestTaggedEffect(ing recipe.Ingredient) (cookbook.Ingredient, [
 // effectByHardware is the effect that stands for the hardware the recipe names,
 // for a recipe whose class this device does not model.
 func (s *sketch) effectByHardware(ing recipe.Ingredient) (cookbook.Ingredient, []xchange.Param, bool) {
-	model, ok := s.sameHardware(ing, cookbook.KindFX)
-	if !ok {
+	model, match := s.sameHardware(ing, cookbook.KindFX)
+	if match == 0 {
 		return cookbook.Ingredient{}, nil, false
 	}
-	s.note("%s plays on %s, which stands for the same hardware", nameOf(ing), model.Name)
+	s.noteEffectHardware(ing, model, match)
 	return model, measuredOn(ing, model), true
+}
+
+// noteAmpHardware says why an amp was chosen for another device's: two shared
+// words name the same hardware, one is usually only the make, and the draft says
+// which of the two it is.
+func (s *sketch) noteAmpHardware(ing recipe.Ingredient, model cookbook.Ingredient, match int) {
+	if match > 1 {
+		s.note("the %s %s is %s, which stands for the same hardware", s.deviceName(), cookbook.KindAmp, model.Name)
+		return
+	}
+	s.note("the %s names no such %s, so %s, the nearest by make it has, plays for %s",
+		s.deviceName(), cookbook.KindAmp, model.Name, nameOf(ing))
+}
+
+// noteEffectHardware says why an effect was chosen. An effect the device carries
+// under the same name is the same block and needs no explanation; the rest is
+// named as the same hardware or as the nearest by make.
+func (s *sketch) noteEffectHardware(ing recipe.Ingredient, model cookbook.Ingredient, match int) {
+	if strings.EqualFold(strings.TrimSpace(model.Name), strings.TrimSpace(ing.Name)) {
+		return
+	}
+	if match > 1 {
+		s.note("%s plays on %s, which stands for the same hardware", nameOf(ing), model.Name)
+		return
+	}
+	s.note("%s plays on %s, the nearest by make the %s has", nameOf(ing), model.Name, s.deviceName())
+}
+
+// sameCabinetClass reports whether a cabinet the draft found states the speaker
+// configuration the recipe carries: the same make with the wrong number of
+// drivers is not the speaker that was in the room.
+func sameCabinetClass(class string, model cookbook.Ingredient) bool {
+	return class == "" || cookbook.CabClass(model.Name, model.Ref) == class
 }
 
 // reverbRoomMaxS and reverbPlateMaxS are where a decay stops sounding like a
@@ -628,8 +647,8 @@ func (s *sketch) cabOfHardware() (xchange.Block, bool) {
 		if ing.Kind != cookbook.KindCab {
 			continue
 		}
-		model, ok := s.sameHardware(ing, cookbook.KindCab)
-		if !ok {
+		model, match := s.sameHardware(ing, cookbook.KindCab)
+		if match < 2 || !sameCabinetClass(ing.Tag, model) {
 			continue
 		}
 		s.note("the %s cab is %s, which stands for the same speaker", s.deviceName(), model.Name)

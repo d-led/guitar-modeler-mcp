@@ -45,8 +45,33 @@ func TestAHarvestedAmpLandsOnTheHardwareItStandsFor(t *testing.T) {
 	if got := ampOf(t, result); got != "LEAD CLASSIC" {
 		t.Errorf("the THR-II's Marshall Plexi stands for the same hardware, drafted %q", got)
 	}
-	if !notesMention(result.Notes, "stands for the same hardware") {
-		t.Errorf("the draft should say why it chose that amp, got %v", result.Notes)
+	if !notesMention(result.Notes, "the nearest by make it has") {
+		t.Errorf("one shared word is only the make, and the note should say so, got %v", result.Notes)
+	}
+}
+
+// TestAnAmpWhoseHardwareMatchesIsNamedAsThatHardware: two shared words name the
+// same amp, so the note says so instead of hedging.
+func TestAnAmpWhoseHardwareMatchesIsNamedAsThatHardware(t *testing.T) {
+	harvested := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "unknown",
+		Ingredients: []recipe.Ingredient{{
+			Kind: "amp", Tag: "unknown", Name: "Recto", Ref: "Mesa/Boogie Dual Rectifier",
+			Reason: "harvested", Confidence: 1,
+		}},
+	}
+
+	result, err := FromRecipe(harvested, nil, "thr", "Recto")
+	if err != nil {
+		t.Fatalf("draft an amp whose hardware a catalog models: %v", err)
+	}
+
+	if got := ampOf(t, result); got != "HI GAIN CLASSIC" {
+		t.Errorf("the THR-II names the Mesa/Boogie Dual Rectifier, drafted %q", got)
+	}
+	if !notesMention(result.Notes, "which stands for the same hardware") {
+		t.Errorf("the note should claim the hardware it matched, got %v", result.Notes)
 	}
 }
 
@@ -130,8 +155,8 @@ func TestAHarvestedEffectLandsOnTheHardwareItStandsFor(t *testing.T) {
 		t.Fatalf("draft a harvested noise gate: %v", err)
 	}
 
-	if !notesMention(result.Notes, "Noise Gate plays on") {
-		t.Errorf("the gate should travel by name, got %v", result.Notes)
+	if !hasFX(result, "Noise Gate") {
+		t.Errorf("the gate should travel to the block of the same name, got %v", result.Preset.Blocks())
 	}
 }
 
@@ -155,6 +180,16 @@ func TestAnEffectNoDeviceModelsIsNamedAsWhatItWas(t *testing.T) {
 	if !notesMention(result.Notes, "has nothing for Guitar EQ 2, so it is left out") {
 		t.Errorf("the note should name the block that was dropped, got %v", result.Notes)
 	}
+}
+
+// hasFX reports whether the draft plays an effect on this model.
+func hasFX(result Result, model string) bool {
+	for _, block := range result.Preset.Blocks() {
+		if block.Role == "fx" && strings.EqualFold(block.Model, model) {
+			return true
+		}
+	}
+	return false
 }
 
 // notesMention reports whether any note says this.
