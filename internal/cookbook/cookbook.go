@@ -278,6 +278,15 @@ func gainFromName(name string) string {
 	return ""
 }
 
+// GainFromName is the gain character a model's own name states, or "" when the
+// name says nothing about gain. A catalog that carries no gain field still names
+// its amps CLEAN, CRUNCH, LEAD or HI GAIN, and a harvest reads that name.
+func GainFromName(name string) string { return gainFromName(name) }
+
+// TagsIn is the feature tags a model's name and hardware imply, so a block can be
+// classified from what it says it is rather than from its catalog's tags.
+func TagsIn(text string) []string { return tagsFor(text) }
+
 // tagsFor returns the feature tags a text implies, via the static keyword
 // dictionary. It deliberately only applies the more specific entries so a
 // block named "delay" does not also claim "pitch".

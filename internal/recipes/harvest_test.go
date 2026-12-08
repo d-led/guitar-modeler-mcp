@@ -90,17 +90,28 @@ func TestAHarvestedReverbReadsAsATailInSeconds(t *testing.T) {
 	}
 }
 
-// TestHarvestingAPresetWithNoTaggedAmpSaysSo: a chain whose amp the catalog
-// cannot place is not a recipe, and the error says which block.
-func TestHarvestingAPresetWithNoTaggedAmpSaysSo(t *testing.T) {
-	preset := presetOf("Mystery", xchange.Block{Model: "Some Amp", Role: xchange.RoleAmp, Enabled: true})
+// TestAnAmpNoTagClassifiesIsStillHarvested: a preset is never refused for want
+// of a tag. The block travels by name and by the hardware it stands for, and the
+// gain is named as the thing this library could not read.
+func TestAnAmpNoTagClassifiesIsStillHarvested(t *testing.T) {
+	preset := presetOf("Mystery", xchange.Block{
+		Model:   "MK IV Purple",
+		BasedOn: "Mesa Boogie Mark IV",
+		Role:    xchange.RoleAmp,
+		Enabled: true,
+	})
 
-	_, err := Harvest(preset, "gigboard", "Mystery")
-	if err == nil {
-		t.Fatal("an amp nobody can tag is not a recipe")
+	entry, err := Harvest(preset, "gigboard", "Mystery")
+	if err != nil {
+		t.Fatalf("harvest an amp no catalog tags: %v", err)
 	}
-	if !strings.Contains(err.Error(), "Mystery") {
-		t.Errorf("the error should name the preset, got %q", err)
+
+	amp := ingredientByTag(t, entry.Recipe, "unknown")
+	if amp.Name != "MK IV Purple" || amp.Ref != "Mesa Boogie Mark IV" {
+		t.Errorf("the amp should keep its identity, harvested %q standing for %q", amp.Name, amp.Ref)
+	}
+	if entry.Recipe.GainClass != "unknown" {
+		t.Errorf("an unread gain is named as unread, got %q", entry.Recipe.GainClass)
 	}
 }
 

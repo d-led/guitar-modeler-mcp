@@ -15,8 +15,14 @@ import (
 // Ingredient is one part of the tone, named with the cookbook's vocabulary
 // (block kind plus a feature tag) so a device catalog can match it.
 type Ingredient struct {
-	Kind       string  `json:"kind"` // amp, bassamp or fx
-	Tag        string  `json:"tag"`  // clean, edge, crunch, highgain, drive, fuzz, delay, reverb, tremolo
+	Kind string `json:"kind"` // amp, bassamp or fx
+	Tag  string `json:"tag"`  // clean, edge, crunch, highgain, drive, fuzz, delay, reverb, tremolo
+	// Name is the model the ingredient was harvested from, when it came off a
+	// device: the recipe keeps the identity so another device can be offered the
+	// hardware it stands for rather than only its class.
+	Name string `json:"name,omitempty"`
+	// Ref is the hardware that model emulates, in the source device's words.
+	Ref        string  `json:"ref,omitempty"`
 	Reason     string  `json:"reason"`
 	Confidence float64 `json:"confidence"`
 	// Params are the measured values behind the ingredient, in canonical units,

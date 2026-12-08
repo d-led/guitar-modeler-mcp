@@ -225,6 +225,11 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 	if tagged {
 		return model, nil
 	}
+	if model, ok := s.sameHardware(ing, ing.Kind); ok {
+		s.note("the %s names no %s amp, so %s, which stands for the same hardware, stands in",
+			s.deviceName(), characterOf(ing), model.Name)
+		return model, nil
+	}
 	if model, ok := s.nearestGain(ing); ok {
 		s.note("the %s has no %s amp, so %s, the nearest it has, stands in",
 			s.deviceName(), ing.Tag, model.Name)
@@ -237,6 +242,84 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 	s.note("the %s catalog does not tag its amps by gain character, so %s, its first amp, stands in",
 		s.deviceName(), model.Name)
 	return model, nil
+}
+
+// sameHardware finds the model of another device that stands for the hardware the
+// ingredient names. A recipe harvested off one device keeps that identity, which is
+// what lets a preset cross over when neither catalog tags the block by character.
+func (s *sketch) sameHardware(ing recipe.Ingredient, kind string) (cookbook.Ingredient, bool) {
+	wanted := wordsOf(ing.Name + " " + ing.Ref)
+	best, score := cookbook.Ingredient{}, 0
+	for _, model := range s.catalog {
+		if !containsKind([]string{kind}, model.Kind) {
+			continue
+		}
+		if shared(wanted, wordsOf(model.Name+" "+model.Ref)) > score {
+			best, score = model, shared(wanted, wordsOf(model.Name+" "+model.Ref))
+		}
+	}
+	return best, score > 0
+}
+
+// noteDropped says why an effect did not travel: a class the device does not
+// model, or a block nobody classified, which is named as the block it is.
+func (s *sketch) noteDropped(ing recipe.Ingredient) {
+	if ing.Tag == "" || ing.Tag == "unknown" {
+		s.note("the %s has nothing for %s, so it is left out", s.deviceName(), nameOf(ing))
+		return
+	}
+	s.note("the %s has no %s model, so %s is left out", s.deviceName(), ing.Tag, nameOf(ing))
+}
+
+// characterOf is how a note names the class an ingredient was read as: a device
+// whose catalog tags nothing leaves the class unread, and a note that says so is
+// more use than one that says "unknown".
+func characterOf(ing recipe.Ingredient) string {
+	if ing.Tag == "" || ing.Tag == "unknown" {
+		return "such"
+	}
+	return ing.Tag
+}
+
+// nameOf is what a note calls an ingredient: the model it was harvested from, or
+// its class when it has no name.
+func nameOf(ing recipe.Ingredient) string {
+	if ing.Name != "" {
+		return ing.Name
+	}
+	return ing.Tag
+}
+
+// wordsOf is the distinctive words of a description: short ones ("to", "2") say
+// nothing about which hardware a name means.
+func wordsOf(text string) map[string]bool {
+	words := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(text), notWord) {
+		if len(word) > 3 {
+			words[word] = true
+		}
+	}
+	return words
+}
+
+// shared counts the words two descriptions hold in common.
+func shared(left, right map[string]bool) int {
+	count := 0
+	for word := range left {
+		if right[word] {
+			count++
+		}
+	}
+	return count
+}
+
+// notWord splits a description on anything that is not part of a model name, so
+// "JMP50 (Jumper)" gives the words "jmp50" and "jumper".
+func notWord(r rune) bool { return !isWordRune(r) }
+
+// isWordRune is the alphabet a model name is written in, once lowercased.
+func isWordRune(r rune) bool {
+	return r >= '0' && r <= '9' || r >= 'a' && r <= 'z'
 }
 
 // gainNeighbours is the order a gain class borrows from when the device has no
@@ -349,7 +432,7 @@ func (s *sketch) ampIngredient() (recipe.Ingredient, bool) {
 func (s *sketch) effect(ing recipe.Ingredient) (xchange.Block, bool) {
 	model, params, ok := s.bestEffect(ing)
 	if !ok {
-		s.note("the %s has no %s model, so the %s is left out", s.deviceName(), ing.Tag, ing.Tag)
+		s.noteDropped(ing)
 		return xchange.Block{}, false
 	}
 	s.noteUnset(ing, model, params)
@@ -372,10 +455,26 @@ func (s *sketch) bestEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchan
 	if model, ok := s.reverbForDecay(ing); ok {
 		return model, measuredOn(ing, model), true
 	}
+	best, bestParams, bestHeld := s.bestTaggedEffect(ing)
+	if best.Name == "" {
+		if model, params, ok := s.effectByHardware(ing); ok {
+			return model, params, true
+		}
+	}
+	if first := s.firstTagged(ing.Tag, ing.Kind); best.Name != "" && bestHeld > 0 && best.Name != first {
+		s.note("%s plays on %s, the first model here whose knobs take the measured %s",
+			ing.Tag, best.Name, paramWords(bestParams[0]))
+	}
+	return best, bestParams, best.Name != ""
+}
+
+// bestTaggedEffect is the model of the recipe's class that holds the most of what
+// was measured, with the count of what it holds.
+func (s *sketch) bestTaggedEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchange.Param, int) {
 	var (
 		best       cookbook.Ingredient
 		bestParams []xchange.Param
-		bestHeld   = 0
+		bestHeld   int
 	)
 	for _, candidate := range s.catalog {
 		if candidate.Kind != cookbook.KindFX || !hasTag(candidate, ing.Tag) {
@@ -386,11 +485,18 @@ func (s *sketch) bestEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchan
 			best, bestParams, bestHeld = candidate, params, held
 		}
 	}
-	if first := s.firstTagged(ing.Tag, ing.Kind); best.Name != "" && bestHeld > 0 && best.Name != first {
-		s.note("%s plays on %s, the first model here whose knobs take the measured %s",
-			ing.Tag, best.Name, paramWords(bestParams[0]))
+	return best, bestParams, bestHeld
+}
+
+// effectByHardware is the effect that stands for the hardware the recipe names,
+// for a recipe whose class this device does not model.
+func (s *sketch) effectByHardware(ing recipe.Ingredient) (cookbook.Ingredient, []xchange.Param, bool) {
+	model, ok := s.sameHardware(ing, cookbook.KindFX)
+	if !ok {
+		return cookbook.Ingredient{}, nil, false
 	}
-	return best, bestParams, best.Name != ""
+	s.note("%s plays on %s, which stands for the same hardware", nameOf(ing), model.Name)
+	return model, measuredOn(ing, model), true
 }
 
 // reverbRoomMaxS and reverbPlateMaxS are where a decay stops sounding like a

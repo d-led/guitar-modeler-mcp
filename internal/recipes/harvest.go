@@ -25,13 +25,13 @@ func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 	r := recipe.Recipe{Instrument: "guitar"}
 	var uncertain []string
 	for _, block := range p.Blocks() {
-		entry, ok := byName[block.Model]
-		if !ok {
-			uncertain = append(uncertain, fmt.Sprintf("%s is not in the %s catalog, so its character is unknown", block.Model, device))
-			continue
+		entry, known := byName[block.Model]
+		if !known {
+			uncertain = append(uncertain, fmt.Sprintf(
+				"%s is not in the %s catalog, so its character comes from its own name", block.Model, device))
 		}
 		if isAmp(block.Role) {
-			r.GainClass = gainOf(entry.Tags)
+			r.GainClass = gainOfBlock(block, entry)
 			r.Ingredients = append(r.Ingredients, ampIngredient(block, entry, r.GainClass))
 			continue
 		}
@@ -42,7 +42,10 @@ func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 		r.Ingredients = append(r.Ingredients, fxIngredient(block, entry, &uncertain))
 	}
 	if r.GainClass == "" {
-		return Entry{}, fmt.Errorf("%s names no amp this library can tag, so it is not a recipe yet", p.Name)
+		// A preset with no amp still converts: the chain is what a recipe carries,
+		// and the gain is named as the thing that could not be read.
+		r.GainClass = "unknown"
+		uncertain = append(uncertain, "gain: no amp in the chain, so the gain character is unread")
 	}
 	r.Uncertain = uncertain
 	return Entry{
@@ -52,6 +55,15 @@ func Harvest(p xchange.Preset, device, name string) (Entry, error) {
 		Note:    harvestNote(p, device),
 		Recipe:  r,
 	}, nil
+}
+
+// hardwareOf is what a block says it stands for: the neutral preset's own words
+// when it has them, else the catalog's.
+func hardwareOf(block xchange.Block, entry cookbook.Ingredient) string {
+	if ref := strings.TrimSpace(block.BasedOn); ref != "" {
+		return ref
+	}
+	return entry.Ref
 }
 
 // indexCatalog keys the catalog by model name, which is what a preset stores.
@@ -72,12 +84,15 @@ func cabIngredient(block xchange.Block, entry cookbook.Ingredient, uncertain *[]
 	if class == "" {
 		*uncertain = append(*uncertain, fmt.Sprintf(
 			"the cabinet, %s, does not say which speakers it has, so a draft keeps the target's own first cab", block.Model))
-		return recipe.Ingredient{Kind: cookbook.KindCab, Reason: fmt.Sprintf("harvested from %s", entry.Name), Confidence: 1}
+		return recipe.Ingredient{Kind: cookbook.KindCab, Name: block.Model, Ref: hardwareOf(block, entry),
+			Reason: fmt.Sprintf("harvested from %s", block.Model), Confidence: 1}
 	}
 	return recipe.Ingredient{
 		Kind:       cookbook.KindCab,
 		Tag:        class,
-		Reason:     fmt.Sprintf("harvested from %s, a %s cabinet", entry.Name, class),
+		Name:       block.Model,
+		Ref:        hardwareOf(block, entry),
+		Reason:     fmt.Sprintf("harvested from %s, a %s cabinet", block.Model, class),
 		Confidence: 1,
 	}
 }
@@ -93,7 +108,9 @@ func ampIngredient(block xchange.Block, entry cookbook.Ingredient, gain string) 
 	return recipe.Ingredient{
 		Kind:       kind,
 		Tag:        gain,
-		Reason:     fmt.Sprintf("harvested from %s, whose tags read %s", entry.Name, strings.Join(entry.Tags, ", ")),
+		Name:       block.Model,
+		Ref:        hardwareOf(block, entry),
+		Reason:     fmt.Sprintf("harvested from %s, whose tags read %s", block.Model, strings.Join(entry.Tags, ", ")),
 		Confidence: 1,
 		Params:     toneOf(block),
 	}
@@ -122,6 +139,9 @@ func toneOf(block xchange.Block) map[string]float64 {
 // fxIngredient names one effect and the values the preset sets on it.
 func fxIngredient(block xchange.Block, entry cookbook.Ingredient, uncertain *[]string) recipe.Ingredient {
 	tag := effectTag(entry.Tags)
+	if tag == "" {
+		tag = effectTag(cookbook.TagsIn(block.Model + " " + block.BasedOn))
+	}
 	params, unnamed := harvestParams(block, tag)
 	*uncertain = append(*uncertain, unnamed...)
 	reason := fmt.Sprintf("harvested from %s", entry.Name)
@@ -131,6 +151,8 @@ func fxIngredient(block xchange.Block, entry cookbook.Ingredient, uncertain *[]s
 	return recipe.Ingredient{
 		Kind:       cookbook.KindFX,
 		Tag:        tag,
+		Name:       block.Model,
+		Ref:        hardwareOf(block, entry),
 		Reason:     reason,
 		Confidence: 1,
 		Params:     params,
@@ -204,6 +226,25 @@ func decibelOfPercent(percent float64) float64 {
 	return math.Round(20*math.Log10(percent/100)*100) / 100
 }
 
+// gainOfBlock is the gain character a block states: the source catalog's tags,
+// then the model's own name ("LEAD MODERN", "HI GAIN CLASSIC"), then the hardware
+// it emulates. A device whose catalog carries no gain field is still readable, so
+// a preset from it can be harvested rather than refused.
+func gainOfBlock(block xchange.Block, entry cookbook.Ingredient) string {
+	if gain := gainOf(entry.Tags); gain != "" && gain != "unknown" {
+		return gain
+	}
+	if gain := cookbook.GainFromName(block.Model); gain != "" {
+		return gain
+	}
+	for _, tag := range cookbook.TagsIn(block.Model + " " + block.BasedOn) {
+		if gain := gainOf([]string{tag}); gain != "unknown" {
+			return gain
+		}
+	}
+	return "unknown"
+}
+
 // gainOf reads the gain character the catalog's tags give an amp.
 func gainOf(tags []string) string {
 	for _, tag := range tags {
@@ -227,9 +268,14 @@ func effectTag(tags []string) string {
 	return ""
 }
 
-// tagsOf gives the entry what it is for: its gain class and its effects.
+// tagsOf gives the entry what it is for: its gain class and its effects. A class
+// nobody could read is left out rather than listed as "unknown", which would read
+// like a tag.
 func tagsOf(r recipe.Recipe) []string {
-	tags := []string{r.GainClass}
+	var tags []string
+	if r.GainClass != "" && r.GainClass != "unknown" {
+		tags = append(tags, r.GainClass)
+	}
 	for _, ingredient := range r.Ingredients {
 		if ingredient.Kind == cookbook.KindFX && ingredient.Tag != "" {
 			tags = append(tags, ingredient.Tag)
@@ -241,7 +287,7 @@ func tagsOf(r recipe.Recipe) []string {
 // harvestNote says where the recipe came from, which is the one thing a person
 // reading the library later cannot reconstruct.
 func harvestNote(p xchange.Preset, device string) string {
-	return fmt.Sprintf("Harvested from %q, a %s preset: the chain and the values it stores, with the gain class taken from the amp's catalog tags.",
+	return fmt.Sprintf("Harvested from %q, a %s preset: the chain and the values it stores, each block kept with the hardware it stands for.",
 		p.Name, device)
 }
 
