@@ -1,9 +1,10 @@
 package cmd
 
 import (
-	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
 
@@ -29,19 +30,41 @@ func TestTheGainWordDecidesTheAmpWhereTheCatalogSaysSo(t *testing.T) {
 	}
 }
 
-// TestAWordTheCatalogCannotHonourIsSaidOutLoud: where the catalog names no amp of
-// that character, the report says so and names the amp that stood in - chosen by the
-// class another catalog states for its hardware, not by being the first in the list.
-func TestAWordTheCatalogCannotHonourIsSaidOutLoud(t *testing.T) {
+// TestAWordIsHonouredByTheClassTheCatalogStates: a gain word reaches an amp the
+// device's own catalog classes that way, whether it says so in a gain field, in
+// the model's name or in the manual's description of it.
+func TestAWordIsHonouredByTheClassTheCatalogStates(t *testing.T) {
 	out, err := runCLIOutput("configure", "--device", "gp200", "--gain", "highgain",
 		"--room", "hall", "--echo", "no echo", "--out", t.TempDir())
 	if err != nil {
 		t.Fatalf("configure for the GP-200: %v", err)
 	}
 
-	if !strings.Contains(out, "whose hardware the catalogs class highgain") {
-		t.Fatalf("the report should say which amp stood in and why:\n%s", out)
+	preset := readPreset(t, decodeSketchReport(t, out).Intermediate)
+	amp := blockOfRoleIn(t, preset, "amp")
+	catalog, err := ingredients.Lookup("gp200")
+	if err != nil {
+		t.Fatalf("read the GP-200 catalog: %v", err)
 	}
+	for _, item := range catalog {
+		if item.Kind == cookbook.KindAmp && item.Name == amp.Model {
+			if !containsTag(item.Tags, "highgain") {
+				t.Errorf("%s is not a high-gain amp: %v", amp.Model, item.Tags)
+			}
+			return
+		}
+	}
+	t.Fatalf("the draft plays %q, which the GP-200 catalog does not list", amp.Model)
+}
+
+// containsTag reports whether a catalog entry carries a tag.
+func containsTag(tags []string, want string) bool {
+	for _, tag := range tags {
+		if tag == want {
+			return true
+		}
+	}
+	return false
 }
 
 // configureDraft runs the words path and returns the neutral preset it wrote.

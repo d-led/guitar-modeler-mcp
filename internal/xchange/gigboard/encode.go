@@ -270,6 +270,9 @@ func declined(p modspec.Param, param xchange.Param) string {
 		return fmt.Sprintf("its %s knob takes no free value", label)
 	}
 	unit, scale := unitOf(p.Unit, *p.Min, *p.Max)
+	if unit == "" {
+		return fmt.Sprintf("its %s knob is a knob position, not %s", label, param.Unit)
+	}
 	if unit != param.Unit || scale != 1 {
 		return fmt.Sprintf("its %s knob is measured in %s, not %s", label, unit, param.Unit)
 	}

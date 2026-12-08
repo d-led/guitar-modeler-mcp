@@ -171,8 +171,10 @@ func carriedValues(block xchange.Block, target string, carried []string) (map[st
 // value is outside what the knob offers. A knob that exists but cannot go that low
 // is not the same news as a knob that does not exist.
 func refusal(p xchange.Param, def device.ParamDef) string {
-	if !unitAgrees(p, def) {
-		return fmt.Sprintf("its %s knob is a %s, not %s", def.Name, device.ParamUnit(def), p.Unit)
+	if unit := device.ParamUnit(def); unit == "" {
+		return fmt.Sprintf("its %s knob is a knob position, not %s", def.Name, p.Unit)
+	} else if !unitAgrees(p, def) {
+		return fmt.Sprintf("its %s knob is a %s, not %s", def.Name, unit, p.Unit)
 	}
 	return fmt.Sprintf("its %s knob takes %s to %s %s", def.Name,
 		xchange.ReadableValue(def.Min), xchange.ReadableValue(def.Max), device.ParamUnit(def))

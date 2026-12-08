@@ -56,6 +56,8 @@ var keywordTags = []struct {
 	{"overdrive", "drive"},
 	{"distortion", "drive"},
 	{"distort", "drive"},
+	{"high gain", "highgain"},
+	{"hi gain", "highgain"},
 	{"boost", "boost"},
 	{"compressor", "comp"},
 	{"comp", "comp"},
@@ -109,6 +111,12 @@ var keywordTags = []struct {
 	{"freeze", "freeze"},
 	{"hold", "freeze"},
 	{"fuzz", "fuzz"},
+}
+
+// unspacedHyphens reads a hyphen as the space a manual meant: "high-gain" is the
+// same claim as "high gain".
+func unspacedHyphens(text string) string {
+	return strings.ReplaceAll(text, "-", " ")
 }
 
 // CabClass is the speaker configuration a cabinet's name or the hardware it
@@ -242,10 +250,17 @@ func NewIngredient(device, kind, name, ref, primary, gain, desc string) Ingredie
 	if gain == "" && (kind == KindAmp || kind == KindBassAmp) {
 		gain = gainFromName(name)
 	}
-	if g, ok := ampGainTags[strings.ToLower(gain)]; ok {
-		add(g)
+	class := ampGainTags[strings.ToLower(gain)]
+	add(class)
+	// A gain character the catalog or the model's own name states outranks one a
+	// description merely mentions: an amp that is clean by its catalog but whose
+	// blurb says it takes a high-gain pedal is still a clean amp.
+	for _, tag := range tagsFor(name + " " + ref + " " + desc) {
+		if class != "" && isClassTag(tag) {
+			continue
+		}
+		add(tag)
 	}
-	add(tagsFor(name + " " + ref + " " + desc)...)
 
 	out := make([]string, 0, len(tags))
 	for t := range tags {
@@ -276,6 +291,15 @@ func gainFromName(name string) string {
 		}
 	}
 	return ""
+}
+
+// isClassTag reports whether a tag names a gain character rather than a feature.
+func isClassTag(tag string) bool {
+	switch tag {
+	case "clean", "edge", "crunch", "highgain":
+		return true
+	}
+	return false
 }
 
 // GainOf is the gain character a set of tags states, or "" when they state none.
@@ -406,11 +430,11 @@ func TagsIn(text string) []string { return tagsFor(text) }
 // dictionary. It deliberately only applies the more specific entries so a
 // block named "delay" does not also claim "pitch".
 func tagsFor(text string) []string {
-	lower := strings.ToLower(text)
+	lower := unspacedHyphens(strings.ToLower(text))
 	var out []string
 	used := map[string]bool{}
 	for _, k := range keywordTags {
-		if !strings.Contains(lower, k.kw) {
+		if !strings.Contains(lower, unspacedHyphens(k.kw)) {
 			continue
 		}
 		if used[k.kw] {
