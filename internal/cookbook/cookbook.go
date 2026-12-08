@@ -321,6 +321,40 @@ func HardwareMatch(left, right string) int {
 	return SharedHardware(HardwareWords(left), HardwareWords(right))
 }
 
+// gearBrands are the makes our catalogs name. A shared make says the same
+// manufacturer, not the same amp - "Mesa Boogie Lone Star" and "Mesa Boogie Mark
+// IIc+" share only the make - so a claim about what a piece of hardware sounds like
+// needs a shared model word as well.
+var gearBrands = map[string]bool{
+	"marshall": true, "fender": true, "mesa": true, "boogie": true, "vox": true,
+	"orange": true, "peavey": true, "soldano": true, "bogner": true, "diezel": true,
+	"engl": true, "hiwatt": true, "matchless": true, "dumble": true, "suhr": true,
+	"friedman": true, "evh": true, "blackstar": true, "roland": true, "ampeg": true,
+	"eden": true, "markbass": true, "swr": true, "aguilar": true, "hartke": true,
+	"ashdown": true, "gibson": true, "gretsch": true, "rickenbacker": true,
+	"epiphone": true, "ibanez": true, "yamaha": true, "boss": true, "line": true,
+	"neural": true, "supro": true, "magnatone": true, "laney": true, "rivera": true,
+	"budda": true, "carr": true, "badcat": true, "fuchs": true, "victoria": true,
+	"jackson": true, "charvel": true, "guild": true, "taylor": true, "martin": true,
+	"celestion": true, "jensen": true, "eminence": true, "electrovoice": true,
+	"greenback": true, "creamback": true, "valeton": true, "mooer": true, "headrush": true,
+}
+
+// IsBrand reports whether a hardware word is a make rather than a model.
+func IsBrand(word string) bool { return gearBrands[word] }
+
+// SharedModels counts the words two descriptions hold in common that name a model
+// rather than a make.
+func SharedModels(left, right map[string]bool) int {
+	count := 0
+	for word := range left {
+		if right[word] && !IsBrand(word) {
+			count++
+		}
+	}
+	return count
+}
+
 // genericGearWords are what a description says about the kind of thing rather
 // than about which one it is.
 var genericGearWords = map[string]bool{

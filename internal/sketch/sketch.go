@@ -950,6 +950,29 @@ func (s *sketch) pick(tag, kind string) (cookbook.Ingredient, bool) {
 			return ing, true
 		}
 	}
+	// A device whose own catalog states no gain character still carries hardware the
+	// rest of the library knows, so the class is read across catalogs before the
+	// draft gives up and keeps the first model.
+	return s.pickByCharacter(tag, kind)
+}
+
+// pickByCharacter is the model of this device that another catalog classes as the
+// class asked for. Only a gain class is asked about: a device's own tags are the
+// only thing that can place an effect.
+func (s *sketch) pickByCharacter(class, kind string) (cookbook.Ingredient, bool) {
+	if cookbook.GainOf([]string{class}) == "" {
+		return cookbook.Ingredient{}, false
+	}
+	for _, model := range s.catalog {
+		if !containsKind([]string{kind}, model.Kind) {
+			continue
+		}
+		if character, ok := ingredients.CharacterOf(model.Name + " " + model.Ref); ok && character.Gain == class {
+			s.note("the %s tags no amp by gain character, so %s, whose hardware the catalogs class %s, stands in",
+				s.deviceName(), model.Name, class)
+			return model, true
+		}
+	}
 	return cookbook.Ingredient{}, false
 }
 

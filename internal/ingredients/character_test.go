@@ -55,3 +55,27 @@ func TestAnUnknownCabinetStatesNoSize(t *testing.T) {
 		t.Errorf("nothing documents this cabinet, read %q from %s", cabinet.Class, cabinet.Model)
 	}
 }
+
+// TestAMakeIsNotAClass: the Lone Star's clean channel and a Mark's drive channel
+// share only the make, so one must not be classed as the other.
+func TestAMakeIsNotAClass(t *testing.T) {
+	if character, ok := CharacterOf("L-Star CL Mesa/Boogie® Lone Star™ (Clean)"); ok && character.Gain != "clean" {
+		t.Errorf("the description says clean, read %q", character.Gain)
+	}
+	if character, ok := CharacterOf("L-Star OD Mesa/Boogie Lone Star"); ok {
+		t.Errorf("only the make is shared with a Mark, read %q from %s", character.Gain, character.Model)
+	}
+}
+
+// TestAModelsOwnWordsAreReadFirst: a description that names its own channel needs
+// no cross-catalog reading at all.
+func TestAModelsOwnWordsAreReadFirst(t *testing.T) {
+	character, ok := CharacterOf("Mess DualM Mesa/Boogie Dual Rectifier (Modern Hi Gain)")
+
+	if !ok {
+		t.Fatal("the description says high gain")
+	}
+	if character.Gain != "highgain" {
+		t.Errorf("read %q", character.Gain)
+	}
+}

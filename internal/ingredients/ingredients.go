@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/gp200"
@@ -45,9 +46,35 @@ type Character struct {
 // hardware: one word is often only the brand, and a brand is no gain class.
 const characterEvidence = 2
 
+// characterAnswers memoizes CharacterOf: a draft asks about every model of a device
+// whose own catalog tags nothing, and the catalogs do not change while it runs.
+var characterAnswers sync.Map
+
 // CharacterOf finds the class the catalogs state for the hardware a block stands
 // for, or nothing when no catalog says.
 func CharacterOf(hardware string) (Character, bool) {
+	if cached, ok := characterAnswers.Load(hardware); ok {
+		answer := cached.(characterAnswer)
+		return answer.Character, answer.ok
+	}
+	character, ok := characterOf(hardware)
+	characterAnswers.Store(hardware, characterAnswer{Character: character, ok: ok})
+	return character, ok
+}
+
+// characterAnswer is one memoized answer.
+type characterAnswer struct {
+	Character Character
+	ok        bool
+}
+
+// characterOf is the lookup CharacterOf remembers: the hardware's own words first,
+// because a model whose own description says "(Clean)" or "Hi Gain" says it best,
+// then the catalogs, which have to share a model word rather than only the make.
+func characterOf(hardware string) (Character, bool) {
+	if gain := cookbook.GainOf(cookbook.TagsIn(hardware)); gain != "" {
+		return Character{Gain: gain, Model: hardware}, true
+	}
 	wanted := cookbook.HardwareWords(hardware)
 	var (
 		best  Character
@@ -59,8 +86,9 @@ func CharacterOf(hardware string) (Character, bool) {
 				continue
 			}
 			gain := cookbook.GainOf(item.Tags)
-			match := cookbook.SharedHardware(wanted, cookbook.HardwareWords(item.Name+" "+item.Ref))
-			if gain == "" || match <= score {
+			theirs := cookbook.HardwareWords(item.Name + " " + item.Ref)
+			match := cookbook.SharedHardware(wanted, theirs)
+			if gain == "" || match <= score || cookbook.SharedModels(wanted, theirs) == 0 {
 				continue
 			}
 			best, score = Character{Gain: gain, Model: item.Name}, match

@@ -137,8 +137,8 @@ func TestANamedAmpIsUsedEvenWhenTheCatalogCannotChoose(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FromRecipe: %v", err)
 	}
-	if !noteContains(auto.Notes, "names no crunch amp") {
-		t.Fatalf("notes = %v, want the fallback named when nobody chooses", auto.Notes)
+	if !noteContains(auto.Notes, "whose hardware the catalogs class crunch") {
+		t.Fatalf("notes = %v, want the stand-in named when nobody chooses", auto.Notes)
 	}
 
 	named, err := FromRecipe(crunch, nil, "gp200", "Riff", WithAmp("Mess4 LD"))
