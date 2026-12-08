@@ -201,3 +201,30 @@ func notesMention(notes []string, text string) bool {
 	}
 	return false
 }
+
+// TestAnEffectIsOnlyClaimedOnMoreThanAWord: "Pure volume control" and "Mooer Pure
+// Boost" share the word "pure", which says nothing about the block. A device that
+// carries the block under the same name is claimed; a coincidence is not.
+func TestAnEffectIsOnlyClaimedOnMoreThanAWord(t *testing.T) {
+	harvested := recipe.Recipe{
+		Instrument: "guitar",
+		GainClass:  "crunch",
+		Ingredients: []recipe.Ingredient{
+			{Kind: "amp", Tag: "crunch", Reason: "harvested", Confidence: 1},
+			{Kind: "fx", Tag: "", Name: "Volume", Ref: "Pure volume control",
+				Reason: "harvested", Confidence: 1},
+		},
+	}
+
+	result, err := FromRecipe(harvested, nil, "ge150", "Quiet")
+	if err != nil {
+		t.Fatalf("draft a recipe with a volume block: %v", err)
+	}
+
+	if hasFX(result, "PURE BOOST") {
+		t.Errorf("a volume block is not a boost, drafted %v", result.Preset.Blocks())
+	}
+	if !notesMention(result.Notes, "has nothing for Volume") {
+		t.Errorf("the draft should say the block was left out, got %v", result.Notes)
+	}
+}

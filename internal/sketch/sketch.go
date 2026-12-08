@@ -263,11 +263,27 @@ func (s *sketch) sameHardware(ing recipe.Ingredient, kind string) (cookbook.Ingr
 		if !containsKind([]string{kind}, model.Kind) {
 			continue
 		}
-		if match := cookbook.SharedHardware(wanted, cookbook.HardwareWords(model.Name+" "+model.Ref)); match > score {
+		if match := hardwareMatch(wanted, ing, model); match > score {
 			best, score = model, match
 		}
 	}
 	return best, score
+}
+
+// sameHardwareConfident is the model that names the same hardware with more than a
+// shared word. One word is often a coincidence - "Pure volume control" and "Mooer
+// Pure Boost" share only "pure" - so an effect or a cabinet is only claimed when
+// two words agree, or when the device carries the block under the same name.
+const sameHardwareWords = 2
+
+// hardwareMatch is how strongly a model names the hardware an ingredient came off.
+// The block's own name is the strongest evidence there is, so a device that carries
+// it under the same name is claimed outright.
+func hardwareMatch(wanted map[string]bool, ing recipe.Ingredient, model cookbook.Ingredient) int {
+	if strings.EqualFold(strings.TrimSpace(model.Name), strings.TrimSpace(ing.Name)) {
+		return sameHardwareWords
+	}
+	return cookbook.SharedHardware(wanted, cookbook.HardwareWords(model.Name+" "+model.Ref))
 }
 
 // noteDropped says why an effect did not travel: a class the device does not
@@ -459,7 +475,7 @@ func (s *sketch) bestTaggedEffect(ing recipe.Ingredient) (cookbook.Ingredient, [
 // for a recipe whose class this device does not model.
 func (s *sketch) effectByHardware(ing recipe.Ingredient) (cookbook.Ingredient, []xchange.Param, bool) {
 	model, match := s.sameHardware(ing, cookbook.KindFX)
-	if match == 0 {
+	if match < sameHardwareWords {
 		return cookbook.Ingredient{}, nil, false
 	}
 	s.noteEffectHardware(ing, model, match)
@@ -658,7 +674,7 @@ func (s *sketch) cabOfHardware() (xchange.Block, bool) {
 			continue
 		}
 		model, match := s.sameHardware(ing, cookbook.KindCab)
-		if match < 2 || !sameCabinetClass(ing.Tag, model) {
+		if match < sameHardwareWords || !sameCabinetClass(ing.Tag, model) {
 			continue
 		}
 		s.note("the %s cab is %s, which stands for the same speaker", s.deviceName(), model.Name)
