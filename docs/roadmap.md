@@ -106,6 +106,17 @@ and Quad Cortex a draft keeps the catalog's own order, so it may pick a model
 whose knob cannot take the measurement when another model's could. The values are
 never dropped in silence either way - only chosen less well.
 
+**The Mooer's MOD slots have no names** (found 2026-12-08). Its catalog names each
+model's knobs ("FLANGER: Rate, Mix, Feedback"), but the module's fields are
+`Rate`, `Level`, `Depth`, `Param4`, `Param5`, so a flanger's Feedback has no field
+to land on and a measured resonance is reported and dropped: "no knob on FLANGER
+takes the measured resonance (50 %), so it stays where the device has it". Every
+other measured value reaches the unit (a THR delay's 391 ms / -9.37 dB / -12.77 dB
+lines up on the GE150's delay). Closing it means a per-model slot alias - the
+catalog's nth knob onto the module's nth field - which has to be confirmed against
+the unit before it is written, because a wrong alias writes the wrong knob rather
+than nothing.
+
 ## Legality rules for a chain
 
 **Started, deterministically.** `internal/chain` holds the rules a device plays
