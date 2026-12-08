@@ -50,11 +50,21 @@ func Device(device, model string) (string, error) {
 	return device, nil
 }
 
+// catalogFor is the catalog a draft is made against. A device that names several
+// models needs the model: drafting against the family would pick one of them
+// silently, and the device's writer would then refuse the model the draft chose.
+func catalogFor(device string) ([]cookbook.Ingredient, error) {
+	if _, err := Device(device, ""); err != nil {
+		return nil, err
+	}
+	return ingredients.Lookup(device)
+}
+
 // FromProfile sketches the first draft of a preset for device, named name.
 // device is a catalog name: any id ingredients.Lookup accepts (see Device).
 func FromProfile(p audio.Profile, device, name string, opts ...Option) (Result, error) {
 	panel := voicing.Suggest(p)
-	catalog, err := ingredients.Lookup(device)
+	catalog, err := catalogFor(device)
 	if err != nil {
 		return Result{}, err
 	}
@@ -65,7 +75,7 @@ func FromProfile(p audio.Profile, device, name string, opts ...Option) (Result, 
 // measured - a starting point from the library - and, when a profile comes with
 // it, takes the front-panel knobs from that.
 func FromRecipe(rec recipe.Recipe, p *audio.Profile, device, name string, opts ...Option) (Result, error) {
-	catalog, err := ingredients.Lookup(device)
+	catalog, err := catalogFor(device)
 	if err != nil {
 		return Result{}, err
 	}

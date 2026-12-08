@@ -122,3 +122,24 @@ func TestHarvestPrintsTheEntryWithoutALibrary(t *testing.T) {
 		t.Errorf("a harvested entry carries the library version, got %d", entry.Version)
 	}
 }
+
+// TestAMooerFileIsFiledAgainstTheUnitItNames: the Mooer family names several
+// units with their own catalogs, so a harvest reads the model off the file rather
+// than filing every .mo as the same device.
+func TestAMooerFileIsFiledAgainstTheUnitItNames(t *testing.T) {
+	dir := t.TempDir()
+	library := filepath.Join(dir, "harvested.json")
+
+	if _, err := runCLIOutput("recipe", "harvest", "../internal/mooer/testdata/ge200-lead.mo",
+		"--name", "Lead", "--out", library); err != nil {
+		t.Fatalf("harvest a GE200 preset: %v", err)
+	}
+
+	entries, err := recipes.LoadFile(library)
+	if err != nil {
+		t.Fatalf("read the harvested library: %v", err)
+	}
+	if !strings.Contains(entries[0].Note, "Mooer GE200 preset") {
+		t.Errorf("a GE200 file is a GE200 preset, filed as %q", entries[0].Note)
+	}
+}

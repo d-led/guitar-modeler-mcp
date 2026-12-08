@@ -65,8 +65,8 @@ func TestHarvestingAPresetKeepsWhatItPlays(t *testing.T) {
 	if got := delay.Params[recipe.ParamFeedbackDB]; got != -6.02 {
 		t.Errorf("half the signal back is -6.02 dB per repeat, harvested %g", got)
 	}
-	if !strings.Contains(entry.Note, "gigboard") {
-		t.Errorf("the note should say where the recipe came from, got %q", entry.Note)
+	if !strings.Contains(entry.Note, "HeadRush Gigboard preset") {
+		t.Errorf("the note should name the device as a person says it, got %q", entry.Note)
 	}
 }
 

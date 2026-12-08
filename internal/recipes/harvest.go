@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipe"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
@@ -307,10 +308,11 @@ func tagsOf(r recipe.Recipe) []string {
 }
 
 // harvestNote says where the recipe came from, which is the one thing a person
-// reading the library later cannot reconstruct.
+// reading the library later cannot reconstruct. The device is named as a person
+// says it, so a GE200 file is not filed as a "mooer" one.
 func harvestNote(p xchange.Preset, device string) string {
 	return fmt.Sprintf("Harvested from %q, a %s preset: the chain and the values it stores, each block kept with the hardware it stands for.",
-		p.Name, device)
+		p.Name, devices.Describe(device))
 }
 
 // isAmp reports whether a role is a guitar or bass amp.

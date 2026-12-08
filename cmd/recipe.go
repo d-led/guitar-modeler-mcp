@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/audio"
+	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/recipes"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
@@ -190,7 +191,7 @@ func runRecipeHarvest(cmd *cobra.Command, path string, flags recipeHarvestFlags)
 	if strings.TrimSpace(name) == "" {
 		name = preset.Name
 	}
-	catalog, err := harvestCatalog(source, flags.catalog)
+	catalog, err := harvestCatalog(source, flags.catalog, path)
 	if err != nil {
 		return err
 	}
@@ -210,12 +211,21 @@ func runRecipeHarvest(cmd *cobra.Command, path string, flags recipeHarvestFlags)
 
 // harvestCatalog is the catalog a harvest places the models against: the device
 // the file came off, unless the file is neutral, in which case the caller says.
-func harvestCatalog(source, named string) (string, error) {
+func harvestCatalog(source, named, path string) (string, error) {
 	if strings.TrimSpace(named) != "" {
 		return named, nil
 	}
 	if source == convert.DeviceIR {
 		return "", fmt.Errorf("a neutral preset does not name a device: --catalog takes the one whose models it holds, for example gigboard")
+	}
+	if source == convert.DeviceMooer {
+		// The Mooer family names several units and each has its own catalog, so the
+		// file's own layout decides which one this preset was played on.
+		detected, err := mooer.DetectMOFile(path)
+		if err != nil {
+			return "", fmt.Errorf("read which Mooer model this file belongs to: %w", err)
+		}
+		return detected.Model.Name, nil
 	}
 	return source, nil
 }
