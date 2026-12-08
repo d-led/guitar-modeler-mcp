@@ -1,7 +1,6 @@
 package qc
 
 import (
-	_ "embed"
 	"encoding/xml"
 	"fmt"
 	"math"
@@ -10,14 +9,6 @@ import (
 	"strings"
 	"sync"
 )
-
-// modelRepoXML is the Quad Cortex block catalog (ModelRepo.xml), the single
-// source of truth for model names, wire hashes (ids), parameter names and
-// parameter scales. It is transcribed from the device's own catalog via the
-// OpenCortex project.
-//
-//go:embed modelrepo.xml
-var modelRepoXML []byte
 
 // firmwareConstants resolves the symbolic min/max bounds the catalog names but
 // does not spell out as numbers. Each value's provenance is recorded in the
@@ -302,12 +293,31 @@ var (
 	catalogErr  error
 )
 
-// defaultCatalog parses the embedded ModelRepo exactly once.
+// defaultCatalog builds the catalog exactly once, from the generated table.
 func defaultCatalog() (*Catalog, error) {
 	catalogOnce.Do(func() {
-		catalogVal, catalogErr = parseModelRepo(modelRepoXML)
+		catalogVal, catalogErr = catalogFromTable()
 	})
 	return catalogVal, catalogErr
+}
+
+// catalogFromTable builds the catalog from the generated table, which carries
+// the facts this tool needs and none of the vendor's file.
+func catalogFromTable() (*Catalog, error) {
+	c := &Catalog{byID: make(map[int]*ModelSpec, len(catalogData)),
+		byName: make(map[string][]*ModelSpec, len(catalogData))}
+	for i := range catalogData {
+		m := &catalogData[i]
+		if m.Name == "" {
+			return nil, fmt.Errorf("qc: catalog entry %d has no name", m.ID)
+		}
+		if _, clash := c.byID[m.ID]; clash {
+			return nil, fmt.Errorf("qc: catalog id %d used twice", m.ID)
+		}
+		c.byID[m.ID] = m
+		c.byName[m.Name] = append(c.byName[m.Name], m)
+	}
+	return c, nil
 }
 
 func parseModelRepo(data []byte) (*Catalog, error) {
@@ -444,12 +454,20 @@ func parseFloat(s string, fallback float64) (float64, error) {
 	return v, nil
 }
 
+// splitStepNames splits a list parameter's option labels. The catalog pads some
+// of them ("Flat,   -6, -12"), and an option nobody can type is no option, so
+// each label is trimmed on the way in.
 func splitStepNames(s string) []string {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return nil
 	}
-	return strings.Split(s, ",")
+	parts := strings.Split(s, ",")
+	names := make([]string, 0, len(parts))
+	for _, part := range parts {
+		names = append(names, strings.TrimSpace(part))
+	}
+	return names
 }
 
 type xmlModels struct {

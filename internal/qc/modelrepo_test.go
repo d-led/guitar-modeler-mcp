@@ -14,7 +14,9 @@ func mustCatalog(t *testing.T) *Catalog {
 	return c
 }
 
-func TestParseModelRepo(t *testing.T) {
+// TestDefaultCatalog: the compiled table carries the device's own ids, names and
+// scales, so a model's wire hash means the same thing on both sides.
+func TestDefaultCatalog(t *testing.T) {
 	c := mustCatalog(t)
 
 	if m, ok := c.Model(1001); !ok || m.Name != "Marshall JCM800" {
