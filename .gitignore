@@ -12,3 +12,7 @@ guitar-modeler-mcp
 
 # Downloaded analysis samples (see scripts/audio-samples.sh)
 /.audio-samples/
+
+# Build output of `go build .` (the module was renamed)
+/headrush-gigboard-mcp
+/guitar-modeler-mcp
