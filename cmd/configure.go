@@ -103,6 +103,11 @@ func runConfigure(cmd *cobra.Command, flags configureFlags) error {
 // is drawn on stderr, so the report is the last thing on stdout.
 func askAnswers(devices []string, given configure.Answers) (configure.Answers, error) {
 	if term.IsTerminal(int(os.Stdin.Fd())) {
+		// gum is the wizard some people already have installed; GMM_ASKER=gum
+		// asks through it, and the built-in one is what everybody else gets.
+		if os.Getenv("GMM_ASKER") == "gum" && configure.Available() {
+			return configure.Ask(configure.Gum{}, devices, given)
+		}
 		return configure.AskInteractively(given, devices, os.Stdin, os.Stderr)
 	}
 	reader := bufio.NewReader(os.Stdin)
