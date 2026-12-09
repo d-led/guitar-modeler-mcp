@@ -27,9 +27,9 @@ const corpusSamplePerEffect = 40
 
 // Corpus expectations, measured on all 680 clips of each effect with
 // `EGFXSET_DIR=... go test ./internal/recipe/ -run Corpus -v` and the harness in
-// .audio-samples/harness. A fifth of the clean clips are flat or squashed enough
-// to look driven - a low note on the neck pickup is bright and a five-second
-// decay ends compressed - so the bound is a proportion, not every clip.
+// .audio-samples/harness. Some clean clips are flat or squashed enough to look
+// driven - a low note on the neck pickup is bright and a five-second decay ends
+// compressed - so the bound is a proportion, not every clip.
 const (
 	cleanReadsCleanAtLeast  = 0.90
 	pedalReadsDrivenAtLeast = 0.95
@@ -46,6 +46,7 @@ func TestCorpusSeparatesACleanGuitarFromAPedal(t *testing.T) {
 		t.Errorf("%.0f%% of the clean clips read driven, want %.0f%% at most",
 			share*100, (1-cleanReadsCleanAtLeast)*100)
 	}
+
 	if share := drivenShare(t, filepath.Join(dir, "RAT")); share < pedalReadsDrivenAtLeast {
 		t.Errorf("%.0f%% of the RAT2 clips read driven, want %.0f%% at least",
 			share*100, pedalReadsDrivenAtLeast*100)

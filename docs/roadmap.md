@@ -54,10 +54,34 @@ the unit (`ge200`, not the family `mooer`), and the whole shelf is proved agains
 every device: five fixtures across six devices, plus write-and-read-back on the
 five devices that take a file.
 
+**What came from outside, and on what terms** (2026-11-28). The rule is that a
+source is studied, its facts become our own table, and its text or bytes are
+not copied unless the licence allows it. Four things have been read that way: the
+Quad Cortex `ModelRepo.xml`, whose facts `scripts/extract-qc-catalog.py` turns
+into `internal/qc/catalog_data.go` (the XML itself is not kept); the community FX
+list the crate already credits; the Mooer test captures that carry their own
+`ATTRIBUTION.md`; and the EGFxSet corpus, CC-BY-4.0, which decides the gain
+classes and the delay and room readers (`scripts/audio-corpus.sh` fetches it and
+writes its citation into the gitignored folder - the audio is analysis input and
+is never committed). `EGFXSET_DIR=.audio-samples/egfxset go test ./internal/recipe/ -run Corpus`
+checks those thresholds against it. A source that states no licence is not
+studied at all.
+
+**How a take's gain class is read** (2026-12-08). Not from richness: on the
+corpus a clean Stratocaster and a driven one overlap there, because a bright
+clean take is richer than a dark distorted one. The harmonic slope does separate
+them (clean above -12 dB/octave, edge to -16, crunch to -20, high gain below),
+and a crest factor inside 4 dB overrides the slope upwards when the take is
+plainly squashed. Measured on the corpus, nine clean clips in ten must read clean
+and 95 % of the RAT2 clips must read driven (the bounds the tests hold), an
+overdrive reads below a distortion, and a clean take reports no delay while a
+tape echo set to 500 ms reads inside +-50 %. Two things a single sustained note
+cannot show: a repeat window without a note-off, and a room time without a decay
+to fit - so a corpus check asks for a proportion over clips, never one exact
+number.
+
 Still open:
 
-- **Nothing third-party.** Everything shipped is ours; no outside collection has
-  been studied, and their text is not copied without a licence.
 - **The dial and the cabinet both travel.** A harvest carries the amp's front
   panel (gain, bass, mid, treble, presence) and the cabinet's speaker
   configuration, so re-applying a preset returns the dial and the kind of speaker
@@ -71,10 +95,10 @@ Still open:
   that parser, every named cabinet of every modeled device states its speakers:
   Gigboard 15/15, THR 16/16, both Mooers 26/26, GP-200 59/59. The GP-200's three
   blanks (`US STO`, `Bellman 2`, `Workman 2`) came from the community FX list the
-  crate already credits; the only cabinet that still states nothing is
-  `Dark Twin` is now read from the Gigboard's model of the same cabinet (2x12).
-  The ten acoustic instrument simulations and the user-IR slots are not cabinets
-  and carry no class.
+  crate already credits. The one name that states nothing, `Dark Twin`, is read
+  from the Gigboard's model of the same cabinet (2x12). The ten acoustic
+  instrument simulations and the user-IR slots are not cabinets and carry no
+  class.
   A test holds this: a named cabinet either states its speakers or is listed as a
   documented exception.
 - **A cabinet that states nothing** is read from a catalog that models the same
@@ -86,6 +110,13 @@ Still open:
   hand in the intermediate preset.
 - **More than one block per kind.** Neither the library nor the configurator
   builds a two-amp or dual-delay chain.
+- **A gain class per model, where the catalog states none.** A GP-200 or GE100 Pro
+  amp carries the device's kind (guitar or bass) and not its character, so a
+  draft borrows the class of the hardware the model stands for, read from another
+  device's catalog through `ingredients.characterFrom`; when no device models
+  that hardware either, the amp's own gain knob decides. A per-model table would
+  be better than a borrow, and needs a citable source - a manual page listing
+  each amp's character, not memory of what the model is called.
 
 ## A bass recipe on a device that does not tag its bass amps
 
