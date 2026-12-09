@@ -22,15 +22,21 @@ func TestAGP200AmpBorrowsTheClassOfTheHardwareItStandsFor(t *testing.T) {
 	}
 }
 
-// TestAGP200AmpWithNoKnownHardwareStaysUnclassed: borrowing a class must not
-// invent one. A model whose hardware no catalog classes keeps no gain tag.
-func TestAGP200AmpWithNoKnownHardwareStaysUnclassed(t *testing.T) {
-	amp, ok := gp200AmpNamed("Line 6 Elektrik")
-	if !ok {
-		t.Skip("the GP-200 catalog has no Line 6 model")
-	}
-	if gain := cookbook.GainOf(amp.Tags); gain != "" {
-		t.Fatalf("a model no catalog classes carries gain %q, want none", gain)
+// TestBorrowingAClassNeverInventsOne: a borrow answers only when another
+// catalog models the same hardware. One shared word is often just the brand, so
+// it is not enough to hand a model a class.
+func TestBorrowingAClassNeverInventsOne(t *testing.T) {
+	others := [][]cookbook.Ingredient{{
+		{Kind: cookbook.KindAmp, Name: "UK 800", Ref: "Marshall JCM800", Tags: []string{"highgain"}},
+	}}
+
+	for _, hardware := range []string{
+		"Line 6 Elektrik",          // no catalog models it
+		"Marshall Valvestate 8100", // shares the make with UK 800, nothing else
+	} {
+		if character, ok := characterFrom(others, hardware); ok {
+			t.Errorf("%s borrowed %q from %q, want no class", hardware, character.Gain, character.Model)
+		}
 	}
 }
 

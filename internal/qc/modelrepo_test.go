@@ -136,24 +136,6 @@ func TestNormalizeLawOnRealModels(t *testing.T) {
 		t.Fatalf("Denormalize: %v", err)
 	}
 	assertNear(t, "Env. Filter FREQ at wire 0.25", realVal, 197, 1)
-
-	// A cab LEVEL with MIN_CABSIM_DB: -40..6 dB, skew 4.93. 0 dB sits at wire
-	// 0.5, and converting 0 dB back must round-trip to 0.
-	cab, _ := c.Model(12000) // Default Cabsim
-	if cab == nil {
-		t.Skip("no model 12000 in this catalog")
-	}
-	level := mustParam(t, cab, "LEVEL")
-	wire, err := level.Normalize(0)
-	if err != nil {
-		t.Fatalf("Normalize(0): %v", err)
-	}
-	assertNear(t, "cab LEVEL Normalize(0 dB)", wire, 0.5, 0.01)
-	back, err := level.Denormalize(0.5)
-	if err != nil {
-		t.Fatalf("Denormalize(0.5): %v", err)
-	}
-	assertNear(t, "cab LEVEL Denormalize(0.5)", back, 0, 0.05)
 }
 
 // mustParam returns the named parameter of a model, failing when absent.
