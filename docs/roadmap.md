@@ -120,11 +120,14 @@ Still open:
 
 ## A bass recipe on a device that does not tag its bass amps
 
-The Gigboard catalog marks its bass amps, so a bass profile drafts for it. The
-GP-200, whose 76 amps include `Classic Bass`, `Foxy Bass`, `Mess Bass`, `Mini
-Bass` and `Bass Pre`, tags them all as guitar amps, so a bass recipe refuses that
-target with "the gp200 catalog has no bassamp block" rather than picking one.
-Until the catalog says which are bass, `--amp` is the way through.
+The Gigboard catalog marks its bass amps, and the THR's `BASS` selector group
+says it; the GP-200's own list gives each amp a model name and the hardware it
+stands for and no field that says guitar or bass, so a bass preset used to be
+refused for that device. The text says it: five models are called "… Bass" and
+one stands for a "bass amp", while the two Bassman models are guitar amps whose
+maker's name only starts with the word, so the match is a whole word. A bass
+recording now drafts onto the GP-200 with one of those five (`Classic Bass`), and
+`--amp` still overrides the choice.
 
 ## Numbers a device cannot take
 

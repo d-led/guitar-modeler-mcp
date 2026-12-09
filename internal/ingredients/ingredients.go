@@ -395,7 +395,11 @@ func fromGP200(others [][]cookbook.Ingredient) []cookbook.Ingredient {
 	d := gp200.Default()
 	var out []cookbook.Ingredient
 	for _, a := range gp200.Amps() {
-		out = append(out, gp200Ingredient(d.Name, cookbook.KindAmp, cookbook.KindAmp, a, others))
+		kind := cookbook.KindAmp
+		if gp200BassAmp(a.Name, gp200.InspiredBy(a.Name)) {
+			kind = cookbook.KindBassAmp
+		}
+		out = append(out, gp200Ingredient(d.Name, kind, kind, a, others))
 	}
 	for _, c := range gp200.Cabs() {
 		out = append(out, gp200Ingredient(d.Name, cookbook.KindCab, cookbook.KindCab, c, others))
@@ -407,6 +411,16 @@ func fromGP200(others [][]cookbook.Ingredient) []cookbook.Ingredient {
 		out = append(out, gp200Ingredient(d.Name, cookbook.KindFX, cookbook.PrimaryFX(e.Module), e, others))
 	}
 	return out
+}
+
+// gp200BassAmp: the GP-200's catalog gives each amp a model name and the
+// hardware it stands for, and no field that says guitar or bass, so the text has
+// to say it. Five models are called "... Bass" and one stands for a "bass amp",
+// while the two Bassman models are guitar amps whose maker's name merely starts
+// with the word - hence whole words only.
+func gp200BassAmp(name, ref string) bool {
+	return cookbook.HardwareWords(name)["bass"] ||
+		strings.Contains(strings.ToLower(ref), "bass amp")
 }
 
 // gp200Ingredient reduces one catalog entry. The GP-200's own catalog names the

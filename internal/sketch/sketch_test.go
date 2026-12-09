@@ -509,3 +509,22 @@ func TestAGP200DraftCarriesTheMeasuredDial(t *testing.T) {
 		t.Fatalf("amp %q sets no tone knobs from the recording", amp.Model)
 	}
 }
+
+// TestABassRecordingReachesTheGP200: the device's catalog has no field that says
+// guitar or bass, so this draft used to be refused with "no bassamp block". Its
+// own model names say it, so the bass amp is found.
+func TestABassRecordingReachesTheGP200(t *testing.T) {
+	profile := audio.Profile{
+		Instrument: audio.Instrument{Class: "bass"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(2, 1)},
+	}
+
+	result, err := FromProfile(profile, "gp200", "Low")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleBassAmp)
+	if amp.Model == "" {
+		t.Fatal("a bass recording got no bass amp on the GP-200")
+	}
+}
