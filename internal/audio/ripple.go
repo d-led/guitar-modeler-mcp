@@ -22,7 +22,7 @@ const (
 	// rippleMinDelaySeconds and rippleMaxDelaySeconds bound the search. Below
 	// 20 ms sits the guitar's own harmonic comb (55 Hz is one period in 18 ms),
 	// and past the frame's half length there is no quefrency to read.
-	rippleMinDelaySeconds = 0.02
+	rippleMinDelaySeconds = 0.04
 	rippleMaxDelaySeconds = 0.37
 	// rippleTrendBins is the width, in FFT bins, of the moving average removed
 	// from the log spectrum: it takes the tone's own balance out and leaves the
@@ -43,7 +43,7 @@ const (
 // spectrum. It sees a delay that the envelope cannot, and it cannot report the
 // feedback or the wet mix: those need the repeats to be separate events, which
 // is exactly what dense material does not give.
-func EstimateDelayFromRipple(s Signal) Measurement {
+func EstimateDelayFromRipple(s Signal, f0Hz float64) Measurement {
 	cepstrum, ok := rippleCepstrum(s)
 	if !ok {
 		return Measurement{}
@@ -52,7 +52,33 @@ func EstimateDelayFromRipple(s Signal) Measurement {
 	if contrast < rippleMinContrast {
 		return Measurement{}
 	}
+	if onHarmonicComb(delayMS, f0Hz) {
+		return Measurement{}
+	}
 	return Measured(delayMS, 1)
+}
+
+// combMultipleTolerance is how far a quefrency may sit from a whole multiple of
+// the note's harmonic period and still be that period.
+// The tolerance is loose because the pitch track reports a median, and a
+// harmonic series drifts a few per cent around it.
+const combMultipleTolerance = 0.12
+
+// onHarmonicComb reports whether the quefrency the search chose is a whole
+// multiple of the note's own harmonic period. A harmonic series spaces its own
+// spectrum like a comb, so one clean note offers one at 1/f0 and at every
+// multiple of it: a 329 Hz tone peaks at 24.3 ms, which is eight of its 3.03 ms
+// periods, and that is the note rather than an echo of the note.
+func onHarmonicComb(delayMS, f0Hz float64) bool {
+	if f0Hz <= 0 || delayMS <= 0 {
+		return false
+	}
+	periodMS := 1000 / f0Hz
+	multiple := math.Round(delayMS / periodMS)
+	if multiple < 2 {
+		return false
+	}
+	return math.Abs(delayMS-multiple*periodMS) <= combMultipleTolerance*delayMS
 }
 
 // rippleCepstrum averages the absolute cepstrum over frames spread across the

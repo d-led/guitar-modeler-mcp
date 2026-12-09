@@ -167,3 +167,90 @@ func corpusClips(t *testing.T, dir string, limit int) []string {
 	}
 	return out
 }
+
+// TestCorpusDoesNotInventAnEchoOnACleanGuitar: a single plucked note is not a
+// train of repeats, and the ripple reader used to report one anyway - a 329 Hz
+// tone came back with a 24 ms delay that was eight of its own harmonic periods.
+// A tenth of the clean clips still read a delay from a held note's own beating;
+// the bound states that and no more.
+func TestCorpusDoesNotInventAnEchoOnACleanGuitar(t *testing.T) {
+	dir := corpusRoot(t)
+	clips := corpusClips(t, filepath.Join(dir, "Clean"), corpusSamplePerEffect)
+	if len(clips) == 0 {
+		t.Skip("no Clean clips under " + dir)
+	}
+	measured := 0
+	for _, clip := range clips {
+		if delayMeasured(t, clip) {
+			measured++
+		}
+	}
+	if share := float64(measured) / float64(len(clips)); share > 0.15 {
+		t.Fatalf("%.0f%% of the clean clips reported a delay, want 15%% at most", share*100)
+	}
+}
+
+// TestCorpusNeverInventsTheWrongDelayOnATapeEcho: the Line 6 tape echo on the
+// corpus is set to a note value at 120 BPM, which is 500 ms. A held note rarely
+// separates into repeats, so the delay is usually unmeasured - but whenever one
+// is reported it has to be somewhere near that beat and not a comb of the note.
+// The window is wide on purpose: a tape model speeds up and slows down, and the
+// one clip that did measure reads 589 ms.
+func TestCorpusNeverInventsTheWrongDelayOnATapeEcho(t *testing.T) {
+	dir := corpusRoot(t)
+	const beatMS = 500.0
+	clips := corpusClips(t, filepath.Join(dir, "TapeEcho"), corpusSamplePerEffect)
+	if len(clips) == 0 {
+		t.Skip("no TapeEcho clips under " + dir)
+	}
+	for _, clip := range clips {
+		profile := corpusProfile(t, clip)
+		if !profile.FX.DelayMS.Valid() {
+			continue
+		}
+		if got := profile.FX.DelayMS.Value; got < 0.5*beatMS || got > 1.5*beatMS {
+			t.Fatalf("%s: delay = %.0f ms, want somewhere near the %.0f ms the pedal is set to",
+				filepath.Base(clip), got, beatMS)
+		}
+	}
+}
+
+// TestCorpusNeverReportsAnImpossibleRoomTime: a plate reverb on a held note has
+// no note-off to fit, so a room time is rarely measured; when one is, it has to
+// be a time a plate can have.
+func TestCorpusNeverReportsAnImpossibleRoomTime(t *testing.T) {
+	dir := corpusRoot(t)
+	clips := corpusClips(t, filepath.Join(dir, "Plate Reverb"), corpusSamplePerEffect)
+	if len(clips) == 0 {
+		t.Skip("no Plate Reverb clips under " + dir)
+	}
+	for _, clip := range clips {
+		profile := corpusProfile(t, clip)
+		if !profile.FX.ReverbRT60S.Valid() {
+			continue
+		}
+		if got := profile.FX.ReverbRT60S.Value; got < 0.2 || got > 10 {
+			t.Fatalf("%s: room time = %.2f s, want 0.2 to 10 s", filepath.Base(clip), got)
+		}
+	}
+}
+
+// delayMeasured reports whether a clip was given a delay.
+func delayMeasured(t *testing.T, path string) bool {
+	t.Helper()
+	return corpusProfile(t, path).FX.DelayMS.Valid()
+}
+
+// corpusProfile reads one clip the way the corpus tests always do.
+func corpusProfile(t *testing.T, path string) audio.Profile {
+	t.Helper()
+	profile, err := audio.AnalyzeFile(context.Background(), path,
+		audio.Provenance{Input: audio.InputDI, Note: "egfxset"}, audio.FileOptions{
+			Start:  audio.Seconds(0.3),
+			Length: audio.Seconds(4.5),
+		})
+	if err != nil {
+		t.Fatalf("analyse %s: %v", filepath.Base(path), err)
+	}
+	return profile
+}

@@ -11,7 +11,7 @@ func TestAnEchoOutOfReachIsNamedUnmeasurable(t *testing.T) {
 	// half a frame, so a 600 ms echo under this playing cannot be read - and the
 	// profile has to say that instead of reporting the part as dry.
 	echoed := withEcho(realisticRiff(testRate), testRate, 0.6, 0.5)
-	fx, err := fxFrom(context.Background(), signalAt(testRate, echoed))
+	fx, err := fxFrom(context.Background(), signalAt(testRate, echoed), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestAnEchoOutOfReachIsNamedUnmeasurable(t *testing.T) {
 }
 
 func TestALineWithNoNoteOffNamesTheReverbItCannotShow(t *testing.T) {
-	fx, err := fxFrom(context.Background(), signalAt(testRate, sine(220, 3, testRate)))
+	fx, err := fxFrom(context.Background(), signalAt(testRate, sine(220, 3, testRate)), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestALineWithNoNoteOffNamesTheReverbItCannotShow(t *testing.T) {
 }
 
 func TestANoteWithRepeatsIsMeasuredRatherThanBlamed(t *testing.T) {
-	fx, err := fxFrom(context.Background(), signalAt(testRate, noteWithRepeats(testRate)))
+	fx, err := fxFrom(context.Background(), signalAt(testRate, noteWithRepeats(testRate)), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -261,3 +261,64 @@ func TestEstimateDelayNeedsTwoRepeatsNotOne(t *testing.T) {
 		t.Fatalf("delay = %+v feedback = %+v mix = %+v for a single repeat, want unmeasured", delay, feedback, mix)
 	}
 }
+
+// TestAnEchoUnderTheGateIsModulationNotAnEcho: two repeats forty milliseconds
+// apart is a flutter, not an echo, and the corpus showed a clean single note
+// reporting one - real plates and real strings beat, and a rippling envelope
+// can be read as a train of events. The gate that keeps events apart has to
+// hold for the spacing that is reported, not only for where the events peak.
+func TestAnEchoUnderTheGateIsModulationNotAnEcho(t *testing.T) {
+	samples := echoSignalAt(testRate, 0.15, 0.15, 0.15)
+
+	delay, feedback, wet := EstimateDelay(signalAt(testRate, samples))
+	if delay.Valid() || feedback.Valid() || wet.Valid() {
+		t.Fatalf("a 40 ms echo reported delay %+v / %+v / %+v, want unmeasured",
+			delay, feedback, wet)
+	}
+}
+
+// echoSignalAt is echoSignal with the repeat spacing chosen.
+func echoSignalAt(sampleRate int, gap1, gap2, spacing float64) []float64 {
+	burst := harmonicTone(220, spacing, sampleRate, func(h int) float64 { return 1 / float64(h) })
+	samples := make([]float64, sampleRate)
+	addScaled(samples, burst, 0, 1)
+	addScaled(samples, burst, int(gap1*float64(sampleRate)), 0.5)
+	addScaled(samples, burst, int(gap2*float64(sampleRate)), 0.25)
+	return samples
+}
+
+// TestADryNoteIsNotItsOwnEcho: a note's own harmonics space its spectrum like a
+// comb, so the ripple search finds one on a single clean note - a 329 Hz tone
+// reported 24.3 ms, which is eight times its own 3.03 ms harmonic period. A peak
+// that sits on a multiple of that period is the note, not an echo.
+func TestADryNoteIsNotItsOwnEcho(t *testing.T) {
+	samples := harmonicTone(329.6, 2, testRate, func(h int) float64 { return 1 / float64(h*h) })
+
+	if delay := EstimateDelayFromRipple(signalAt(testRate, samples), 329.6); delay.Valid() {
+		t.Fatalf("a dry note reported a %.1f ms delay, want unmeasured", delay.Value)
+	}
+}
+
+// TestAReportedDelayIsNeverUnderTheGate: the gate keeps events 50 ms apart, and
+// the spacing that is reported has to clear the same bar - events are timed at
+// their half-level crossings, which can pull the reported spacing back under the
+// gate. A 33 ms "delay" on the corpus was a long note's beating.
+func TestAReportedDelayIsNeverUnderTheGate(t *testing.T) {
+	for _, spacing := range []float64{0.030, 0.040, 0.045} {
+		delay, _, _ := EstimateDelay(signalAt(testRate, echoSignalAt(testRate, spacing, 2*spacing, spacing)))
+		if delay.Valid() {
+			t.Errorf("spacing %.0f ms reported a delay of %.1f ms, want unmeasured",
+				spacing*1000, delay.Value)
+		}
+	}
+	for _, spacing := range []float64{0.100, 0.200} {
+		delay, _, _ := EstimateDelay(signalAt(testRate, echoSignalAt(testRate, spacing, 2*spacing, 0.05)))
+		if !delay.Valid() {
+			t.Errorf("spacing %.0f ms reported no delay, want it measured", spacing*1000)
+			continue
+		}
+		if math.Abs(delay.Value-spacing*1000) > 0.1*spacing*1000 {
+			t.Errorf("spacing %.0f ms reported %.1f ms", spacing*1000, delay.Value)
+		}
+	}
+}

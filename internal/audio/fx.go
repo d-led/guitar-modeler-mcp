@@ -51,7 +51,10 @@ func EstimateDelay(s Signal) (delayMS, feedbackDB, wetMixDB Measurement) {
 	}
 
 	spacing := repeatSpacingMS(events)
-	if spacing <= 0 {
+	if spacing <= 0 || spacing < minRepeatGapSeconds*1000 {
+		// Events are timed at their half-level crossings, which can pull the
+		// reported spacing back below the gate that kept them apart: a long
+		// note's beating came back as a 33 ms "echo".
 		return Measurement{}, Measurement{}, Measurement{}
 	}
 	delayMS = Measured(spacing, clamp01(0.5+0.25*float64(len(events)-1)))

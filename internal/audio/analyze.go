@@ -63,7 +63,7 @@ func Analyze(ctx context.Context, s Signal, provenance Provenance, cfg Config) (
 	profile.Gain.CrestFactorDB = EstimateCrestFactor(s)
 	applySpectrum(&profile, spectrum)
 	profile.Pickup.HumDB = EstimateHum(s)
-	profile.FX, err = fxFrom(ctx, s)
+	profile.FX, err = fxFrom(ctx, s, instrumentPitchHz(profile))
 	if err != nil {
 		return Profile{}, err
 	}
@@ -114,15 +114,16 @@ func validateSignal(s Signal) error {
 	return nil
 }
 
-// fxFrom measures the time-based effects. They are independent of the pitch,
-// so they run on a mix as well as on a single instrument.
-func fxFrom(ctx context.Context, s Signal) (FX, error) {
+// fxFrom measures the time-based effects. The pitch comes in only so the ripple
+// reader can tell an echo's comb from the note's own harmonics; the effects
+// themselves run on a mix as well as on a single instrument.
+func fxFrom(ctx context.Context, s Signal, pitchHz float64) (FX, error) {
 	var fx FX
 	fx.DelayMS, fx.FeedbackDB, fx.WetMixDB = EstimateDelay(s)
 	if !fx.DelayMS.Valid() {
 		// The envelope has no repeats to read, so read the comb the copy carves
 		// into the spectrum instead. It gives the time and not the feedback.
-		fx.DelayMS = EstimateDelayFromRipple(s)
+		fx.DelayMS = EstimateDelayFromRipple(s, pitchHz)
 	}
 	fx.ReverbRT60S, fx.DRRDB = EstimateReverbTail(s)
 	if fx.ReverbRT60S.Valid() {
@@ -464,4 +465,13 @@ func uncertainOf(p Profile) []string {
 		uncertain = append(uncertain, "instrument.multi")
 	}
 	return append(uncertain, p.FX.Unmeasured...)
+}
+
+// instrumentPitchHz is the pitch the analysis measured, or zero when it measured
+// none, so a reader that needs to know a note's harmonic spacing can ask.
+func instrumentPitchHz(p Profile) float64 {
+	if !p.Instrument.F0MedianHz.Valid() {
+		return 0
+	}
+	return p.Instrument.F0MedianHz.Value
 }

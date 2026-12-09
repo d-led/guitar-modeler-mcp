@@ -81,7 +81,7 @@ func TestDampingIsOnlyReportedWithAMeasuredTail(t *testing.T) {
 		}
 		t.Logf("%s: raw damping %+v", name, raw)
 
-		fx, err := fxFrom(t.Context(), s)
+		fx, err := fxFrom(t.Context(), s, 0)
 		if err != nil {
 			t.Fatalf("%s: fxFrom: %v", name, err)
 		}

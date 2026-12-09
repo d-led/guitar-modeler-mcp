@@ -10,7 +10,7 @@ import (
 func TestTheRippleReadsAnEchoThroughAWallOfNotes(t *testing.T) {
 	signal := signalAt(testRate, withEcho(realisticRiff(testRate), testRate, 0.12, 0.5))
 
-	delay := EstimateDelayFromRipple(signal)
+	delay := EstimateDelayFromRipple(signal, 0)
 	if !delay.Valid() {
 		t.Fatal("delay unmeasured, want the 120 ms echo read from the ripple")
 	}
@@ -24,7 +24,7 @@ func TestTheRippleReadsAnEchoThroughAWallOfNotes(t *testing.T) {
 }
 
 func TestTheRippleIgnoresThePlayingItIsUnder(t *testing.T) {
-	delay := EstimateDelayFromRipple(signalAt(testRate, realisticRiff(testRate)))
+	delay := EstimateDelayFromRipple(signalAt(testRate, realisticRiff(testRate)), 0)
 	if delay.Valid() {
 		t.Fatalf("delay = %.1f ms, want unmeasured: notes struck at their own times are not a comb",
 			delay.Value)
@@ -32,7 +32,7 @@ func TestTheRippleIgnoresThePlayingItIsUnder(t *testing.T) {
 }
 
 func TestTheRippleReadsNoDelayFromARoom(t *testing.T) {
-	delay := EstimateDelayFromRipple(signalAt(testRate, withTail(realisticRiff(testRate), testRate)))
+	delay := EstimateDelayFromRipple(signalAt(testRate, withTail(realisticRiff(testRate), testRate)), 0)
 	if delay.Valid() {
 		t.Fatalf("delay = %.1f ms, want unmeasured: a room spreads the sound, it does not repeat it",
 			delay.Value)
@@ -42,7 +42,7 @@ func TestTheRippleReadsNoDelayFromARoom(t *testing.T) {
 func TestTheRippleAgreesWithTheRepeatsWhenBothAreVisible(t *testing.T) {
 	signal := signalAt(testRate, noteWithRepeats(testRate))
 
-	ripple := EstimateDelayFromRipple(signal)
+	ripple := EstimateDelayFromRipple(signal, 0)
 	events, _, _ := EstimateDelay(signal)
 	if !ripple.Valid() || !events.Valid() {
 		t.Fatalf("ripple = %+v events = %+v, want both measured", ripple, events)
@@ -59,7 +59,7 @@ func TestAPeriodicFigureIsIndistinguishableFromAnEcho(t *testing.T) {
 	// delayed copy of itself, so the comb is real and the number is honest about
 	// the signal. Playing that never repeats a waveform identically stays below
 	// the threshold, which is what the test above pins.
-	delay := EstimateDelayFromRipple(signalAt(testRate, noteLine(testRate, 0.1)))
+	delay := EstimateDelayFromRipple(signalAt(testRate, noteLine(testRate, 0.1)), 0)
 	if !delay.Valid() {
 		t.Fatal("delay unmeasured, want the 240 ms strike interval read as what it is")
 	}
@@ -70,7 +70,7 @@ func TestAPeriodicFigureIsIndistinguishableFromAnEcho(t *testing.T) {
 
 func TestAFxProfileFallsBackToTheRippleForItsDelay(t *testing.T) {
 	withEchoSignal := signalAt(testRate, withEcho(realisticRiff(testRate), testRate, 0.12, 0.5))
-	fx, err := fxFrom(context.Background(), withEchoSignal)
+	fx, err := fxFrom(context.Background(), withEchoSignal, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
