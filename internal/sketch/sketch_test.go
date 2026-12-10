@@ -492,12 +492,12 @@ func noteContains(notes []string, text string) bool {
 	return false
 }
 
-// TestTheMooerModelsThatShareTheGE150sAmpCarryTheMeasuredDial: the GE150 Pro and
-// the GE200 store the same Gain, Bass, Mid, Treble and Presence fields as the
-// GE150 whose row was checked, so a recording's dial reaches them rather than
+// TestTheMooerModelsThatShareTheGE150sAmpCarryTheMeasuredDial: every Mooer model
+// this tool writes stores the same Gain, Bass, Mid, Treble and Presence fields as
+// the GE150 whose row was checked, so a recording's dial reaches them rather than
 // being dropped as unverified.
 func TestTheMooerModelsThatShareTheGE150sAmpCarryTheMeasuredDial(t *testing.T) {
-	for _, device := range []string{"ge150pro", "ge200"} {
+	for _, device := range []string{"ge150", "ge150pro", "ge200", "ge100pro"} {
 		result, err := FromProfile(drivenReverb(), device, "Riff")
 		if err != nil {
 			t.Fatalf("FromProfile for %s: %v", device, err)

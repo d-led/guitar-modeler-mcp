@@ -267,7 +267,7 @@ func capabilities() []struct {
 			knobs: []string{"gain", "bass", "mid", "treble", "presence"},
 			notes: []string{
 				"no mid-frequency control", "preset names are capped at 14 characters",
-				"the GE150 Pro and the GE200 store the same amp module, so this row describes them too",
+				"the GE150 Pro, the GE200 and the GE100 Pro store the same amp module, so this row describes them too",
 			},
 		},
 		{
