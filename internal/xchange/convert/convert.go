@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/fileutil"
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
@@ -61,11 +62,33 @@ const (
 // uses this one path, so a conversion between two devices the Gigboard is not
 // part of is the same code as one that goes through it.
 func Convert(source, target, input, outDir, model, serial string) (Result, error) {
+	if err := checkTargetTakesFile(target, model); err != nil {
+		return Result{}, err
+	}
 	neutral, err := decodeSource(source, input, serial)
 	if err != nil {
 		return Result{}, err
 	}
 	return encodeTarget(target, neutral, outDir, model)
+}
+
+// checkTargetTakesFile refuses a target that writes no preset file of this
+// tool's kind, naming the device the way a person does. A legacy THR10 planned
+// as a THR-II otherwise failed with "no amp block could be placed on the THR",
+// which says nothing about the device never taking the file.
+func checkTargetTakesFile(target, model string) error {
+	if strings.EqualFold(target, DeviceQC) {
+		return fmt.Errorf("the Quad Cortex takes presets through Cortex Cloud, not a file, so it is a source only")
+	}
+	if devices.TakesPresetFile(target, model) {
+		return nil
+	}
+	named := target
+	if strings.TrimSpace(model) != "" {
+		named = model
+	}
+	return fmt.Errorf("%s takes no preset file of the kind this tool writes, so it is a source only",
+		devices.Describe(named))
 }
 
 // SourceDevice names the device a preset file belongs to, from its extension.

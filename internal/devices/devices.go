@@ -106,6 +106,22 @@ func Family(name string) (family, model string, ok bool) {
 	return "", "", false
 }
 
+// TakesPresetFile reports whether the device a person named writes a preset file
+// of its own. The model wins over the family it belongs to, so "thr" with
+// "thr10" is the legacy unit and takes none. A name the registry does not know
+// counts as a device that takes one, and the writer refuses it with its own list
+// of targets rather than this echoing a decision it cannot make.
+func TakesPresetFile(name, model string) bool {
+	for _, candidate := range []string{model, name} {
+		for _, info := range All() {
+			if strings.EqualFold(info.Name, strings.TrimSpace(candidate)) {
+				return info.FileExchange
+			}
+		}
+	}
+	return true
+}
+
 // WriteTarget resolves a device a person named - a family, or a model id that All
 // lists - into the family a preset is written as and the model within it. An
 // explicit model wins over the one an id implies, and a name nobody knows is

@@ -550,6 +550,29 @@ func TestABassRecordingDoesNotHuntForACleanAmp(t *testing.T) {
 	}
 }
 
+// TestADeviceWithoutABassAmpStillTakesABassTone: the GE200's catalog has no
+// bass amp at all, and refusing the draft leaves the player with nothing. An amp
+// it does have stands in, and the draft says the device has no bass amp.
+func TestADeviceWithoutABassAmpStillTakesABassTone(t *testing.T) {
+	bass := recipe.Recipe{
+		Instrument:  "bass",
+		GainClass:   "bass",
+		Ingredients: []recipe.Ingredient{{Kind: cookbook.KindBassAmp, Tag: "bass", Reason: "words", Confidence: 1}},
+	}
+
+	result, err := FromRecipe(bass, nil, "ge200", "Low")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleBassAmp)
+	if amp.Model == "" {
+		t.Fatal("a bass recipe got no amp")
+	}
+	if !noteContains(result.Notes, "has no bass amp") {
+		t.Fatalf("notes = %v, want the stand-in named as one", result.Notes)
+	}
+}
+
 // TestABassRecipePicksTheBassAmpWithoutExcusingItself: a recipe that asks for the
 // bass gain character asks for a bass amp, and the block's kind says so. The
 // search used to want a "bass" tag on top of the kind, then stood the first amp

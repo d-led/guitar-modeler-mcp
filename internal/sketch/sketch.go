@@ -259,11 +259,22 @@ func (s *sketch) bassAmpFor(ing recipe.Ingredient) (cookbook.Ingredient, error) 
 		s.noteAmpHardware(ing, model, match)
 		return model, nil
 	}
-	model, ok := s.firstOfKind(ing.Kind)
+	if model, ok := s.firstOfKind(ing.Kind); ok {
+		s.note("a bass tone takes a bass amp, so %s, the %s's first, stands in", model.Name, s.deviceName())
+		return model, nil
+	}
+	// A device may have no bass amp at all, and a bass tone played through one of
+	// its amps beats no preset: the voice asked for decides, and the draft says
+	// the device has no bass amp.
+	if model, ok := s.nearestGain(ing); ok {
+		s.note("the %s has no bass amp, so %s, the nearest it has, stands in", s.deviceName(), model.Name)
+		return model, nil
+	}
+	model, ok := s.firstOfKind(cookbook.KindAmp)
 	if !ok {
 		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s block", s.deviceName(), ing.Kind)
 	}
-	s.note("a bass tone takes a bass amp, so %s, the %s's first, stands in", model.Name, s.deviceName())
+	s.note("the %s has no bass amp, so %s, its first amp, stands in", s.deviceName(), model.Name)
 	return model, nil
 }
 

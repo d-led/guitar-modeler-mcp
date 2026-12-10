@@ -444,6 +444,24 @@ func TestTheQuadCortexIsASourceOnly(t *testing.T) {
 	}
 }
 
+// TestALegacyTHRIsASourceOnly: the THR10 keeps no preset file of the kind this
+// tool writes, and planning its draft as a THR-II failed with "no amp block could
+// be placed on the THR", which says nothing about the reason.
+func TestALegacyTHRIsASourceOnly(t *testing.T) {
+	// given a Gigboard tone
+	dir := t.TempDir()
+	source := writeGainRig(t, dir, 60)
+
+	// then writing it for the legacy THR10 is refused, naming the device
+	_, err := Convert(DeviceGigboard, DeviceTHR, source, dir, "thr10", "")
+	if err == nil {
+		t.Fatal("expected the legacy THR10 to refuse being a target")
+	}
+	if !strings.Contains(err.Error(), "Yamaha THR10") {
+		t.Fatalf("error %q does not name the device", err)
+	}
+}
+
 func TestAnUnknownSourceIsRefused(t *testing.T) {
 	// given a file of a device this build has no decoder for
 	dir := t.TempDir()

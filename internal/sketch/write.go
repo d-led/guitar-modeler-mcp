@@ -54,6 +54,12 @@ func Write(result Result, outDir, target, model string, irOnly bool) (Written, e
 		}
 		return written, nil
 	}
+	if !devices.TakesPresetFile(target, model) {
+		written.NotCarried = []string{fmt.Sprintf(
+			"%s takes no preset file of the kind this tool writes: the draft stops at the neutral preset",
+			written.Device)}
+		return written, nil
+	}
 	converted, err := convert.Convert(convert.DeviceIR, family, irPath, outDir, writeModel, "")
 	if err != nil {
 		return Written{}, fmt.Errorf("write the %s preset: %w", target, err)

@@ -1,0 +1,54 @@
+package cmd
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestMapRefusesALegacyTHRAsATarget: the THR10 takes no preset file of the kind
+// this tool writes, and mapping a tone onto it used to write a THR-II file under
+// the THR10's name.
+func TestMapRefusesALegacyTHRAsATarget(t *testing.T) {
+	dir := t.TempDir()
+	source := gp200Preset(t, dir)
+
+	err := runCLI("map", source, "--to", "thr10", "--out", filepath.Join(dir, "out"))
+	if err == nil {
+		t.Fatal("expected the legacy THR10 to refuse being a target")
+	}
+	if !strings.Contains(err.Error(), "Yamaha THR10") {
+		t.Fatalf("error %q does not name the device", err)
+	}
+}
+
+// TestMapWithoutAModelWritesTheDefaultMooerLayout: the model flag means the Mooer
+// layout, and leaving it out still writes the default one instead of nothing.
+func TestMapWithoutAModelWritesTheDefaultMooerLayout(t *testing.T) {
+	dir := t.TempDir()
+	source := gp200Preset(t, dir)
+	out := filepath.Join(dir, "out")
+
+	if err := runCLI("map", source, "--to", "mooer", "--out", out); err != nil {
+		t.Fatalf("map to mooer: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "Tone.mo")); err != nil {
+		t.Fatalf("no Mooer preset in %s: %v", out, err)
+	}
+}
+
+// gp200Preset writes a preset for the GP-200 and returns its path.
+func gp200Preset(t *testing.T, dir string) string {
+	t.Helper()
+	out, err := runCLIOutput("configure", "--device", "gp200", "--gain", "crunch",
+		"--name", "Tone", "--room", "hall", "--echo", "wash", "--out", dir)
+	if err != nil {
+		t.Fatalf("configure: %v", err)
+	}
+	report := decodeSketchReport(t, out)
+	if report.DeviceFile == "" {
+		t.Fatal("the draft wrote no GP-200 preset to map")
+	}
+	return report.DeviceFile
+}

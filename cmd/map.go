@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/devices"
+	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
@@ -32,7 +33,7 @@ func newMapCmd() *cobra.Command {
 	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)")
 	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer, gp200, thr or wazaair; mooer for a .rig source and gigboard for any other when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
-	cmd.Flags().StringVar(&model, "model", "ge150pro", "Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro)")
+	cmd.Flags().StringVar(&model, "model", "", "Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro; default ge150pro)")
 	cmd.Flags().StringVar(&serial, "serial", "", "Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file")
 	return cmd
 }
@@ -44,6 +45,9 @@ func runMap(w io.Writer, path, from, to, out, model, serial string) error {
 	}
 	src, _ = devices.WriteTarget(src, "")
 	dst, model = devices.WriteTarget(dst, model)
+	if dst == mooerDevice && strings.TrimSpace(model) == "" {
+		model = mooer.Default().Name
+	}
 	return dispatchMap(w, path, out, src, dst, model, serial)
 }
 

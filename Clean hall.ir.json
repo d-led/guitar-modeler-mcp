@@ -1,0 +1,219 @@
+{
+  "name": "Clean hall",
+  "source": "sketch",
+  "version": 1,
+  "graph": {
+    "input": "n1",
+    "output": "n5",
+    "nodes": [
+      {
+        "id": "n1",
+        "kind": "input"
+      },
+      {
+        "id": "n2",
+        "kind": "block",
+        "block": {
+          "model": "Tape",
+          "role": "fx",
+          "enabled": true,
+          "params": [
+            {
+              "name": "Time",
+              "canonical": "time",
+              "unit": "ms",
+              "value": 600,
+              "raw": {
+                "value": 600,
+                "min": 600,
+                "max": 600,
+                "curve": "linear"
+              }
+            },
+            {
+              "name": "Feedback",
+              "canonical": "feedback",
+              "unit": "dB",
+              "value": -3,
+              "raw": {
+                "value": -3,
+                "min": -3,
+                "max": -3,
+                "curve": "linear"
+              }
+            },
+            {
+              "name": "Mix",
+              "canonical": "mix",
+              "unit": "dB",
+              "value": -6,
+              "raw": {
+                "value": -6,
+                "min": -6,
+                "max": -6,
+                "curve": "linear"
+              }
+            }
+          ],
+          "hint": {
+            "ingredient": "delay",
+            "reason": "a wash is a fixed 600 ms",
+            "measured": {
+              "confidence": 1,
+              "feedback_db": -3,
+              "time_ms": 600,
+              "wet_db": -6
+            },
+            "candidates": [
+              {
+                "model": "Tape",
+                "score": 1,
+                "tags": [
+                  "delay",
+                  "tape"
+                ]
+              },
+              {
+                "model": "Digital Delay",
+                "score": 1,
+                "tags": [
+                  "delay",
+                  "digital"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "n3",
+        "kind": "block",
+        "block": {
+          "model": "Hall",
+          "role": "fx",
+          "enabled": true,
+          "params": [
+            {
+              "name": "Decay",
+              "canonical": "decay",
+              "unit": "s",
+              "value": 2.4,
+              "raw": {
+                "value": 2.4,
+                "min": 2.4,
+                "max": 2.4,
+                "curve": "linear"
+              }
+            }
+          ],
+          "hint": {
+            "ingredient": "reverb",
+            "reason": "a hall rings for 2.4 s",
+            "measured": {
+              "confidence": 1,
+              "rt60_s": 2.4
+            },
+            "candidates": [
+              {
+                "model": "Plate",
+                "score": 1,
+                "tags": [
+                  "plate",
+                  "reverb"
+                ]
+              },
+              {
+                "model": "Hall",
+                "score": 1,
+                "tags": [
+                  "hall",
+                  "reverb"
+                ]
+              },
+              {
+                "model": "Spring",
+                "score": 1,
+                "tags": [
+                  "reverb",
+                  "spring"
+                ]
+              },
+              {
+                "model": "Room",
+                "score": 1,
+                "tags": [
+                  "reverb",
+                  "room"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "n4",
+        "kind": "block",
+        "block": {
+          "model": "Lead",
+          "based_on": "Marshall Plexi",
+          "role": "amp",
+          "enabled": true,
+          "hint": {
+            "ingredient": "clean",
+            "reason": "chosen by the player, not measured",
+            "measured": {
+              "confidence": 1
+            },
+            "candidates": [
+              {
+                "model": "Lead",
+                "score": 0,
+                "tags": [
+                  "amp",
+                  "crunch"
+                ]
+              },
+              {
+                "model": "Modern",
+                "score": 0,
+                "tags": [
+                  "amp",
+                  "highgain"
+                ]
+              },
+              {
+                "model": "Brit Hi",
+                "score": 0,
+                "tags": [
+                  "amp"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "n5",
+        "kind": "output"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  }
+}

@@ -52,6 +52,27 @@ func TestWriteKeepsTheDraftAloneWhenTheDeviceTakesNoFile(t *testing.T) {
 	}
 }
 
+// TestWriteStopsAtTheDraftForALegacyTHR: the legacy THR10 keeps no preset file
+// of the kind this tool writes, and planning its draft as a THR-II used to fail
+// with "no amp block could be placed". It stops at the neutral preset instead,
+// and says so.
+func TestWriteStopsAtTheDraftForALegacyTHR(t *testing.T) {
+	dir := t.TempDir()
+	result := sketchOf(t, "thr10", "Riff")
+
+	written, err := Write(result, dir, "thr10", "", false)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+
+	if written.DeviceFile != "" {
+		t.Fatalf("device file = %q, want none: the THR10 takes no preset file", written.DeviceFile)
+	}
+	if !strings.Contains(strings.Join(written.NotCarried, " "), "no preset file") {
+		t.Fatalf("not carried = %v, want the reason the draft stops here", written.NotCarried)
+	}
+}
+
 func TestWriteIRDownWritesNoDeviceFile(t *testing.T) {
 	dir := t.TempDir()
 	result := sketchOf(t, "gigboard", "Riff")

@@ -513,7 +513,7 @@ Usage:
 Flags:
       --from string     source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
   -h, --help            help for map
-      --model string    Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro) (default "ge150pro")
+      --model string    Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro; default ge150pro)
       --out string      output directory (default ".")
       --serial string   Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
       --to string       target device (gigboard, mooer, gp200, thr or wazaair; mooer for a .rig source and gigboard for any other when omitted)
