@@ -45,7 +45,7 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 // block where the device has only one.
 func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]bool) error {
 	switch xchange.Role(entry.Role) {
-	case xchange.RoleAmp:
+	case xchange.RoleAmp, xchange.RoleBassAmp: // the one amp block holds both kinds
 		if taken["amp"] {
 			return fmt.Errorf("the GP-200 has one amp block")
 		}

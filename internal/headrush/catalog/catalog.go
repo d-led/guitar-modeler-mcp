@@ -45,6 +45,24 @@ func (c *Catalog) Mics() []Mic { return mics }
 // FX returns all effect modules.
 func (c *Catalog) FX() []FX { return fx }
 
+// bassAmps is the set of models the catalog marks bass-oriented, keyed the way
+// Amp looks a model up.
+var bassAmps = func() map[string]bool {
+	out := make(map[string]bool, len(amps))
+	for _, a := range amps {
+		if a.Bass {
+			out[strings.ToLower(a.Model)] = true
+		}
+	}
+	return out
+}()
+
+// IsBassAmp reports whether the catalog marks a model as a bass amplifier: a
+// rig slot says only "Amp", so the model the slot loads decides.
+func IsBassAmp(model string) bool {
+	return bassAmps[strings.ToLower(model)]
+}
+
 // Amp returns the amp with the given device model name (case-insensitive).
 func (c *Catalog) Amp(model string) (Amp, bool) {
 	a, ok := c.amps[strings.ToLower(model)]

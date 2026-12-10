@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/modspec"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
@@ -135,7 +136,7 @@ func blockFor(slot string, modules map[string]rig.SummaryModule) (xchange.Block,
 		return xchange.Block{}, false
 	}
 	module, known := modules[slot]
-	role := roleOf(slot)
+	role := roleOf(slot, module.Params)
 	return xchange.Block{
 		Model:   modelOf(slot, module.Params, role),
 		Role:    role,
@@ -145,10 +146,14 @@ func blockFor(slot string, modules map[string]rig.SummaryModule) (xchange.Block,
 }
 
 // roleOf classifies a module instance by its type, ignoring the " 2" a repeated
-// instance carries.
-func roleOf(slot string) xchange.Role {
+// instance carries. Both kinds of amplifier load the same Amp module, so the
+// catalog decides whether the model it selects is a bass amp.
+func roleOf(slot string, params map[string]any) xchange.Role {
 	switch typeOf(slot) {
 	case "Amp":
+		if catalog.IsBassAmp(str(params["Type"])) {
+			return xchange.RoleBassAmp
+		}
 		return xchange.RoleAmp
 	case "Cab":
 		return xchange.RoleCab
@@ -170,7 +175,7 @@ func typeOf(slot string) string {
 // parameter selects, or the effect type for an FX module.
 func modelOf(slot string, params map[string]any, role xchange.Role) string {
 	switch {
-	case role == xchange.RoleAmp && str(params["Type"]) != "":
+	case (role == xchange.RoleAmp || role == xchange.RoleBassAmp) && str(params["Type"]) != "":
 		return str(params["Type"])
 	case role == xchange.RoleCab && str(params["CabType"]) != "":
 		return str(params["CabType"])

@@ -52,6 +52,41 @@ func TestEncodeLaysAPlannedToneOntoTheGP200(t *testing.T) {
 	}
 }
 
+func TestEncodePlacesABassAmpInTheAmpBlock(t *testing.T) {
+	// given a sketched tone whose amplifier is a bass amp
+	neutral := xchange.Preset{Name: "Low", Source: xchange.SourceSketch,
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: "Classic Bass", Role: xchange.RoleBassAmp, Enabled: true,
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{{From: "in", To: "amp"}, {From: "amp", To: "out"}},
+		}}
+
+	// when it is planned and encoded
+	report, err := plan.Build(neutral, "gp200", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the bass amp took the one amp block, and nothing was lost
+	if got := encoded.Spec.Amp; got != "Classic Bass" {
+		t.Fatalf("amp = %q, want the sketched bass amp", got)
+	}
+	if len(encoded.Lost) > 0 {
+		t.Fatalf("nothing should be lost: %v", encoded.Lost)
+	}
+}
+
 func TestEncodeCarriesCabKnobs(t *testing.T) {
 	// given a GP-200 preset with one cab knob set
 	def := cabKnobDef(t)

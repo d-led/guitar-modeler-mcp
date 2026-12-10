@@ -39,6 +39,26 @@ func TestDecodeSerialRigBecomesOnePath(t *testing.T) {
 	}
 }
 
+func TestABassAmpReadsAsABassAmp(t *testing.T) {
+	// given a rig whose amp is the catalog's bass SVT model
+	preset := decodeRig(t, rig.Spec{
+		Name:   "Low",
+		Blocks: []rig.Block{ampBlock("69 Blue Line Bass"), cabBlock("4x10 Tweed Bass")},
+	})
+
+	// then the block is a bass amp, and a guitar amp beside it is not
+	if got := roleOfBlock(t, preset, "69 Blue Line Bass"); got != xchange.RoleBassAmp {
+		t.Fatalf("role = %q, want a bass amp", got)
+	}
+	guitar := decodeRig(t, rig.Spec{
+		Name:   "High",
+		Blocks: []rig.Block{ampBlock("65 Black SR"), cabBlock("4x10 Tweed Bass")},
+	})
+	if got := roleOfBlock(t, guitar, "65 Black SR"); got != xchange.RoleAmp {
+		t.Fatalf("role = %q, want a guitar amp", got)
+	}
+}
+
 func TestDecodeTwoPathRigKeepsTheBranches(t *testing.T) {
 	// given an SPS-1 rig: shared amp/cab, then two parallel paths
 	preset := decodeRig(t, rig.Spec{
@@ -150,6 +170,17 @@ func cabBlock(model string) rig.Block {
 func ptr(v float64) *float64 { return &v }
 
 // models lists the block models in the order the graph plays them.
+func roleOfBlock(t *testing.T, p xchange.Preset, model string) xchange.Role {
+	t.Helper()
+	for _, n := range p.Graph.Nodes {
+		if n.Block != nil && n.Block.Model == model {
+			return n.Block.Role
+		}
+	}
+	t.Fatalf("no block for %q", model)
+	return ""
+}
+
 func models(p xchange.Preset) []string {
 	var out []string
 	for _, n := range p.Graph.Nodes {
