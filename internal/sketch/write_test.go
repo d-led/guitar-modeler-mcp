@@ -144,3 +144,23 @@ func decodeRig(t *testing.T, path string) rig.Summary {
 	}
 	return summary
 }
+
+// TestWritingToAModelIdWritesItsFamily (2026-12-10): `gmm device list` offers
+// models, not only families, so a draft for "ge100pro" must write the file the
+// writer speaks for the Mooer family instead of being refused after the draft
+// said it could.
+func TestWritingToAModelIdWritesItsFamily(t *testing.T) {
+	dir := t.TempDir()
+	result := sketchOf(t, "ge100pro", "Riff")
+
+	written, err := Write(result, dir, "ge100pro", "", false)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if !strings.HasSuffix(written.DeviceFile, ".mo") {
+		t.Fatalf("device file = %q, want a Mooer .mo", written.DeviceFile)
+	}
+	if _, err := os.Stat(written.DeviceFile); err != nil {
+		t.Fatalf("device file %q: %v", written.DeviceFile, err)
+	}
+}

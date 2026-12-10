@@ -356,7 +356,7 @@ Flags:
       --amp string          amp model to use instead of the one the gain class picks
       --bpm float           the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
       --cab string          cabinet model to use instead of the catalog's first
-  -d, --device string       target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex
+  -d, --device string       target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model gmm device list shows
       --division string     note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
       --echo string         echo: no echo, slapback, in tempo or wash
   -g, --gain string         gain character: clean, edge, crunch, highgain or bass
@@ -631,7 +631,7 @@ Flags:
       --amp string       amp model to use instead of the one the gain class picks
       --cab string       cabinet model to use instead of the catalog's first
       --channel string   channel to read when --from is given: mix (default), left, right or side
-  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex (default "gigboard")
+  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model gmm device list shows (default "gigboard")
       --from string      recording to take the front-panel knobs from
   -h, --help             help for apply
       --ir-only          write only the neutral preset, no device file
@@ -767,7 +767,7 @@ Flags:
       --amp string       amp model to use instead of the one the gain class picks
       --cab string       cabinet model to use instead of the catalog's first
       --channel string   channel to read: mix (default), left, right or side
-  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex (default "gigboard")
+  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model gmm device list shows (default "gigboard")
       --duration float   analyze only this many seconds after --start (0 = to the end)
   -h, --help             help for sketch
       --ir-only          write only the neutral preset, no device file

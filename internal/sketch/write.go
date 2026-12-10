@@ -47,13 +47,20 @@ func Write(result Result, outDir, target, model string, irOnly bool) (Written, e
 	if irOnly {
 		return written, nil
 	}
-	if strings.EqualFold(strings.TrimSpace(target), convert.DeviceQC) {
+	family, writeModel, known := devices.Family(target)
+	if !known {
+		family = target // unknown: let the writer refuse with its own list of targets
+	}
+	if strings.TrimSpace(model) != "" {
+		writeModel = model
+	}
+	if strings.EqualFold(family, convert.DeviceQC) {
 		written.NotCarried = []string{
 			"the Quad Cortex takes presets through Cortex Cloud, not a file: the draft stops at the neutral preset",
 		}
 		return written, nil
 	}
-	converted, err := convert.Convert(convert.DeviceIR, target, irPath, outDir, model, "")
+	converted, err := convert.Convert(convert.DeviceIR, family, irPath, outDir, writeModel, "")
 	if err != nil {
 		return Written{}, fmt.Errorf("write the %s preset: %w", target, err)
 	}

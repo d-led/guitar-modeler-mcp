@@ -63,3 +63,45 @@ func Describe(name string) string {
 	}
 	return name
 }
+
+// The families a preset file is written as, spelled the way the writer names
+// them. A model's family is the writer that takes it; the model inside it is the
+// layout that writer uses.
+const (
+	FamilyGigboard = "gigboard"
+	FamilyMooer    = "mooer"
+	FamilyGP200    = "gp200"
+	FamilyTHR      = "thr"
+	FamilyWaza     = "wazaair"
+	FamilyQC       = "quad-cortex"
+)
+
+// Family resolves any name this tool lists - a family ("mooer") or a model that
+// `gmm device list` offers ("ge100pro") - into the family its file is written as
+// and the model within it, which is "" for a family that has one unit. Drafting
+// accepts either, so writing must too, or a draft promises a file it then refuses
+// to make.
+func Family(name string) (family, model string, ok bool) {
+	trimmed := strings.TrimSpace(name)
+	for _, m := range mooer.Models() {
+		if strings.EqualFold(m.Name, trimmed) {
+			return FamilyMooer, m.Name, true
+		}
+	}
+	for _, g := range gp200.Models() {
+		if strings.EqualFold(g.Name, trimmed) {
+			return FamilyGP200, g.Name, true
+		}
+	}
+	for _, t := range thr.Models() {
+		if strings.EqualFold(t.Name, trimmed) {
+			return FamilyTHR, t.Name, true
+		}
+	}
+	for _, family := range []string{FamilyGigboard, FamilyMooer, FamilyGP200, FamilyTHR, FamilyWaza, FamilyQC} {
+		if strings.EqualFold(family, trimmed) {
+			return family, "", true
+		}
+	}
+	return "", "", false
+}

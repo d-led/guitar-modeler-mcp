@@ -56,7 +56,7 @@ func newSketchCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVarP(&flags.device, "device", "d", convert.DeviceGigboard,
-		"target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex")
+		"target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model gmm device list shows")
 	cmd.Flags().StringVarP(&flags.model, "model", "m", "", "device model, where the device has more than one (mooer: GE150)")
 	cmd.Flags().StringVarP(&flags.name, "name", "n", "", "preset name (default: the recording's file name)")
 	cmd.Flags().StringVarP(&flags.outDir, "out", "o", "", "output directory (default: the recording's own)")
