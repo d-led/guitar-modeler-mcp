@@ -229,7 +229,7 @@ func TestGE200DelayOrderMatchesTheDevice(t *testing.T) {
 func TestGE200CabIRSlotsAreNamed(t *testing.T) {
 	m, _ := ModelByName("ge200")
 
-	if got := m.CabName(25); got != "ACOUSTIC 112" {
+	if got := m.CabName(25); got != "Accoustic 112" {
 		t.Fatalf("cab 25 = %q, want the last factory cabinet", got)
 	}
 	if got := m.CabName(26); got != "IR-1" {
