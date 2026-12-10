@@ -697,16 +697,16 @@ Global Flags:
 ## `guitar-modeler-mcp report`
 
 ```text
-Render an HTML report for an existing .rig file
+Render an HTML report for an existing .rig file: the file is the argument, or the rig flag, and naming two different files is refused rather than guessed between.
 
 Usage:
-  guitar-modeler-mcp report [flags]
+  guitar-modeler-mcp report [rig file] [flags]
 
 Flags:
   -h, --help          help for report
       --note string   note annotation
       --out string    output directory (default: same as the rig file)
-      --rig string    path to the .rig file (required)
+      --rig string    path to the .rig file
 ```
 
 ## `guitar-modeler-mcp search`
