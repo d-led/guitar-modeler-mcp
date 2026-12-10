@@ -52,3 +52,19 @@ func gp200Preset(t *testing.T, dir string) string {
 	}
 	return report.DeviceFile
 }
+
+// TestMapRefusesTheDeviceTheFileAlreadyBelongsTo: the target can be named the way
+// the tool prints it, and a display name is the same device as its id, so naming
+// that device is the mistake the id refuses.
+func TestMapRefusesTheDeviceTheFileAlreadyBelongsTo(t *testing.T) {
+	dir := t.TempDir()
+	source := gp200Preset(t, dir)
+
+	err := runCLI("map", source, "--to", "Valeton GP-200", "--out", filepath.Join(dir, "out"))
+	if err == nil {
+		t.Fatal("expected a map onto the preset's own device to be refused")
+	}
+	if !strings.Contains(err.Error(), "both") {
+		t.Fatalf("error %q does not say the two are the same device", err)
+	}
+}

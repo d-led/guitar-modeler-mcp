@@ -67,7 +67,7 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 			dst = gigboardDevice
 		}
 	}
-	if src == dst {
+	if devices.ID(src) == devices.ID(dst) {
 		return "", "", fmt.Errorf("source and target device are both %q", src)
 	}
 	return src, dst, nil
