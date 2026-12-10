@@ -81,3 +81,24 @@ func listed(all []Info, name string) bool {
 	}
 	return false
 }
+
+// TestAModelIdResolvesToItsWriteFamily: `gmm device list` offers model ids, and
+// every surface that names a target - the sketch, the map command, map_preset -
+// must resolve one to the family the writer speaks, or a draft promises a file
+// the writer refuses.
+func TestAModelIdResolvesToItsWriteFamily(t *testing.T) {
+	cases := []struct{ device, model, wantFamily, wantModel string }{
+		{"ge100pro", "", "mooer", "ge100pro"},
+		{"ge100pro", "ge200", "mooer", "ge200"}, // an explicit model wins
+		{"mooer", "", "mooer", ""},              // a family leaves the model to its caller
+		{"gp200", "", "gp200", "gp200"},
+		{"boss-katana", "", "boss-katana", ""}, // unknown: the writer refuses by name
+	}
+	for _, c := range cases {
+		family, model := WriteTarget(c.device, c.model)
+		if family != c.wantFamily || model != c.wantModel {
+			t.Errorf("WriteTarget(%q, %q) = (%q, %q), want (%q, %q)",
+				c.device, c.model, family, model, c.wantFamily, c.wantModel)
+		}
+	}
+}

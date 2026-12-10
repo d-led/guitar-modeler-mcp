@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
@@ -41,6 +42,8 @@ func runMap(w io.Writer, path, from, to, out, model, serial string) error {
 	if err != nil {
 		return err
 	}
+	src, _ = devices.WriteTarget(src, "")
+	dst, model = devices.WriteTarget(dst, model)
 	return dispatchMap(w, path, out, src, dst, model, serial)
 }
 

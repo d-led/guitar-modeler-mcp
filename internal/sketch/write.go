@@ -47,13 +47,7 @@ func Write(result Result, outDir, target, model string, irOnly bool) (Written, e
 	if irOnly {
 		return written, nil
 	}
-	family, writeModel, known := devices.Family(target)
-	if !known {
-		family = target // unknown: let the writer refuse with its own list of targets
-	}
-	if strings.TrimSpace(model) != "" {
-		writeModel = model
-	}
+	family, writeModel := devices.WriteTarget(target, model)
 	if strings.EqualFold(family, convert.DeviceQC) {
 		written.NotCarried = []string{
 			"the Quad Cortex takes presets through Cortex Cloud, not a file: the draft stops at the neutral preset",

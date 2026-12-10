@@ -105,3 +105,19 @@ func Family(name string) (family, model string, ok bool) {
 	}
 	return "", "", false
 }
+
+// WriteTarget resolves a device a person named - a family, or a model id that All
+// lists - into the family a preset is written as and the model within it. An
+// explicit model wins over the one an id implies, and a name nobody knows is
+// passed through unchanged, so the writer refuses it with its own list of targets
+// rather than this echoing a decision it cannot make.
+func WriteTarget(name, model string) (family, writeModel string) {
+	resolved, implied, ok := Family(name)
+	if !ok {
+		return name, model
+	}
+	if strings.TrimSpace(model) != "" {
+		return resolved, model
+	}
+	return resolved, implied
+}

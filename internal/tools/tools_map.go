@@ -3,14 +3,14 @@ package tools
 import (
 	"context"
 	"fmt"
-	"path/filepath"
-	"strings"
-
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	"github.com/d-led/guitar-modeler-mcp/internal/mcp"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
+	"path/filepath"
+	"strings"
 )
 
 func (r *Registrar) mapIngredients(args map[string]any) (string, error) {
@@ -52,7 +52,9 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 	if target == "" {
 		target = convert.DefaultTarget(source)
 	}
-	result, err := convert.Convert(source, target, input, outDir, argString(args, "target_model"), argString(args, "serial"))
+	requested := argString(args, "target_model")
+	target, requested = devices.WriteTarget(target, requested)
+	result, err := convert.Convert(source, target, input, outDir, requested, argString(args, "serial"))
 	if err != nil {
 		return "", err
 	}
