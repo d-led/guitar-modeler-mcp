@@ -143,9 +143,10 @@ func Read(source, path, serial string) (xchange.Preset, error) {
 	return decodeSource(source, path, serial)
 }
 
-// decodeSource reads the source file into the neutral form.
+// decodeSource reads the source file into the neutral form. The source is a
+// device the caller named, so it may be the display name the tool prints.
 func decodeSource(source, input, serial string) (xchange.Preset, error) {
-	switch source {
+	switch devices.ID(source) {
 	case DeviceGigboard:
 		return readGigboard(input)
 	case DeviceMooer:
@@ -168,7 +169,7 @@ func decodeSource(source, input, serial string) (xchange.Preset, error) {
 
 // encodeTarget plans the neutral preset onto the target and writes its file.
 func encodeTarget(target string, neutral xchange.Preset, outDir, model string) (Result, error) {
-	switch target {
+	switch devices.ID(target) {
 	case DeviceGigboard:
 		return toGigboard(neutral, outDir)
 	case DeviceMooer:

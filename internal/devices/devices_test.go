@@ -102,3 +102,18 @@ func TestAModelIdResolvesToItsWriteFamily(t *testing.T) {
 		}
 	}
 }
+
+// TestADisplayNameIsADeviceName: every message the tool prints names a device the
+// way a person says it ("Valeton GP-200"), and a person repeats that name back, so
+// it has to resolve wherever a device is asked for.
+func TestADisplayNameIsADeviceName(t *testing.T) {
+	for _, info := range All() {
+		family, model, ok := Family(info.Description)
+		if !ok {
+			t.Fatalf("%q: the display name the tool prints did not resolve", info.Description)
+		}
+		if family != info.Name && model != info.Name {
+			t.Fatalf("%q resolved to %s/%s, want the device %s", info.Description, family, model, info.Name)
+		}
+	}
+}

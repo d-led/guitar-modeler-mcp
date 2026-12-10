@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/params"
@@ -23,10 +24,12 @@ import (
 // The tags are derived statically from each catalog's own fields (category,
 // gain character, speaker config) plus the keyword dictionary in cookbook.go.
 func Lookup(device string) ([]cookbook.Ingredient, error) {
-	if catalog, ok := familyCatalog(strings.ToLower(strings.TrimSpace(device))); ok {
+	// A person repeats the name the tool printed, which is the display name.
+	named := strings.ToLower(devices.ID(device))
+	if catalog, ok := familyCatalog(named); ok {
 		return catalog, nil
 	}
-	if catalog, ok := modelCatalog(strings.ToLower(strings.TrimSpace(device))); ok {
+	if catalog, ok := modelCatalog(named); ok {
 		return catalog, nil
 	}
 	return nil, fmt.Errorf("unknown device %q", device)
