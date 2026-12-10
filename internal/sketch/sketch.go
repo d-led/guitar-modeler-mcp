@@ -128,6 +128,12 @@ func draft(catalog []cookbook.Ingredient, panel *voicing.Suggestion, rec recipe.
 	if err != nil {
 		return Result{}, err
 	}
+	// A partial catalog is a fact about the device, so the draft says it: every
+	// "the catalog names no ..." note above is about what this build lists, not
+	// about what the device has.
+	if note := devices.Note(device); note != "" {
+		s.note("%s: %s", s.deviceName(), note)
+	}
 	return Result{Preset: preset, Notes: s.notes}, nil
 }
 

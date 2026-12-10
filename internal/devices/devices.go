@@ -25,6 +25,10 @@ type Info struct {
 	Banks            int `json:"banks,omitempty"`
 	PositionsPerBank int `json:"positions_per_bank,omitempty"`
 	PresetCount      int `json:"preset_count,omitempty"`
+	// Note is what the device's catalog is known to leave out, when it is partial.
+	// A draft for that device says so, or its own notes claim the device has no
+	// model it merely never listed.
+	Note string `json:"note,omitempty"`
 }
 
 // All lists every supported device, in the order the CLI and device_list show
@@ -42,7 +46,7 @@ func All() []Info {
 	w := waza.Default()
 	list = append(list, Info{Name: w.Name, Description: w.Display, FileExchange: w.FileExchange, FileExt: w.FileExt})
 	for _, t := range thr.Models() {
-		list = append(list, Info{Name: t.Name, Description: t.Display, FileExchange: t.FileExchange, FileExt: t.FileExt})
+		list = append(list, Info{Name: t.Name, Description: t.Display, FileExchange: t.FileExchange, FileExt: t.FileExt, Note: t.Note})
 	}
 	for _, g := range gp200.Models() {
 		list = append(list, Info{Name: g.Name, Description: g.Display, FileExchange: g.FileExchange, FileExt: g.FileExt})
@@ -75,6 +79,18 @@ const (
 	FamilyWaza     = "wazaair"
 	FamilyQC       = "quad-cortex"
 )
+
+// Note is what the device's catalog is known to leave out, or "" when it lists the
+// whole set.
+func Note(name string) string {
+	named := ID(name)
+	for _, info := range All() {
+		if strings.EqualFold(info.Name, named) {
+			return info.Note
+		}
+	}
+	return ""
+}
 
 // ID is the device id a person named: an id ("gp200"), a family ("mooer") or the
 // display name the tool prints ("Valeton GP-200"). A person repeats what the tool

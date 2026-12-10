@@ -640,3 +640,23 @@ func TestABassRecipePicksTheBassAmpWithoutExcusingItself(t *testing.T) {
 		}
 	}
 }
+
+// TestAPartialCatalogSaysSo: the legacy THR10's amp list holds three models of
+// its eight, so a draft that says "the catalog names no clean amp" is claiming
+// something about the device when the tool merely never listed it.
+func TestAPartialCatalogSaysSo(t *testing.T) {
+	clean := recipe.Recipe{
+		Instrument:  "guitar",
+		GainClass:   "clean",
+		Ingredients: []recipe.Ingredient{{Kind: cookbook.KindAmp, Tag: "clean", Reason: "words", Confidence: 1}},
+	}
+
+	result, err := FromRecipe(clean, nil, "thr10", "Clean")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+
+	if !noteContains(result.Notes, "not the full factory set") {
+		t.Fatalf("notes = %v, want the partial catalog named", result.Notes)
+	}
+}
