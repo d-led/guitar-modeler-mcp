@@ -419,7 +419,7 @@ func TestEveryNamedCabinetStatesItsSpeakers(t *testing.T) {
 		// rather than as a cabinet - so no speaker count is stated anywhere.
 		"Dark Twin": true,
 	}
-	for _, device := range []string{"gigboard", "gp200", "thr", "ge200", "ge150"} {
+	for _, device := range []string{"gigboard", "gp200", "thr", "ge200", "ge150", "ge150pro"} {
 		found, err := Find(device, "cab", nil)
 		if err != nil {
 			t.Fatalf("Find(%q): %v", device, err)
