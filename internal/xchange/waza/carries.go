@@ -27,7 +27,10 @@ var familyKnobs = map[string]map[string]knobSpec{
 		"mid":      {"Middle", xchange.UnitPercent},
 		"treble":   {"Treble", xchange.UnitPercent},
 		"presence": {"Presence", xchange.UnitPercent},
-		"level":    {"Volume", xchange.UnitPercent},
+		// The amp's output is the one knob two canonical names reach, so both are
+		// the Volume the writer sets rather than a value it left behind.
+		"level":  {"Volume", xchange.UnitPercent},
+		"master": {"Volume", xchange.UnitPercent},
 	},
 	"booster": {
 		"gain":       {"Drive", xchange.UnitPercent},

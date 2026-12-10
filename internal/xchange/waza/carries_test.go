@@ -83,3 +83,19 @@ func TestAReversMeasureIsNamedWithTheUnitItReads(t *testing.T) {
 		t.Fatalf("reason = %q, %v; want the Time knob and the unit it reads", reason, ok)
 	}
 }
+
+// TestAnAmpOutputReachesTheVolumeKnob: a source may call the amp's output level
+// either name, and the writer places both on the Air's Volume, so neither may be
+// reported as a value the amp left behind.
+func TestAnAmpOutputReachesTheVolumeKnob(t *testing.T) {
+	e := &Encoded{}
+	block := xchange.Block{Model: "CRUNCH"}
+	e.noteKnobs(block, "amp", xchange.Knobs{"master": {Value: 70, Unit: xchange.UnitPercent}})
+
+	if len(e.Lost) != 0 {
+		t.Fatalf("lost = %v, want the output level placed on the Volume knob", e.Lost)
+	}
+	if len(e.Verbatim) != 1 || e.Verbatim[0] != "CRUNCH.master" {
+		t.Fatalf("verbatim = %v, want the output named as copied", e.Verbatim)
+	}
+}
