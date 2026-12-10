@@ -231,6 +231,9 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 	if strings.TrimSpace(s.ampModel) != "" {
 		return s.named(s.ampModel, ing.Kind)
 	}
+	if ing.Kind == cookbook.KindBassAmp {
+		return s.bassAmpFor(ing)
+	}
 	model, tagged := s.pick(ing.Tag, ing.Kind)
 	if tagged {
 		return model, nil
@@ -245,6 +248,23 @@ func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error)
 		return model, nil
 	}
 	return s.ampFailingAClass(ing)
+}
+
+// bassAmpFor is the bass amp a draft takes. A bass amp carries no guitar gain
+// class, so the measured class says nothing about which one to use: the hardware
+// a recipe names decides, and otherwise the device's first bass amp stands in,
+// with a note that says exactly that.
+func (s *sketch) bassAmpFor(ing recipe.Ingredient) (cookbook.Ingredient, error) {
+	if model, match := s.sameHardware(ing, ing.Kind); match > 0 {
+		s.noteAmpHardware(ing, model, match)
+		return model, nil
+	}
+	model, ok := s.firstOfKind(ing.Kind)
+	if !ok {
+		return cookbook.Ingredient{}, fmt.Errorf("the %s catalog has no %s block", s.deviceName(), ing.Kind)
+	}
+	s.note("a bass tone takes a bass amp, so %s, the %s's first, stands in", model.Name, s.deviceName())
+	return model, nil
 }
 
 // ampFailingAClass is the amp a draft uses when nothing names the class: the front
@@ -951,7 +971,7 @@ func (s *sketch) firstTagged(tag, kind string) string {
 // every time.
 func (s *sketch) pick(tag, kind string) (cookbook.Ingredient, bool) {
 	for _, ing := range s.catalog {
-		if ing.Kind == kind && (hasTag(ing, tag) || kindAnswersTag(tag, kind)) {
+		if ing.Kind == kind && hasTag(ing, tag) {
 			return ing, true
 		}
 	}
@@ -959,13 +979,6 @@ func (s *sketch) pick(tag, kind string) (cookbook.Ingredient, bool) {
 	// rest of the library knows, so the class is read across catalogs before the
 	// draft gives up and keeps the first model.
 	return s.pickByCharacter(tag, kind)
-}
-
-// kindAnswersTag reports whether the block's kind already answers the tag: a
-// recipe asking for the bass gain character is asking for a bass amp, and the
-// kind says exactly that - the amp does not have to repeat it as a tag.
-func kindAnswersTag(tag, kind string) bool {
-	return tag == "bass" && kind == cookbook.KindBassAmp
 }
 
 // pickByCharacter is the model of this device that another catalog classes as the

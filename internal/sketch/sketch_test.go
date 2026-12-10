@@ -529,6 +529,27 @@ func TestABassRecordingReachesTheGP200(t *testing.T) {
 	}
 }
 
+// TestABassRecordingDoesNotHuntForACleanAmp: the gain class measured on a bass
+// says nothing about which bass amp to take, so the draft must not announce a
+// search for a "clean amp" it never made - it names the hardware, or stands the
+// device's first bass amp in and says that.
+func TestABassRecordingDoesNotHuntForACleanAmp(t *testing.T) {
+	profile := audio.Profile{
+		Instrument: audio.Instrument{Class: "bass"},
+		Gain:       audio.Gain{HarmonicRichnessDB: audio.Measured(2, 1)},
+	}
+
+	result, err := FromProfile(profile, "ge100pro", "Low")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+	for _, note := range result.Notes {
+		if strings.Contains(note, "no clean amp") {
+			t.Errorf("a bass amp carries no guitar gain class, but the draft said %q", note)
+		}
+	}
+}
+
 // TestABassRecipePicksTheBassAmpWithoutExcusingItself: a recipe that asks for the
 // bass gain character asks for a bass amp, and the block's kind says so. The
 // search used to want a "bass" tag on top of the kind, then stood the first amp
