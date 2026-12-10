@@ -117,20 +117,8 @@ var mooerCabs = device.Items(
 
 // ge200Cabs is the cabinet list of the units that keep ten user impulse-response
 // slots after the factory cabinets - the GE200 and the GE150 Pro / Pro Li, whose
-// manual puts them at CAB slots 27 to 36. A preset that uses one stores the
-// slot's index, so the slots need names to be read back.
-var ge200Cabs = append(append([]Item{}, mooerCabs...), device.Items(
-	[2]string{"IR-1", "User IR slot 1"},
-	[2]string{"IR-2", "User IR slot 2"},
-	[2]string{"IR-3", "User IR slot 3"},
-	[2]string{"IR-4", "User IR slot 4"},
-	[2]string{"IR-5", "User IR slot 5"},
-	[2]string{"IR-6", "User IR slot 6"},
-	[2]string{"IR-7", "User IR slot 7"},
-	[2]string{"IR-8", "User IR slot 8"},
-	[2]string{"IR-9", "User IR slot 9"},
-	[2]string{"IR-10", "User IR slot 10"},
-)...)
+// manual puts them at CAB slots 27 to 36.
+var ge200Cabs = cabsWithSlots(10)
 
 // mooerEffects is the shared per-module effect list, in effect_type order.
 var mooerEffects = map[string][]Item{

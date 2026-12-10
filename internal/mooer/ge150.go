@@ -1,7 +1,8 @@
 package mooer
 
 // ge150 is the classic (non-pro) Mooer GE150. It ships the same 55 amps and 26
-// cabs as the GE200, and exchanges presets as JSON .mo files with the "GE150
+// cabs as the GE200, plus the 26 slots its manual offers for the player's own
+// impulse responses, and exchanges presets as JSON .mo files with the "GE150
 // Preset" schema (see ge150json.go) — the format the GE150 Edit app reads and
 // writes. Its effect list differs from the GE200's in two places (see
 // ge150Effects): 19 mod types instead of 20, and 9 delays with a MOD delay.
@@ -14,10 +15,16 @@ func ge150() Model {
 		ModuleOrder:  append([]string(nil), ModuleOrder...),
 		codec:        ge150JSONCodec{},
 		Amps:         mooerAmps,
-		Cabs:         mooerCabs,
+		Cabs:         ge150Cabs,
 		Effects:      ge150Effects(),
 	}
 }
+
+// ge150Cabs is the GE150's cabinet list. Its manual offers 26 slots for third
+// party IR files against the Pro's ten, and - as the Pro's manual spells out for
+// its own - the slots sit behind the factory cabinets, so a preset that selects
+// one stores the index 26 onwards.
+var ge150Cabs = cabsWithSlots(26)
 
 // ge150Effects is the classic GE150's per-module effect list, derived from the
 // GE150 Edit app's bundled preset.json. It shares the GE200's tables except

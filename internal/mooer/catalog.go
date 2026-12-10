@@ -21,3 +21,26 @@
 // data carries, because a manual's annex is a reading order, not a wire order -
 // its delay list, for one, puts DYNAMIC third where the device stores MOD there.
 package mooer
+
+import "fmt"
+
+// irSlots names count slots for the player's own impulse responses. The slots sit
+// behind the factory cabinets in the CAB module, and a preset stores a slot's
+// index just as it stores a cabinet's, so the slot needs a name to be read back.
+// They are storage rather than models: the manuals count 26 cabinets on every
+// unit, and the slots are on top of that.
+func irSlots(count int) []Item {
+	out := make([]Item, 0, count)
+	for i := 1; i <= count; i++ {
+		out = append(out, Item{
+			Name:       fmt.Sprintf("IR-%d", i),
+			InspiredBy: fmt.Sprintf("User IR slot %d", i),
+		})
+	}
+	return out
+}
+
+// cabsWithSlots is the family's factory cabinets followed by count IR slots.
+func cabsWithSlots(count int) []Item {
+	return append(append([]Item{}, mooerCabs...), irSlots(count)...)
+}

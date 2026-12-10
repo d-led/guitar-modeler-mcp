@@ -1,6 +1,9 @@
 package mooer
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // ge150proModel returns the GE150 Pro, whose .mo record layout was
 // reverse-engineered from the device's own exports.
@@ -28,8 +31,11 @@ func TestTheGE150ProCarriesTheFamilysModels(t *testing.T) {
 	if !sameItems(pro.Amps, classic.Amps) {
 		t.Fatal("the Pro should list the family's amplifiers")
 	}
-	if !sameItems(pro.Cabs[:len(classic.Cabs)], classic.Cabs) {
+	if !sameItems(pro.Cabs[:len(mooerCabs)], mooerCabs) {
 		t.Fatal("the Pro's factory cabinets should be the family's")
+	}
+	if !sameItems(classic.Cabs[:len(mooerCabs)], mooerCabs) {
+		t.Fatal("the GE150's factory cabinets should be the family's")
 	}
 
 	// The manual's slot 1 is the Fender Deluxe and slot 7 the JCM800.
@@ -47,19 +53,36 @@ func TestTheGE150ProCarriesTheFamilysModels(t *testing.T) {
 	}
 }
 
-// TestTheProNamesItsImpulseResponseSlots: the manual keeps ten slots for the
-// player's own impulse responses behind the factory cabinets, at CAB 27 to 36. A
-// preset that selects one stores the slot, so the slot needs a name to be read
-// back instead of reading as a cabinet nobody can name.
-func TestTheProNamesItsImpulseResponseSlots(t *testing.T) {
-	pro := ge150proModel(t)
+// TestTheFamilyNamesItsImpulseResponseSlots: each unit's manual offers a number of
+// slots for the player's own impulse responses behind the 26 factory cabinets -
+// ten on the GE200 and the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic
+// GE150. A preset stores a slot's index, so each slot needs a name to be read back.
+func TestTheFamilyNamesItsImpulseResponseSlots(t *testing.T) {
 	factory := uint8(len(mooerCabs))
-
-	if got := pro.EffectName("cab", factory); got != "IR-1" {
-		t.Fatalf("the Pro's first impulse-response slot is %q, want IR-1", got)
-	}
-	if got := pro.EffectName("cab", factory+irSlots-1); got != "IR-10" {
-		t.Fatalf("the Pro's last impulse-response slot is %q, want IR-10", got)
+	for _, tc := range []struct {
+		device string
+		slots  uint8
+	}{
+		{"ge200", 10},
+		{"ge150pro", 10},
+		{"ge150", 26},
+	} {
+		m, ok := ModelByName(tc.device)
+		if !ok {
+			t.Fatalf("%s not registered", tc.device)
+		}
+		if got := m.EffectName("cab", factory); got != "IR-1" {
+			t.Errorf("%s: first impulse-response slot is %q, want IR-1", tc.device, got)
+		}
+		last := factory + tc.slots - 1
+		if want := fmt.Sprintf("IR-%d", tc.slots); m.EffectName("cab", last) != want {
+			t.Errorf("%s: last impulse-response slot is %q, want %s",
+				tc.device, m.EffectName("cab", last), want)
+		}
+		if got := m.EffectName("cab", last+1); got != "" {
+			t.Errorf("%s: cabinet %d is %q, want no slot after the last one",
+				tc.device, last+1, got)
+		}
 	}
 }
 
@@ -111,17 +134,14 @@ func TestAmpAndCabIndex(t *testing.T) {
 	}
 }
 
-// irSlots is how many impulse-response slots the family keeps behind the factory
-// cabinets. They are storage rather than models, so they sit outside the manual's
-// count of the effect types.
-const irSlots = 10
-
 // TestModuleCounts pins the manual's own counts: nine modules, 151 effect types
 // (55 amplifiers, 26 cabinets, 8 FX, 20 drives, 3 noise gates, 4 EQs, 19
 // modulation, 9 delays, 7 reverbs).
 func TestModuleCounts(t *testing.T) {
 	m := ge150proModel(t)
-	total := len(m.Amps) + len(m.Cabs) - irSlots
+	// The manual counts models: the 26 factory cabinets, not the impulse-response
+	// slots behind them, which are storage.
+	total := len(m.Amps) + len(mooerCabs)
 	for _, items := range m.Effects {
 		total += len(items)
 	}
