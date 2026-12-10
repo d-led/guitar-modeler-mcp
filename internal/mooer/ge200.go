@@ -115,9 +115,10 @@ var mooerCabs = device.Items(
 	[2]string{"Accoustic 112", "Acoustic 1x12"},
 )
 
-// ge200Cabs is the GE200's cabinet list: the factory cabinets above, then the
-// ten slots the device keeps for user impulse responses. A preset that uses one
-// stores the slot's index, so the slots need names to be read back.
+// ge200Cabs is the cabinet list of the units that keep ten user impulse-response
+// slots after the factory cabinets - the GE200 and the GE150 Pro / Pro Li, whose
+// manual puts them at CAB slots 27 to 36. A preset that uses one stores the
+// slot's index, so the slots need names to be read back.
 var ge200Cabs = append(append([]Item{}, mooerCabs...), device.Items(
 	[2]string{"IR-1", "User IR slot 1"},
 	[2]string{"IR-2", "User IR slot 2"},

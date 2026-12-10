@@ -14,7 +14,10 @@ firmware.
   The GE150 Pro / Pro Li manual (Annex 1, "AMPplifier modules"), the GE150 manual
   and the GE150 Max manual print the same 55 amplifiers, 26 cabinets and 151
   effects with the same "based on" text, so the three units of the family share
-  one set of tables. The counts and the order of every module's list were
+  one set of tables. The ten impulse-response slots the manuals keep behind the
+  factory cabinets (CAB 27 to 36 on the Pro) are named `IR-1` to `IR-10` so that
+  a preset selecting one reads back; they are storage, not models, and are
+  outside the manual's counts. The counts and the order of every module's list were
   cross-checked against the model tables the vendor's GE200 editor (Mooer Studio
   GE200 2.0.3) carries in its own binary, and against the GE150 Edit app's
   `preset.json`: a preset stores an index, so the order is the part that makes an

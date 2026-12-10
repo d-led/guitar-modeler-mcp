@@ -20,7 +20,7 @@ func ge150pro() Model {
 		PositionsPerBank: 4,
 		codec:            recordCodec{},
 		Amps:             mooerAmps,
-		Cabs:             mooerCabs,
+		Cabs:             ge200Cabs, // the factory 26, then its ten IR slots
 		Effects:          ge150Effects(),
 	}
 }

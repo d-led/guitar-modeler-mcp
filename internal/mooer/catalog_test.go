@@ -25,8 +25,11 @@ func TestTheGE150ProCarriesTheFamilysModels(t *testing.T) {
 		t.Fatal("the classic GE150 should be registered")
 	}
 
-	if !sameItems(pro.Amps, classic.Amps) || !sameItems(pro.Cabs, classic.Cabs) {
-		t.Fatal("the Pro should list the family's amplifiers and cabinets")
+	if !sameItems(pro.Amps, classic.Amps) {
+		t.Fatal("the Pro should list the family's amplifiers")
+	}
+	if !sameItems(pro.Cabs[:len(classic.Cabs)], classic.Cabs) {
+		t.Fatal("the Pro's factory cabinets should be the family's")
 	}
 
 	// The manual's slot 1 is the Fender Deluxe and slot 7 the JCM800.
@@ -41,6 +44,22 @@ func TestTheGE150ProCarriesTheFamilysModels(t *testing.T) {
 	}
 	if got := pro.EffectName("amp", 200); got != "" {
 		t.Fatalf("amp[200] = %q, want empty", got)
+	}
+}
+
+// TestTheProNamesItsImpulseResponseSlots: the manual keeps ten slots for the
+// player's own impulse responses behind the factory cabinets, at CAB 27 to 36. A
+// preset that selects one stores the slot, so the slot needs a name to be read
+// back instead of reading as a cabinet nobody can name.
+func TestTheProNamesItsImpulseResponseSlots(t *testing.T) {
+	pro := ge150proModel(t)
+	factory := uint8(len(mooerCabs))
+
+	if got := pro.EffectName("cab", factory); got != "IR-1" {
+		t.Fatalf("the Pro's first impulse-response slot is %q, want IR-1", got)
+	}
+	if got := pro.EffectName("cab", factory+irSlots-1); got != "IR-10" {
+		t.Fatalf("the Pro's last impulse-response slot is %q, want IR-10", got)
 	}
 }
 
@@ -92,12 +111,17 @@ func TestAmpAndCabIndex(t *testing.T) {
 	}
 }
 
+// irSlots is how many impulse-response slots the family keeps behind the factory
+// cabinets. They are storage rather than models, so they sit outside the manual's
+// count of the effect types.
+const irSlots = 10
+
 // TestModuleCounts pins the manual's own counts: nine modules, 151 effect types
 // (55 amplifiers, 26 cabinets, 8 FX, 20 drives, 3 noise gates, 4 EQs, 19
 // modulation, 9 delays, 7 reverbs).
 func TestModuleCounts(t *testing.T) {
 	m := ge150proModel(t)
-	total := len(m.Amps) + len(m.Cabs)
+	total := len(m.Amps) + len(m.Cabs) - irSlots
 	for _, items := range m.Effects {
 		total += len(items)
 	}
