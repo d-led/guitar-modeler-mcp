@@ -1,43 +1,26 @@
 package mooer
 
-// ge150pro is the Mooer GE150 Pro Li / GE150 Max. This is the device the .mo
-// preset format was reverse-engineered from, so it supports file exchange.
-// Its model tables live in the package-level Amps/Cabs/Effects and the
-// ampInspiredBy/cabInspiredBy/fxInspiredBy tables.
+// ge150pro is the Mooer GE150 Pro / GE150 Pro Li. This is the device the binary
+// .mo preset record was reverse-engineered from, so it supports file exchange.
+//
+// Its 55 amplifiers, 26 cabinets and 151 effects are the GE150 family's tables
+// (mooerAmps, mooerCabs and the classic GE150's ge150Effects): the GE150 Pro /
+// Pro Li manual's annex prints exactly those models, counts and hardware, and
+// the two units of the family store them in the same order. Only the .mo layout
+// differs.
 func ge150pro() Model {
 	return Model{
 		Name:         "ge150pro",
-		Display:      "Mooer GE150 Pro Li / GE150 Max",
+		Display:      "Mooer GE150 Pro / GE150 Pro Li",
 		FileExchange: true,
 		FileExt:      ".mo",
 		ModuleOrder:  append([]string(nil), ModuleOrder...),
-		// The GE150 Max / Max Li owner's manual addresses its 200 presets as 50
-		// banks of four (01A..50D).
+		// The GE150 Pro addresses its 200 presets as 50 banks of four (01A..50D).
 		Banks:            50,
 		PositionsPerBank: 4,
 		codec:            recordCodec{},
-		Amps:             buildItems(Amps, ampInspiredBy),
-		Cabs:             buildItems(Cabs, cabInspiredBy),
-		Effects:          buildEffects(Effects, fxInspiredBy),
+		Amps:             mooerAmps,
+		Cabs:             mooerCabs,
+		Effects:          ge150Effects(),
 	}
-}
-
-func buildItems(names []string, inspired map[string]string) []Item {
-	out := make([]Item, len(names))
-	for i, name := range names {
-		out[i] = Item{Name: name, InspiredBy: inspired[name]}
-	}
-	return out
-}
-
-func buildEffects(effects map[string][]string, inspired map[string]map[string]string) map[string][]Item {
-	out := make(map[string][]Item, len(effects))
-	for module, names := range effects {
-		items := make([]Item, len(names))
-		for i, name := range names {
-			items[i] = Item{Name: name, InspiredBy: inspired[module][name]}
-		}
-		out[module] = items
-	}
-	return out
 }

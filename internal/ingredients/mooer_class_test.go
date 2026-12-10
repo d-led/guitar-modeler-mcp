@@ -6,18 +6,19 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 )
 
-// TestAGP150ProAmpBorrowsTheClassAMooerManualStates: the GE150 Pro's names state
-// the hardware ("Brit 800", "Dual Rect") but not the gain, and another Mooer
-// model's manual classes the same amp. Without the borrow every amp of the
-// default Mooer target is unclassed, so a request by gain cannot find one.
+// TestAGP150ProAmpClassesComeFromItsOwnManual: the GE150 Pro / Pro Li manual's
+// amp table names each model's channel (CL, OD, DS) and groups the single-voice
+// ones by what they are played for, so every model the manual decides carries its
+// class in the catalog itself - a request by gain can find one without borrowing.
 //
-// A hardware both channels of which are classed stays unread: "Dual Rect" fits
-// the clean row and the lead row equally well, and the catalog does not say which
-// channel it models, so it keeps no class rather than the first row's.
-func TestAGP150ProAmpBorrowsTheClassAMooerManualStates(t *testing.T) {
+// A hardware both channels of which are classed stays unread: the Triple
+// Rectifier arrives as a clean and a distortion model, and a query that names
+// only the amplifier does not say which one, so it keeps no class rather than the
+// first row's.
+func TestAGP150ProAmpClassesComeFromItsOwnManual(t *testing.T) {
 	want := map[string]string{
-		"Brit 800":  "crunch", // the GE200's "800", from the manual's classic-rock group
-		"Dual Rect": "",
+		"Tri Rec DS": "highgain", // the channel in the model's own name
+		"J800":       "crunch",   // the manual's classic-rock group
 	}
 	items, err := Lookup("ge150pro")
 	if err != nil {
@@ -38,5 +39,9 @@ func TestAGP150ProAmpBorrowsTheClassAMooerManualStates(t *testing.T) {
 		if !found[name] {
 			t.Errorf("the GE150 Pro catalog has no %s", name)
 		}
+	}
+
+	if character, ok := CharacterOf("Mesa Boogie Triple Rectifier"); ok {
+		t.Errorf("two classed channels of one amplifier answered %q from %s", character.Gain, character.Model)
 	}
 }

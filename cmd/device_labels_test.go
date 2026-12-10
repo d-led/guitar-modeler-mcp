@@ -37,7 +37,7 @@ func TestAPickedNameBecomesTheIDTheWriterTakes(t *testing.T) {
 // the question is which unit plays the preset, in its own name.
 func TestTheMooerModelsAreNamedProperly(t *testing.T) {
 	labels, _ := mooerModelChoices()
-	if !containsLabel(labels, "Mooer GE150 Pro Li / GE150 Max") {
+	if !containsLabel(labels, "Mooer GE150 Pro / GE150 Pro Li") {
 		t.Fatalf("the models are offered as %v", labels)
 	}
 	if id := mooerModelID("Mooer GE200"); id != "ge200" {

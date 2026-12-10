@@ -35,7 +35,7 @@ var moLayouts = []struct {
 	{recordCodec{}, "ge150pro", "the GE150 Pro Li's zeroed 512-byte header and 512-byte preset record"},
 }
 
-// recordCodec is the GE150 Pro Li / GE150 Max layout: a zeroed 0x200-byte
+// recordCodec is the GE150 Pro / GE150 Pro Li layout: a zeroed 0x200-byte
 // header, the 0x200-byte preset record, then zero padding out to 0x800.
 type recordCodec struct{}
 

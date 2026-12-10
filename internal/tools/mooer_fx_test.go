@@ -2,6 +2,7 @@ package tools
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -53,7 +54,9 @@ func TestMooerFXAcceptsDSAsTheNameOfTheDistortionModule(t *testing.T) {
 func TestMooerFXFiltersOneModuleByName(t *testing.T) {
 	modules := fxLists(t, map[string]any{"model": "ge150pro", "module": "delay", "query": "analog"})
 
-	if len(modules["delay"]) != 1 || modules["delay"][0].Name != "Analog" {
+	// The device spells its models in capitals, so the filter and the answer do not
+	// agree on case.
+	if len(modules["delay"]) != 1 || !strings.EqualFold(modules["delay"][0].Name, "Analog") {
 		t.Fatalf("delay filtered by analog = %v, want the single Analog delay", modules["delay"])
 	}
 }

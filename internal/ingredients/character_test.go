@@ -10,7 +10,7 @@ func TestAHardwareClassIsReadFromWhicheverCatalogStatesIt(t *testing.T) {
 		{"Fender '65 Twin Reverb", "clean"},
 		// The Powerball's lead channel is classed by the GP-200's manual, which
 		// names it Hi Gain; no other catalog states that channel at all.
-		{"Engl Powerball II channel 4", "highgain"},
+		{"ENGL\u00ae Powerball II E645/2 (CH4)", "highgain"},
 	}
 	for _, c := range cases {
 		character, ok := CharacterOf(c.hardware)

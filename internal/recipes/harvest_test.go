@@ -134,7 +134,9 @@ func TestAHarvestedAmpTakesItsClassFromItsHardware(t *testing.T) {
 	if amp.Name != "MK IV Purple" || amp.Ref != "Mesa Boogie Mark IV" {
 		t.Errorf("the amp should keep its identity, harvested %q standing for %q", amp.Name, amp.Ref)
 	}
-	if !strings.Contains(amp.Reason, "states highgain") {
+	// Whichever catalog knows the hardware may state the class; what the reason has
+	// to do is say which class it read and who stated it.
+	if !strings.Contains(amp.Reason, "highgain") || !strings.Contains(amp.Reason, "states") {
 		t.Errorf("the reason should say what stated the class, got %q", amp.Reason)
 	}
 }
@@ -389,7 +391,7 @@ func TestAFlangersFeedbackIsResonanceNotARepeatLevel(t *testing.T) {
 // borrowing one from another device.
 func TestAMooerAmpIsClassedByItsOwnManual(t *testing.T) {
 	preset := presetOf("Manual",
-		xchange.Block{Model: "HT CLUB DS", BasedOn: "Blackstar HT Stage 100", Role: xchange.RoleAmp, Enabled: true},
+		xchange.Block{Model: "HT Club DS", BasedOn: "Blackstar HT Stage 100", Role: xchange.RoleAmp, Enabled: true},
 	)
 
 	entry, err := Harvest(preset, "ge200", "Manual")

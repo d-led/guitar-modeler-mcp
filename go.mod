@@ -2,6 +2,10 @@ module github.com/d-led/guitar-modeler-mcp
 
 go 1.27
 
+// GO-2026-7038 in encoding/json is fixed in 1.27.5, and the tool reads JSON
+// from every preset file it opens.
+toolchain go1.27.5
+
 require (
 	github.com/mewkiz/flac v1.0.13
 	github.com/spf13/cobra v1.10.2

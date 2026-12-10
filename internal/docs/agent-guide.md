@@ -910,7 +910,7 @@ index into that module's own list.
 **A bank is how a Mooer device switches sounds mid-song.** Two of the four
 devices file their presets as bank + position and step through the positions
 with their footswitches: the **GE100 Pro** holds 50 banks of 3 (`01A`–`50C`, 150
-presets) and the **GE150 Pro Li / GE150 Max** 50 banks of 4 (`01A`–`50D`, 200).
+presets) and the **GE150 Pro / GE150 Pro Li** 50 banks of 4 (`01A`–`50D`, 200).
 No bank addressing is modelled for the **GE200** (whose manual switches presets
 with ▼/▲, with no bank letters) or the classic **GE150**. So
 when a song needs
@@ -1025,10 +1025,8 @@ Re-decide them for the target device instead of copying the source:
   expression pedals. Mooer: no per-effect footswitches — it switches whole
   patches, and the GE100 Pro / GE150 Pro Li file them as banks of 3 / 4 whose
   positions their footswitches step through (`mooer_design_bank`); no bank
-  addressing is modelled for the GE200 or the classic GE150. The GE150 Max Li
-  can also toggle
-  assigned modules between two saved A/B states from its CTRL footswitch, which
-  this tooling does not write. Waza Air: no footswitches at all (an AIRSTEP BW
+  addressing is modelled for the GE200 or the classic GE150. Waza Air: no
+  footswitches at all (an AIRSTEP BW
   adds them). Quad
   Cortex: 8+ switches + scenes. Re-map the *control intent* — a wah on a
   pedal, a drive on a stomp, a clean/lead scene — to what the target actually

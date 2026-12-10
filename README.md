@@ -415,7 +415,7 @@ Copy `Rigs/` and `Setlists/` onto the Gigboard over USB and the whole song
 travels as one bank. Scenes (one rig, blocks toggled) suit variations of the
 *same* chain; setlists suit chains that must be rebuilt. On the Mooer devices
 that file presets as bank + position — the GE100 Pro (50 banks of 3, `01A`–`50C`)
-and the GE150 Pro Li / GE150 Max (50 banks of 4, `01A`–`50D`) — the footswitches
+and the GE150 Pro / GE150 Pro Li (50 banks of 4, `01A`–`50D`) — the footswitches
 step through a bank, so `mooer_design_bank` designs the song's variations into
 one; on the GE200 and the classic GE150, keep the song's sounds as separate
 presets.

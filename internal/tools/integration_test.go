@@ -248,7 +248,7 @@ func TestIntegrationMooerDetect(t *testing.T) {
 		name    string
 		display string
 	}{
-		{"ge150pro", "Mooer GE150 Pro Li / GE150 Max"},
+		{"ge150pro", "Mooer GE150 Pro / GE150 Pro Li"},
 		{"ge200", "Mooer GE200"},
 		{"ge100pro", "Mooer GE100 Pro"},
 	} {

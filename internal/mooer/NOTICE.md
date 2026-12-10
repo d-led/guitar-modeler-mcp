@@ -8,38 +8,47 @@ firmware.
 
 ## Where the facts came from
 
-### GE150 Pro Li / GE150 Max / GE200 (`catalog.go`, `inspired.go`, `preset.go`, `ge200codec.go`)
+### GE150 Pro / GE150 Pro Li, GE150 and GE200 (`ge200.go`, `ge150.go`, `catalog.go`, `preset.go`, `ge200codec.go`)
 
-- **Model lists and the "inspired by" column** follow the real hardware the
-  vendor's own owner's manual names for each model. They were cross-checked
-  against the model tables the vendor's GE200 editor (Mooer Studio GE200 2.0.3)
-  carries in its own binary: the counts and the order of every module's list
-  agree, which is what makes an index mean the same thing on both sides. What
-  remains different is the spelling of a few of our labels (the editor writes
-  `J800`, `MTL ZONE`, `JET-FLANGER`, where we write `800`, `MTLZONE`,
-  `JET FLANGER`).
+- **Model lists and the "inspired by" column** are the vendor's owner's manuals'.
+  The GE150 Pro / Pro Li manual (Annex 1, "AMPplifier modules"), the GE150 manual
+  and the GE150 Max manual print the same 55 amplifiers, 26 cabinets and 151
+  effects with the same "based on" text, so the three units of the family share
+  one set of tables. The counts and the order of every module's list were
+  cross-checked against the model tables the vendor's GE200 editor (Mooer Studio
+  GE200 2.0.3) carries in its own binary, and against the GE150 Edit app's
+  `preset.json`: a preset stores an index, so the order is the part that makes an
+  index mean anything. A few labels follow the editor's spelling, which is the
+  device's own (`J800`, `MTL ZONE`, `JET-FLANGER`).
+- **What was corrected, and why.** An earlier table for the Pro carried 55 names
+  of its own ("Deluxe Vib", "Brit 800", "Match DC30") with 13 FX types and 12
+  drives. None of them appears in any manual, and the counts contradict the
+  manual's own (8 FX, 20 drives, 151 effects in all), so the Pro now reads the
+  family's tables and only its `.mo` layout is its own.
 - **The `.mo` record layout** was reverse-engineered from single-preset files the
   devices themselves export, cross-checked against community converters. The
   checksum rule (the u16 sum of bytes 0x200..0x7FF) is verified against two real
   exports, and the cab block's MIC and TUBE knobs are selectors over the editor's
   own lists (ten microphones, four tube types).
-- **Gain characters** (`character.go`) are the manual's own, not an inference from
+- **Gain characters** (`character.go`) are the manuals' own, not an inference from
   the sound: the amp table gives each model a clean (CL), overdrive (OD) or
   distortion (DS) channel, and the manual's starting settings group the
   single-channel models by what they are played for (Jazz 120 and 65 US TW under
-  clean, 65 US DX and UK30 OD under edge of breakup, J800, PLX 100, HWT 4103 and
-  CITRUS 50 under classic rock, POWERBELL DS, TRI REC DS, PV 5050 DS and EV 5050 DS
-  under metal, MARK V DS and SLOW 100 DS under lead). The same groupings were
-  cross-checked against a published summary of that manual's tables
-  (tonelify.com/gear/mooer-ge200, whose sources list the Mooer GE200 owner's
-  manual). Models neither source places are listed as unread rather than guessed.
-- **The GE100 Pro's gain characters** come from its own manual (MOOER, *GE100 Pro &
-  GE100 Pro Li Owner's Manual* V02 2026.09.09): every row of the AMP table reads
+  clean, 65 US DX and UK 30 OD under edge of breakup, J800, PLX 100, HWT 103 and
+  CITRUS 50 under classic rock, POWERBELL DS, TRI REC DS, PV 5050 DS and
+  EV 5050 DS under metal, MARK V DS and SLOW 100 DS under lead). The same
+  groupings were cross-checked against a published summary of that manual's
+  tables (tonelify.com/gear/mooer-ge200, whose sources list the Mooer GE200
+  owner's manual). Models neither source places are listed as unread rather than
+  guessed. The GE100 Pro's spellings of the models the two families share are
+  kept beside the family's, because each device is read back under its own names.
+- **The GE100 Pro's gain characters** come from its own manual (MOOER, *GE100 Pro
+  & GE100 Pro Li Owner's Manual* V02 2026.09.09): every row of the AMP table reads
   "Based on the clean/drive/overdrive/crunch/lead/distortion preamp channel of
-  ...", and the model names carry the same channel (CL, OD, CR, DS, or CH1 to CH3).
-  The table keeps the mapping only - which channel each model is - and its prose is
-  not reproduced. A model the manual names without a channel (a one-voice amp) and
-  the bass preamps stay unread.
+  ...", and the model names carry the same channel (CL, OD, CR, DS, or CH1 to CH
+  3). The table keeps the mapping only - which channel each model is - and its
+  prose is not reproduced. A model the manual names without a channel (a one-voice
+  amp) and the bass preamps stay unread.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.
 
 ### GE100 Pro (`ge100pro.go`, `ge100procodec.go`, `ge100pro_catalog_data.go`)

@@ -2,8 +2,8 @@ package mooer
 
 import "testing"
 
-// ge150proModel returns the canonical GE150 Pro Li model, whose tables were
-// reverse-engineered from the device backup.
+// ge150proModel returns the GE150 Pro, whose .mo record layout was
+// reverse-engineered from the device's own exports.
 func ge150proModel(t *testing.T) Model {
 	t.Helper()
 	m, ok := ModelByName("ge150pro")
@@ -13,26 +13,44 @@ func ge150proModel(t *testing.T) Model {
 	return m
 }
 
-func TestEffectNameForAmpAndCab(t *testing.T) {
-	m := ge150proModel(t)
-	if got := m.EffectName("amp", 2); got != "Brit 800" {
-		t.Fatalf("amp[2] = %q, want Brit 800", got)
+// TestTheGE150ProCarriesTheFamilysModels: the GE150 Pro / Pro Li manual's annex
+// prints the same 55 amplifiers, 26 cabinets and 151 effects as the GE150 and the
+// GE150 Max, so the three units share one set of tables and only the .mo layout
+// differs. The tables this build carried for the Pro named a "Brit 800" where the
+// device says J800 and counted 13 FX types where the manual counts 8.
+func TestTheGE150ProCarriesTheFamilysModels(t *testing.T) {
+	pro := ge150proModel(t)
+	classic, ok := ModelByName("ge150")
+	if !ok {
+		t.Fatal("the classic GE150 should be registered")
 	}
-	if got := m.EffectName("cab", 17); got != "4x12 V30" {
-		t.Fatalf("cab[17] = %q, want 4x12 V30", got)
+
+	if !sameItems(pro.Amps, classic.Amps) || !sameItems(pro.Cabs, classic.Cabs) {
+		t.Fatal("the Pro should list the family's amplifiers and cabinets")
 	}
-	if got := m.EffectName("amp", 200); got != "" {
+
+	// The manual's slot 1 is the Fender Deluxe and slot 7 the JCM800.
+	if got := pro.EffectName("amp", 0); got != "65 US DLX" {
+		t.Fatalf("amp[0] = %q, want the manual's first model", got)
+	}
+	if index, ok := pro.AmpIndex("J800"); !ok || index != 6 {
+		t.Fatalf("AmpIndex(800) = %d, %v; want the JCM800 at slot 7", index, ok)
+	}
+	if got := pro.EffectName("cab", 5); got != "1960 412" {
+		t.Fatalf("cab[5] = %q, want the Marshall cabinet", got)
+	}
+	if got := pro.EffectName("amp", 200); got != "" {
 		t.Fatalf("amp[200] = %q, want empty", got)
 	}
 }
 
 func TestEffectNameForFixedModules(t *testing.T) {
 	m := ge150proModel(t)
-	if got := m.EffectName("ns", 0); got != "Noise Gate" {
-		t.Fatalf("ns = %q, want Noise Gate", got)
+	if got := m.EffectName("ns", 0); got != "NOISE KILLER" {
+		t.Fatalf("ns = %q, want the first noise gate", got)
 	}
-	if got := m.EffectName("eq", 0); got != "EQ" {
-		t.Fatalf("eq = %q, want EQ", got)
+	if got := m.EffectName("eq", 0); got != "MOOER G" {
+		t.Fatalf("eq = %q, want the first EQ model", got)
 	}
 }
 
@@ -43,10 +61,10 @@ func TestEffectIndexRoundTrip(t *testing.T) {
 		name   string
 		want   uint8
 	}{
-		{"od", "Tube Screamer", 11},
-		{"delay", "Tape", 2},
-		{"reverb", "Hall", 1},
-		{"mod", "Chorus", 0},
+		{"od", "808", 1},
+		{"delay", "MOD", 4},
+		{"reverb", "HALL", 1},
+		{"mod", "PHASER", 0},
 	} {
 		index, ok := m.EffectIndex(tc.module, tc.name)
 		if !ok {
@@ -63,30 +81,47 @@ func TestEffectIndexRoundTrip(t *testing.T) {
 
 func TestAmpAndCabIndex(t *testing.T) {
 	m := ge150proModel(t)
-	if index, ok := m.AmpIndex("Twin Reverb"); !ok || index != 21 {
-		t.Fatalf("AmpIndex(Twin Reverb) = %d, %v; want 21, true", index, ok)
+	if index, ok := m.AmpIndex("UK 30 CL"); !ok || index != 32 {
+		t.Fatalf("AmpIndex(UK30 CL) = %d, %v; want the AC30 clean at slot 33", index, ok)
 	}
-	if index, ok := m.CabIndex("4x12 Green"); !ok || index != 18 {
-		t.Fatalf("CabIndex(4x12 Green) = %d, %v; want 18, true", index, ok)
+	if index, ok := m.CabIndex("UK 212"); !ok || index != 16 {
+		t.Fatalf("CabIndex(UK 212) = %d, %v; want the AC30 cabinet at slot 17", index, ok)
 	}
 	if _, ok := m.AmpIndex("Not An Amp"); ok {
 		t.Fatal("AmpIndex found a name that does not exist")
 	}
 }
 
+// TestModuleCounts pins the manual's own counts: nine modules, 151 effect types
+// (55 amplifiers, 26 cabinets, 8 FX, 20 drives, 3 noise gates, 4 EQs, 19
+// modulation, 9 delays, 7 reverbs).
 func TestModuleCounts(t *testing.T) {
 	m := ge150proModel(t)
-	if len(m.Amps) != 55 {
-		t.Fatalf("Amps has %d entries, want 55", len(m.Amps))
+	total := len(m.Amps) + len(m.Cabs)
+	for _, items := range m.Effects {
+		total += len(items)
 	}
-	if len(m.Cabs) != 26 {
-		t.Fatalf("Cabs has %d entries, want 26", len(m.Cabs))
+	if total != 151 {
+		t.Fatalf("the models add up to %d effect types, want the manual's 151", total)
 	}
 	for module, want := range map[string]int{
-		"fx": 13, "od": 12, "mod": 13, "delay": 9, "reverb": 9,
+		"fx": 8, "od": 20, "ns": 3, "eq": 4, "mod": 19, "delay": 9, "reverb": 7,
 	} {
 		if got := len(m.Effects[module]); got != want {
 			t.Fatalf("Effects[%q] has %d entries, want %d", module, got, want)
 		}
 	}
+}
+
+// sameItems reports whether two model lists hold the same names in the same order.
+func sameItems(a, b []Item) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }

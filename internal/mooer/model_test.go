@@ -84,13 +84,13 @@ func TestFileExchangeMatrix(t *testing.T) {
 func TestGE200AmpLookup(t *testing.T) {
 	m, _ := ModelByName("ge200")
 
-	if got := m.AmpName(6); got != "800" {
-		t.Fatalf("ge200 amp[6] = %q, want 800", got)
+	if got := m.AmpName(6); got != "J800" {
+		t.Fatalf("ge200 amp[6] = %q, want J800", got)
 	}
-	if index, ok := m.AmpIndex("UK30 CL"); !ok || index != 32 {
-		t.Fatalf("ge200 AmpIndex(UK30 CL) = %d, %v; want 32", index, ok)
+	if index, ok := m.AmpIndex("UK 30 CL"); !ok || index != 32 {
+		t.Fatalf("ge200 AmpIndex(UK 30 CL) = %d, %v; want 32", index, ok)
 	}
-	if inspired, ok := m.InspiredAmp("800"); !ok || inspired != "Marshall JCM800" {
+	if inspired, ok := m.InspiredAmp("J800"); !ok || inspired != "Marshall JCM800" {
 		t.Fatalf("ge200 InspiredAmp(800) = %q, %v; want Marshall JCM800", inspired, ok)
 	}
 }
@@ -152,11 +152,11 @@ func TestDescribeListsNineModulesInOrder(t *testing.T) {
 func TestDescribeResolvesAmpEffectName(t *testing.T) {
 	m, _ := ModelByName("ge200")
 	p := New()
-	index, _ := m.AmpIndex("800")
+	index, _ := m.AmpIndex("J800")
 	p.Amp = Amp{Enabled: true, Type: index}
 
 	descs := Describe(p, m)
-	if descs[2].Effect != "800" || descs[2].InspiredBy != "Marshall JCM800" {
+	if descs[2].Effect != "J800" || descs[2].InspiredBy != "Marshall JCM800" {
 		t.Fatalf("amp desc = %+v", descs[2])
 	}
 }
@@ -224,8 +224,8 @@ func TestResolveAmpByInspiredBy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveAmp: %v", err)
 	}
-	if m.AmpName(index) != "800" {
-		t.Fatalf("ResolveAmp(JCM800) = %q, want 800", m.AmpName(index))
+	if m.AmpName(index) != "J800" {
+		t.Fatalf("ResolveAmp(JCM800) = %q, want J800", m.AmpName(index))
 	}
 }
 
@@ -253,7 +253,7 @@ func TestBuildPreset(t *testing.T) {
 	}
 	wantEq(t, "name", p.Name, "Mooer Tone")
 	wantEq(t, "amp enabled", p.Amp.Enabled, true)
-	wantEq(t, "amp name", m.AmpName(p.Amp.Type), "800")
+	wantEq(t, "amp name", m.AmpName(p.Amp.Type), "J800")
 	wantEq(t, "cab enabled", p.Cab.Enabled, true)
 	wantEq(t, "cab name", m.CabName(p.Cab.Type), "1960 412")
 	wantEq(t, "drive enabled", p.Drive.Enabled, true)
@@ -265,14 +265,14 @@ func TestBuildPreset(t *testing.T) {
 
 func TestBuildPresetUnknownEffect(t *testing.T) {
 	m, _ := ModelByName("ge200")
-	if _, err := m.BuildPreset(Spec{Amp: "800", FX: []FXSpec{{Module: "od", Type: "nope"}}}); err == nil {
+	if _, err := m.BuildPreset(Spec{Amp: "J800", FX: []FXSpec{{Module: "od", Type: "nope"}}}); err == nil {
 		t.Fatal("expected an error for an unknown effect")
 	}
 }
 
 func TestBuildPresetAppliesNeutralDefaults(t *testing.T) {
 	m, _ := ModelByName("ge200")
-	p, err := m.BuildPreset(Spec{Name: "Neutral", Amp: "800", Cab: "1960 412"})
+	p, err := m.BuildPreset(Spec{Name: "Neutral", Amp: "J800", Cab: "1960 412"})
 	if err != nil {
 		t.Fatalf("BuildPreset: %v", err)
 	}
@@ -347,7 +347,7 @@ func TestBuildPresetAppliesFXAndModKnobs(t *testing.T) {
 	m, _ := ModelByName("ge200")
 	p, err := m.BuildPreset(Spec{
 		Name: "Modulated",
-		Amp:  "800",
+		Amp:  "J800",
 		FX: []FXSpec{
 			{Module: "fx", Type: "CRY WAH", Enabled: true, Params: Params{"q": 30, "position": 60, "peak": 70, "level": 55}},
 			{Module: "mod", Type: "PHASER", Enabled: true, Params: Params{"rate": 40, "depth": 65, "level": 75, "param4": 20}},

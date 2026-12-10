@@ -7,7 +7,7 @@ import (
 
 // A bank is the device's own way of holding a song's variations, so the counts
 // behind it are facts worth pinning: the GE100 Pro's editor lists 150 presets as
-// 50 banks of three (01A..50C), and the GE150 Max / Max Li manual addresses 200
+// 50 banks of three (01A..50C), and the GE150 Pro / Pro Li manual addresses 200
 // as 50 banks of four (01A..50D).
 func TestBankAddressedDevices(t *testing.T) {
 	for _, tc := range []struct {

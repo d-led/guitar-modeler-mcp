@@ -35,8 +35,8 @@ func TestTheManualsChannelsReadAsTheyAreNamed(t *testing.T) {
 	cases := map[string]string{
 		"HT CLUB DS":  "high gain",
 		"MARK V CL":   "clean",
-		"UK30 OD":     "edge of breakup",
-		"800":         "crunch",
+		"UK 30 OD":    "edge of breakup",
+		"J800":        "crunch",
 		"JAZZ 120":    "clean",
 		"SLOW 100 DS": "high gain",
 		"acoustic 1":  "",
@@ -86,12 +86,13 @@ func TestTheGE100ProsChannelsReadAsTheManualNamesThem(t *testing.T) {
 }
 
 // TestTheBassModelsCarryTheBassAmpKind: Mooer's naming cannot be trusted for
-// guitar or bass - "59 US BASS" is a Fender '59 Bassman, a guitar amp, while the
-// GE150's plain "BASS" is an Ampeg SVT - so the list is explicit, from the
-// hardware each model states.
+// guitar or bass - "59 US BASS" is a Fender '59 Bassman, a guitar amp - so the
+// list is explicit, from the hardware each model states. The GE150 family lists
+// no bass amplifier at all: its 55 models are 52 guitar channels and three
+// acoustic simulations, so a bass tone drafted for one of those units stands a
+// guitar amp in and says so.
 func TestTheBassModelsCarryTheBassAmpKind(t *testing.T) {
 	cases := map[string]bool{
-		"Bass":           true, // the GE150's Ampeg SVT
 		"AMPOG SVT 4":    true,
 		"AMPOG B18 CL":   true,
 		"MVRKBASS 500":   true,
@@ -100,6 +101,7 @@ func TestTheBassModelsCarryTheBassAmpKind(t *testing.T) {
 		"59 US BASS":     false,
 		"Bassman":        false,
 		"65 US TW":       false,
+		"BASS":           false,
 	}
 	for amp, want := range cases {
 		if got := IsBassAmp(amp); got != want {

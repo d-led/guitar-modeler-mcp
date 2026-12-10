@@ -19,7 +19,8 @@ import "strings"
 // crunch.
 //
 // A model whose name and manual say nothing about its gain is left out rather than
-// guessed, so a caller can tell "clean" from "nobody documented this".
+// guessed, so a caller can tell "clean" from "nobody documented this". The keys
+// are the model names the device shows, which are the manuals' own spellings.
 var ampGainClass = map[string]string{
 	// Fender, from the manual's table and the starting settings.
 	"65 US DLX":   "edge of breakup",
@@ -27,13 +28,13 @@ var ampGainClass = map[string]string{
 	"US BLUES CL": "clean",
 	"US BLUES OD": "edge of breakup",
 	// British, from the starting settings' classic-rock group.
-	"800":       "crunch",
+	"J800":      "crunch",
 	"PLX 100":   "crunch",
-	"HWT 4103":  "crunch",
+	"HWT 103":   "crunch",
 	"CITRUS 50": "crunch",
 	// Two-channel models: the manual names the channel in the model's own name.
-	"650 CL":        "clean",
-	"650 DS":        "high gain",
+	"E650 CL":       "clean",
+	"E650 DS":       "high gain",
 	"POWERBELL CL":  "clean",
 	"POWERBELL DS":  "high gain",
 	"BLACKNIGHT CL": "clean",
@@ -44,12 +45,12 @@ var ampGainClass = map[string]string{
 	"MARK V DS":     "high gain",
 	"TRI REC CL":    "clean",
 	"TRI REC DS":    "high gain",
-	"ROCK VRB CL":   "clean",
-	"ROCK VRB DS":   "high gain",
+	"ROCK VERB CL":  "clean",
+	"ROCK VERB DS":  "high gain",
 	"JET 100H CL":   "clean",
 	"JET 100H OD":   "edge of breakup",
-	"UK30 CL":       "clean",
-	"UK30 OD":       "edge of breakup",
+	"UK 30 CL":      "clean",
+	"UK 30 OD":      "edge of breakup",
 	"PV 5050 CL":    "clean",
 	"PV 5050 DS":    "high gain",
 	"EV 5050 CL":    "clean",
@@ -72,15 +73,13 @@ var ampGainClass = map[string]string{
 	"JAZZ 120":       "clean",
 	// The GE100 Pro's own names, from the same manual's amp table: the two
 	// Fenders the starting settings group under edge of breakup, then the
-	// channel markers of its two- and three-channel models.
+	// channel markers of its two- and three-channel models. Where its naming
+	// coincides with the GE150 family's (J800, HWT 103, E650) the entry above
+	// already says the same thing.
 	"65 US DX":       "edge of breakup",
 	"62 US DLX":      "edge of breakup",
 	"MATCHBOX 30 CL": "clean",
 	"MATCHBOX 30 OD": "edge of breakup",
-	"J800":           "crunch",
-	"HWT 103":        "crunch",
-	"E650 CL":        "clean",
-	"E650 DS":        "high gain",
 	"CAA OD100 CH1":  "clean",
 	"CAA OD100 CH2":  "edge of breakup",
 	"CAA OD100 CH3":  "high gain",
@@ -97,6 +96,13 @@ var ampGainClass = map[string]string{
 	"CALI BLD DS":    "high gain",
 	"AMPOG B18 CL":   "clean",
 	"AMPOG B18 DS":   "high gain",
+	// The GE100 Pro's editor spells a few of the same models its own way, so the
+	// table carries both spellings: an index is read back under the name the
+	// device it came from uses.
+	"ROCK VRB CL": "clean",
+	"ROCK VRB DS": "high gain",
+	"UK30 CL":     "clean",
+	"UK30 OD":     "edge of breakup",
 }
 
 // unreadAmps are the models neither their name nor the manual's own tables place:
@@ -104,11 +110,12 @@ var ampGainClass = map[string]string{
 // gain stages, and the rest are single-voiced models the manual lists by name
 // only. They stay unread on purpose.
 var unreadAmps = map[string]bool{
-	"59 US BASS": true, "US SONIC": true, "900": true, "CITRUS 30": true,
-	"DR.ZEE 18": true, "DR.ZEE RECK": true, "CARDEFF": true,
+	"59 US BASS": true, "US SONIC": true, "J900": true, "CITRUS 30": true,
+	"DR ZEE 18 JR": true, "DR ZEE RECK": true, "CARDEFF": true,
 	"ACOUSTIC 1": true, "ACOUSTIC 2": true, "ACOUSTIC 3": true,
-	// The GE100 Pro's single-voiced guitar amps, and its bass preamps.
-	"55 US TD": true, "J900": true, "DR.ZEE 18 JR": true,
+	// The GE100 Pro's single-voiced guitar amps and spellings, and its bass
+	// preamps.
+	"55 US TD": true, "DR.ZEE 18 JR": true, "DR.ZEE RECK": true,
 	"AMPOG SVT 4": true, "AKUILA 750": true, "MVRKBASS 500": true,
 	"G-BASE 700+": true, "KARVIN B1500": true, "HNK BASS POWER": true,
 }
@@ -126,7 +133,6 @@ func GainClass(amp string) string {
 // and the GE100 Pro's "59 US BASS" is that same Bassman - so each one is listed
 // from the hardware the manuals' amp tables state.
 var bassAmps = map[string]bool{
-	"BASS":           true, // the GE150's Ampeg SVT
 	"AMPOG SVT 4":    true,
 	"AMPOG B18 CL":   true,
 	"AMPOG B18 DS":   true,
