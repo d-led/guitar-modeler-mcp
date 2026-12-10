@@ -259,6 +259,11 @@ func (s *sketch) bassAmpFor(ing recipe.Ingredient) (cookbook.Ingredient, error) 
 		s.noteAmpHardware(ing, model, match)
 		return model, nil
 	}
+	if model, ok := s.namedBassAmp(); ok {
+		s.note("a bass tone takes a bass amp, so %s, the %s's first named one, stands in",
+			model.Name, s.deviceName())
+		return model, nil
+	}
 	if model, ok := s.firstOfKind(ing.Kind); ok {
 		s.note("a bass tone takes a bass amp, so %s, the %s's first, stands in", model.Name, s.deviceName())
 		return model, nil
@@ -751,6 +756,19 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 	}
 	s.noteNoCab(chosen)
 	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+}
+
+// namedBassAmp is the first bass amp whose own name says it is one. A model the
+// catalog classifies as a bass amp only by the hardware it stands for can be a
+// small guitar combo (the GP-200's Foxy 15TB is a 15-watt 1x6), so the name is the
+// clearer statement of what the model is for.
+func (s *sketch) namedBassAmp() (cookbook.Ingredient, bool) {
+	for _, ing := range s.catalog {
+		if ing.Kind == cookbook.KindBassAmp && cookbook.HardwareWords(ing.Name)["bass"] {
+			return ing, true
+		}
+	}
+	return cookbook.Ingredient{}, false
 }
 
 // wantsBass reports whether the draft asks for a bass amplifier, which decides

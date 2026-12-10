@@ -550,6 +550,27 @@ func TestABassRecordingDoesNotHuntForACleanAmp(t *testing.T) {
 	}
 }
 
+// TestABassToneTakesABassAmpThatIsNamedOne: the GP-200's first bass amp, Foxy
+// 15TB, is a 15-watt combo the manual files under Clean; the catalog's own names
+// say which models are bass amps, so one that says so stands in.
+func TestABassToneTakesABassAmpThatIsNamedOne(t *testing.T) {
+	bass := recipe.Recipe{
+		Instrument:  "bass",
+		GainClass:   "bass",
+		Ingredients: []recipe.Ingredient{{Kind: cookbook.KindBassAmp, Tag: "bass", Reason: "words", Confidence: 1}},
+	}
+
+	result, err := FromRecipe(bass, nil, "gp200", "Low")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleBassAmp)
+	if !cookbook.HardwareWords(amp.Model)["bass"] {
+		t.Fatalf("amp = %q, want a bass amp that is named one", amp.Model)
+	}
+}
+
 // TestABassToneTakesABassCabinet: the GP-200's catalog names ten bass cabinets,
 // and its first cab is a guitar 4x12, so a bass draft stood a guitar speaker in
 // for a bass amp.
