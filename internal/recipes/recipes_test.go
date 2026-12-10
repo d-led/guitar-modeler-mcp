@@ -180,3 +180,17 @@ func notesSay(notes []string, text string) bool {
 	}
 	return false
 }
+
+// TestALibraryReadFailureNamesTheFileOnce: the operating system's message already
+// names the file, and repeating it reads as two different ones.
+func TestALibraryReadFailureNamesTheFileOnce(t *testing.T) {
+	dir := t.TempDir()
+
+	_, err := LoadFile(dir)
+	if err == nil {
+		t.Fatal("a directory read as a library")
+	}
+	if got := strings.Count(err.Error(), dir); got != 1 {
+		t.Fatalf("error %q names the path %d times", err, got)
+	}
+}

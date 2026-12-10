@@ -66,7 +66,9 @@ func Load() ([]Entry, error) {
 func LoadFile(path string) ([]Entry, error) {
 	content, err := os.ReadFile(path) // #nosec G304 -- the path is the library a person named
 	if err != nil {
-		return nil, fmt.Errorf("recipes: read %s: %w", path, err)
+		// The operating system's own message names the file and the reason, so a
+		// second copy of the path reads as two different files.
+		return nil, fmt.Errorf("recipes: %w", err)
 	}
 	var entries []Entry
 	if err := json.Unmarshal(content, &entries); err != nil {

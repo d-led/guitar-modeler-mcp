@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -203,10 +204,24 @@ func runRecipeHarvest(cmd *cobra.Command, path string, flags recipeHarvestFlags)
 	if flags.out == "" {
 		return printJSON(cmd.OutOrStdout(), entry)
 	}
+	if err := checkLibraryPath(flags.out); err != nil {
+		return err
+	}
 	if err := recipes.AddToFile(flags.out, entry); err != nil {
 		return err
 	}
 	return printJSON(cmd.OutOrStdout(), harvested{Library: flags.out, Entry: entry})
+}
+
+// checkLibraryPath refuses a directory where a library file belongs: out names a
+// file for harvest, unlike every command whose out is a directory, so the mistake
+// is worth naming rather than reading as "is a directory".
+func checkLibraryPath(path string) error {
+	info, err := os.Stat(path)
+	if err != nil || !info.IsDir() {
+		return nil
+	}
+	return fmt.Errorf("out names the library file to add the entry to, and %s is a directory", path)
 }
 
 // harvestCatalog is the catalog a harvest places the models against: the device

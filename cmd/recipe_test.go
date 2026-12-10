@@ -143,3 +143,19 @@ func TestAMooerFileIsFiledAgainstTheUnitItNames(t *testing.T) {
 		t.Errorf("a GE200 file is a GE200 preset, filed as %q", entries[0].Note)
 	}
 }
+
+// TestHarvestNamesADirectoryWhereALibraryFileBelongs: out is a library file for
+// harvest, unlike every command whose out is a directory, so the mistake is
+// worth naming rather than reading as "is a directory".
+func TestHarvestNamesADirectoryWhereALibraryFileBelongs(t *testing.T) {
+	dir := t.TempDir()
+	preset := gp200Preset(t, dir)
+
+	err := runCLI("recipe", "harvest", preset, "--out", dir)
+	if err == nil {
+		t.Fatal("harvest accepted a directory as its library file")
+	}
+	if !strings.Contains(err.Error(), "library file") {
+		t.Fatalf("error %q does not say what out names", err)
+	}
+}
