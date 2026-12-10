@@ -1089,9 +1089,15 @@ func (s *sketch) verifiedPanel(suggestion voicing.Suggestion) voicing.DeviceView
 }
 
 // panelName maps a catalog device id to the name the voicing tables use, where
-// the two differ: the Mooer row is verified for the GE150, the model the tool
-// writes.
-var panelName = map[string]string{"mooer": "ge150"}
+// the two differ: the Mooer row is verified for the GE150 and for the two models
+// that share its amp module - the GE150 Pro and the GE200 store the same Gain,
+// Bass, Mid, Treble and Presence fields, so a recording's dial reaches them too.
+// The GE100 Pro has a knob row of its own per model, so it stays unverified here.
+var panelName = map[string]string{
+	"mooer":    "ge150",
+	"ge150pro": "ge150",
+	"ge200":    "ge150",
+}
 
 func (s *sketch) note(format string, args ...any) {
 	s.notes = append(s.notes, fmt.Sprintf(format, args...))

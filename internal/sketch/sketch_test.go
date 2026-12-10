@@ -492,6 +492,26 @@ func noteContains(notes []string, text string) bool {
 	return false
 }
 
+// TestTheMooerModelsThatShareTheGE150sAmpCarryTheMeasuredDial: the GE150 Pro and
+// the GE200 store the same Gain, Bass, Mid, Treble and Presence fields as the
+// GE150 whose row was checked, so a recording's dial reaches them rather than
+// being dropped as unverified.
+func TestTheMooerModelsThatShareTheGE150sAmpCarryTheMeasuredDial(t *testing.T) {
+	for _, device := range []string{"ge150pro", "ge200"} {
+		result, err := FromProfile(drivenReverb(), device, "Riff")
+		if err != nil {
+			t.Fatalf("FromProfile for %s: %v", device, err)
+		}
+		if noteContains(result.Notes, "no verified knob row") {
+			t.Fatalf("%s: notes = %v, want its checked amp row used", device, result.Notes)
+		}
+		amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+		if len(amp.Params) == 0 {
+			t.Fatalf("%s: amp %q sets no tone knobs from the recording", device, amp.Model)
+		}
+	}
+}
+
 // TestAGP200DraftCarriesTheMeasuredDial: the GP-200's amp knobs have been
 // checked against its catalog, so a recording's dial reaches the amp. A device
 // with no verified row keeps its own defaults and says so.
