@@ -301,3 +301,20 @@ func TestAFixedEchoDoesNotAskForATempo(t *testing.T) {
 		}
 	}
 }
+
+// TestABassGainIsPlayedOnABass: "bass" is one of the gain characters, and asking
+// for it while the instrument flag still says guitar drafted a guitar amp for a
+// bass tone - the draft then reported "names no bass amp" and stood the first
+// guitar amp in.
+func TestABassGainIsPlayedOnABass(t *testing.T) {
+	rec, err := Build(Answers{Device: "mooer", Gain: "bass", Instrument: "guitar"})
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	if rec.GainClass != "bass" {
+		t.Fatalf("gain class = %q, want bass", rec.GainClass)
+	}
+	if got := rec.Ingredients[0].Kind; got != "bassamp" {
+		t.Fatalf("amp kind = %q, want bassamp", got)
+	}
+}

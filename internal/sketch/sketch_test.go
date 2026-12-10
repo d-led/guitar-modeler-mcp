@@ -528,3 +528,29 @@ func TestABassRecordingReachesTheGP200(t *testing.T) {
 		t.Fatal("a bass recording got no bass amp on the GP-200")
 	}
 }
+
+// TestABassRecipePicksTheBassAmpWithoutExcusingItself: a recipe that asks for the
+// bass gain character asks for a bass amp, and the block's kind says so. The
+// search used to want a "bass" tag on top of the kind, then stood the first amp
+// in with a note claiming the device had no bass amp at all.
+func TestABassRecipePicksTheBassAmpWithoutExcusingItself(t *testing.T) {
+	bass := recipe.Recipe{
+		Instrument:  "bass",
+		GainClass:   "bass",
+		Ingredients: []recipe.Ingredient{{Kind: cookbook.KindBassAmp, Tag: "bass", Reason: "words", Confidence: 1}},
+	}
+
+	result, err := FromRecipe(bass, nil, "ge100pro", "Low")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleBassAmp)
+	if amp.Model == "" {
+		t.Fatal("a bass recipe got no bass amp")
+	}
+	for _, note := range result.Notes {
+		if strings.Contains(note, "names no bass amp") {
+			t.Errorf("the device does have bass amps, but the draft said %q", note)
+		}
+	}
+}

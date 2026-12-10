@@ -951,7 +951,7 @@ func (s *sketch) firstTagged(tag, kind string) string {
 // every time.
 func (s *sketch) pick(tag, kind string) (cookbook.Ingredient, bool) {
 	for _, ing := range s.catalog {
-		if ing.Kind == kind && hasTag(ing, tag) {
+		if ing.Kind == kind && (hasTag(ing, tag) || kindAnswersTag(tag, kind)) {
 			return ing, true
 		}
 	}
@@ -959,6 +959,13 @@ func (s *sketch) pick(tag, kind string) (cookbook.Ingredient, bool) {
 	// rest of the library knows, so the class is read across catalogs before the
 	// draft gives up and keeps the first model.
 	return s.pickByCharacter(tag, kind)
+}
+
+// kindAnswersTag reports whether the block's kind already answers the tag: a
+// recipe asking for the bass gain character is asking for a bass amp, and the
+// kind says exactly that - the amp does not have to repeat it as a tag.
+func kindAnswersTag(tag, kind string) bool {
+	return tag == "bass" && kind == cookbook.KindBassAmp
 }
 
 // pickByCharacter is the model of this device that another catalog classes as the

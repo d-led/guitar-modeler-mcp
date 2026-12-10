@@ -124,12 +124,13 @@ func Build(a Answers) (recipe.Recipe, error) {
 	if err != nil {
 		return recipe.Recipe{}, err
 	}
+	instrument := playedOn(a.Instrument, gain)
 	rec := recipe.Recipe{
 		GainClass:  gain,
-		Instrument: instrumentOf(a.Instrument),
+		Instrument: instrument,
 		TempoBPM:   tempo,
 		Ingredients: []recipe.Ingredient{{
-			Kind:       ampKind(a.Instrument),
+			Kind:       ampKind(instrument),
 			Tag:        gain,
 			Reason:     "chosen by the player, not measured",
 			Confidence: 1,
@@ -306,6 +307,16 @@ func chosenDivision(name string) Division {
 		}
 	}
 	return Division{}
+}
+
+// playedOn is the instrument a tone is played on: the one the player named, and a
+// bass whenever the gain character itself is bass - a bass gain asked for while
+// the instrument still says guitar drafted a guitar amp for a bass tone.
+func playedOn(instrument, gain string) string {
+	if normalise(gain) == "bass" {
+		return "bass"
+	}
+	return instrumentOf(instrument)
 }
 
 // instrumentOf defaults to the guitar, which is what most takes are.
