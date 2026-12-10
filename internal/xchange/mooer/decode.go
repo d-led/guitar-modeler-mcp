@@ -69,7 +69,7 @@ func blockOf(model device.Model, p device.Preset, module string) (xchange.Block,
 	return xchange.Block{
 		Model:   name,
 		BasedOn: inspiredBy(model, module, name),
-		Role:    roleOf(module),
+		Role:    roleOf(module, name),
 		Enabled: true,
 		Params:  paramsOf(p, module),
 	}, true
@@ -101,10 +101,14 @@ func moduleState(p device.Preset, module string) (enabled bool, typeID uint8) {
 }
 
 // roleOf is what a module is for in the neutral preset: the amp and the cab are
-// their own roles, every other module is an effect.
-func roleOf(module string) xchange.Role {
+// their own roles, every other module is an effect. A model that stands for a
+// bass amplifier is a bass amp, because the AMP module holds both kinds.
+func roleOf(module, name string) xchange.Role {
 	switch module {
 	case "amp":
+		if device.IsBassAmp(name) {
+			return xchange.RoleBassAmp
+		}
 		return xchange.RoleAmp
 	case "cab":
 		return xchange.RoleCab

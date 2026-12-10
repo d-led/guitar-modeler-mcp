@@ -152,3 +152,30 @@ func equal(a, b []string) bool {
 	}
 	return true
 }
+
+// TestABassPreampReadsAsABassAmp: the GE100 Pro lists bass preamps in its AMP
+// module, and a preset holding one must come back as a bass amp - otherwise a
+// mapped or re-written chain forgets what the tone is played on.
+func TestABassPreampReadsAsABassAmp(t *testing.T) {
+	model, ok := device.ModelByName("ge100pro")
+	if !ok {
+		t.Fatal("no ge100pro")
+	}
+	index, ok := model.EffectIndex("amp", "AMPOG B18 CL")
+	if !ok {
+		t.Fatal("the GE100 Pro catalog has no AMPOG B18 CL")
+	}
+	p := device.New()
+	p.Name = "Bass"
+	device.SetModule(&p, "amp", index, true)
+
+	neutral, err := Decode(model, p)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	for _, block := range neutral.Blocks() {
+		if block.Role != xchange.RoleBassAmp {
+			t.Errorf("%s came back as %q, want a bass amp", block.Model, block.Role)
+		}
+	}
+}

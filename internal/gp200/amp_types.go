@@ -1,5 +1,11 @@
 package gp200
 
+import (
+	"strings"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+)
+
 // ampTypes is the AMP picker's own category for each model: Clean, Drive,
 // Hi Gain, Bass or Acoustic, transcribed from the Type column of the GP-200
 // manual's effect list (firmware V1.7.4, the AMP section). The manual's own
@@ -88,4 +94,14 @@ var ampTypes = map[string]string{
 func AmpType(name string) (string, bool) {
 	category, ok := ampTypes[name]
 	return category, ok
+}
+
+// IsBassAmp reports whether a model stands for a bass amplifier. The catalog gives
+// each amp a model name and the hardware it stands for, and no field that says
+// guitar or bass, so the text has to say it: five models are called "... Bass" and
+// one stands for a "bass amp", while the two Bassman models are guitar amps whose
+// maker's name merely starts with the word - hence whole words only.
+func IsBassAmp(name string) bool {
+	return cookbook.HardwareWords(name)["bass"] ||
+		strings.Contains(strings.ToLower(InspiredBy(name)), "bass amp")
 }

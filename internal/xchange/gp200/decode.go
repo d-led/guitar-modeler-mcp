@@ -52,15 +52,20 @@ func blockOf(blk device.Block) (xchange.Block, bool) {
 	return xchange.Block{
 		Model:   name,
 		BasedOn: device.InspiredBy(name),
-		Role:    roleOf(device.ModuleForBlock(int(blk.Slot))),
+		Role:    roleOf(device.ModuleForBlock(int(blk.Slot)), name),
 		Enabled: blk.Enabled,
 		Params:  paramsOf(blk),
 	}, true
 }
 
-func roleOf(module string) xchange.Role {
+// roleOf is what a block is for in the neutral preset. The AMP module holds both
+// kinds of amplifier, so its model decides whether the block is a bass amp.
+func roleOf(module, name string) xchange.Role {
 	switch module {
 	case "AMP":
+		if device.IsBassAmp(name) {
+			return xchange.RoleBassAmp
+		}
 		return xchange.RoleAmp
 	case "CAB":
 		return xchange.RoleCab

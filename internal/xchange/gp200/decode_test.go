@@ -111,3 +111,22 @@ func paramNamed(t *testing.T, b xchange.Block, canonical string) xchange.Param {
 	t.Fatalf("block %q has no %q parameter", b.Model, canonical)
 	return xchange.Param{}
 }
+
+// TestABassAmpReadsAsABassAmp: the GP-200's AMP module holds bass amps too, and
+// a preset holding one must come back as a bass amp, or a mapped chain forgets
+// what the tone is played on.
+func TestABassAmpReadsAsABassAmp(t *testing.T) {
+	preset, _, err := device.BuildPreset(device.Spec{Name: "Bass", Amp: "Classic Bass"})
+	if err != nil {
+		t.Fatalf("BuildPreset: %v", err)
+	}
+
+	neutral, err := Decode(preset)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	amp := blockNamed(t, neutral, "Classic Bass")
+	if amp.Role != xchange.RoleBassAmp {
+		t.Fatalf("Classic Bass role = %q, want a bass amp", amp.Role)
+	}
+}
