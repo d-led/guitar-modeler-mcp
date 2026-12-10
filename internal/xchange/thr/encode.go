@@ -160,9 +160,13 @@ func familyOf(d device.Device, name string) string {
 	return ""
 }
 
-// noteUnplaced names every carried value the THR had no knob for.
+// noteUnplaced names every carried value the THR had no knob for, and says how
+// its knob measures the value when it has one but reads it differently.
 func (e *Encoded) noteUnplaced(block xchange.Block, r *reader) {
-	e.Lost = append(e.Lost, xchange.UnplacedValues(block.Model, r.knobs, r.used)...)
+	e.Lost = append(e.Lost, xchange.UnplacedValuesBecause(block.Model, r.knobs, r.used,
+		func(canonical string, value xchange.Knob) (string, bool) {
+			return whyNot(block.Model, canonical, value)
+		})...)
 }
 
 func (e *Encoded) noteVerbatim(block xchange.Block, k xchange.Knobs) {

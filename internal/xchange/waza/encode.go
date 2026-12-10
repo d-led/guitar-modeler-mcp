@@ -68,7 +68,7 @@ func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
 	e.Spec.Middle = intOf(k, "mid")
 	e.Spec.Treble = intOf(k, "treble")
 	e.Spec.Presence = intOf(k, "presence")
-	e.noteVerbatim(block, k)
+	e.noteKnobs(block, "amp", k)
 }
 
 func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[string]bool) error {
@@ -87,7 +87,7 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 	k, lost := xchange.Carry(block, entry.Carried)
 	e.Lost = append(e.Lost, lost...)
 	e.fillFamily(family, entry.Target, k)
-	e.noteVerbatim(block, k)
+	e.noteKnobs(block, family, k)
 	return nil
 }
 
@@ -167,6 +167,19 @@ func blockParams(k xchange.Knobs) map[string]float64 {
 	return out
 }
 
-func (e *Encoded) noteVerbatim(block xchange.Block, k xchange.Knobs) {
-	e.Verbatim = append(e.Verbatim, k.Names(block)...)
+// noteKnobs divides a block's carried values the way the block's family plays
+// them: the ones it has a knob for are copied at their value, and the rest are
+// named with the reason the knob gave, so a report never calls a value copied by a
+// block that ignored it.
+func (e *Encoded) noteKnobs(block xchange.Block, family string, k xchange.Knobs) {
+	used := usedBy(family, k)
+	verbatim := make(xchange.Knobs, len(used))
+	for _, canonical := range used {
+		verbatim[canonical] = k[canonical]
+	}
+	e.Verbatim = append(e.Verbatim, verbatim.Names(block)...)
+	e.Lost = append(e.Lost, xchange.UnplacedValuesBecause(block.Model, k, used,
+		func(canonical string, value xchange.Knob) (string, bool) {
+			return whyNot(block.Model, canonical, value)
+		})...)
 }

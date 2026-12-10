@@ -1,6 +1,7 @@
 package waza
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
@@ -50,5 +51,35 @@ func TestASHaredModulationBlockTakesWhatItIsGiven(t *testing.T) {
 	}
 	if !Carries("COMP", rate) {
 		t.Fatal("a model in the shared catalog answers like the catalog it comes from")
+	}
+}
+
+// TestABlockNamesWhatItIgnored: a delay has no tail knob, so a decay handed to it
+// must be named as staying behind instead of being reported as copied at its
+// value by a block that never reads it.
+func TestABlockNamesWhatItIgnored(t *testing.T) {
+	e := &Encoded{}
+	block := xchange.Block{Model: "MODULATE"}
+	k := xchange.Knobs{
+		"time":  {Value: 320, Unit: xchange.UnitMillisecond},
+		"decay": {Value: 1.6, Unit: xchange.UnitSecond},
+	}
+
+	e.noteKnobs(block, "delay", k)
+
+	if len(e.Verbatim) != 1 || e.Verbatim[0] != "MODULATE.time" {
+		t.Fatalf("verbatim = %v, want the delay's time and only that", e.Verbatim)
+	}
+	if len(e.Lost) != 1 || !strings.Contains(e.Lost[0], "decay") {
+		t.Fatalf("lost = %v, want the decay named as staying behind", e.Lost)
+	}
+}
+
+// TestAReversMeasureIsNamedWithTheUnitItReads: the Air's reverb counts its tail in
+// seconds, so a time handed to it in milliseconds says why it did not fit.
+func TestAReversMeasureIsNamedWithTheUnitItReads(t *testing.T) {
+	reason, ok := whyNot("HALL REVERB", "time", xchange.Knob{Value: 320, Unit: xchange.UnitMillisecond})
+	if !ok || !strings.Contains(reason, "Time") || !strings.Contains(reason, "seconds") {
+		t.Fatalf("reason = %q, %v; want the Time knob and the unit it reads", reason, ok)
 	}
 }

@@ -120,6 +120,14 @@ func UnplacedBecause(model, canonical string, knob Knob, because string) string 
 // order so a report never depends on map iteration. The model is the block's,
 // so the sentences read like the ones Carry writes.
 func UnplacedValues(model string, k Knobs, used []string) []string {
+	return UnplacedValuesBecause(model, k, used, nil)
+}
+
+// UnplacedValuesBecause is UnplacedValues with the device's own reason: reason
+// answers for a knob the target has but that measures the value in another unit,
+// and answers false when the target has no such knob - a knob that exists is not
+// the same news as one that does not.
+func UnplacedValuesBecause(model string, k Knobs, used []string, reason func(canonical string, knob Knob) (string, bool)) []string {
 	taken := make(map[string]bool, len(used))
 	for _, name := range used {
 		taken[name] = true
@@ -133,9 +141,52 @@ func UnplacedValues(model string, k Knobs, used []string) []string {
 	sort.Strings(names)
 	out := make([]string, 0, len(names))
 	for _, name := range names {
+		if because, ok := whyOf(reason, name, k[name]); ok {
+			out = append(out, UnplacedBecause(model, name, k[name], because))
+			continue
+		}
 		out = append(out, Unplaced(model, name, k[name]))
 	}
 	return out
+}
+
+// whyOf asks the device why it left a value behind, and says it did not answer
+// when there is nothing to ask.
+func whyOf(reason func(string, Knob) (string, bool), canonical string, knob Knob) (string, bool) {
+	if reason == nil {
+		return "", false
+	}
+	return reason(canonical, knob)
+}
+
+// WhyNotKnob is the sentence for a knob that exists but measures the value in
+// another unit: "its Decay knob is a percentage, not seconds".
+func WhyNotKnob(label string, knobUnit, valueUnit Unit) string {
+	return fmt.Sprintf("its %s knob is %s, not %s", label, unitName(knobUnit), unitName(valueUnit))
+}
+
+// unitName says a unit the way a sentence needs it, so a reader is told a knob is
+// a percentage rather than handed a symbol.
+func unitName(unit Unit) string {
+	switch unit {
+	case UnitPercent:
+		return "a percentage"
+	case UnitDecibel:
+		return "a level in decibels"
+	case UnitHertz:
+		return "a rate in hertz"
+	case UnitSecond:
+		return "seconds"
+	case UnitMillisecond:
+		return "milliseconds"
+	case UnitIndex:
+		return "a list of settings"
+	case UnitPerceptual:
+		return "a perceptual scale"
+	case UnitRaw:
+		return "a knob position"
+	}
+	return string(unit)
 }
 
 // Rounded reports the value measured in the given unit, rounded to a whole

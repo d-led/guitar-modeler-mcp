@@ -1,6 +1,7 @@
 package thr
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
@@ -42,5 +43,18 @@ func TestALevelReachesAPercentageKnob(t *testing.T) {
 	level := xchange.Param{Name: "Mix", Canonical: "mix", Unit: xchange.UnitDecibel, Value: -6}
 	if !Carries("Digital Delay", level) {
 		t.Fatal("an echo's mix knob takes a level measured in decibels")
+	}
+}
+
+// TestTheReportSaysHowAKnobMeasuresDifferently: a reverb's decay knob exists, so
+// telling a reader there is no such knob would be wrong - it is measured in
+// per cent where the recording measured seconds.
+func TestTheReportSaysHowAKnobMeasuresDifferently(t *testing.T) {
+	reason, ok := whyNot("Hall", "decay", xchange.Knob{Value: 1.6, Unit: xchange.UnitSecond})
+	if !ok || !strings.Contains(reason, "Decay") || !strings.Contains(reason, "seconds") {
+		t.Fatalf("reason = %q, %v; want the Decay knob and the unit it reads", reason, ok)
+	}
+	if _, ok := whyNot("Hall", "feedback", xchange.Knob{Value: 40, Unit: xchange.UnitPercent}); ok {
+		t.Fatal("a reverb has no feedback knob, so the plain sentence stands")
 	}
 }
