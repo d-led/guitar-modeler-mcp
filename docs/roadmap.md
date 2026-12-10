@@ -101,10 +101,10 @@ Still open:
   class. The slots themselves have names where the manual gives them: ten on the
   GE200 and on the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic GE150, all
   behind the factory cabinets. The GE100 Pro's own slots stay unnamed: its manual
-carries the model lists in a subset font whose letters come out of the PDF as
-other characters, and its product page says only that the block takes third-party
-IR files, so a preset on one of those slots reads back as a cabinet nobody can
-  name.
+  carries the model lists in a subset font whose letters come out of the PDF as
+  other characters, and its product page says only that the block takes
+  third-party IR files, so a preset on one of those slots reads back as a cabinet
+  nobody can name.
   A test holds this: a named cabinet either states its speakers or is listed as a
   documented exception.
 - **A cabinet that states nothing** is read from a catalog that models the same
