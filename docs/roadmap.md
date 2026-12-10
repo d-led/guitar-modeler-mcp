@@ -160,7 +160,10 @@ are never dropped in silence either way - only chosen less well. The Gigboard an
 the GP-200 now say which knob declined and why: "A-Chorus: rate = 0 Hz stays where
 the device has it, because its Rate knob takes 0.1 to 10 Hz", or that the knob is
 measured in another unit or offers a fixed list of settings, rather than claiming
-there is no such knob.
+there is no such knob. The THR and the Waza Air say it too: the THR's reverb
+reports "Plate: decay = 1.6 s stays where the device has it, because its Decay
+knob is a percentage, not seconds", and the Air no longer calls a value copied by
+a block that never reads it.
 
 **The Mooer's MOD slots have no names** (found 2026-12-08). Its catalog names each
 model's knobs ("FLANGER: Rate, Mix, Feedback"), but the module's fields are
