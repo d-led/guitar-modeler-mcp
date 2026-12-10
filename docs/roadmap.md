@@ -110,13 +110,14 @@ Still open:
   hand in the intermediate preset.
 - **More than one block per kind.** Neither the library nor the configurator
   builds a two-amp or dual-delay chain.
-- **A gain class per model, where the catalog states none.** A GP-200 or GE100 Pro
-  amp carries the device's kind (guitar or bass) and not its character, so a
-  draft borrows the class of the hardware the model stands for, read from another
-  device's catalog through `ingredients.characterFrom`; when no device models
-  that hardware either, the amp's own gain knob decides. A per-model table would
-  be better than a borrow, and needs a citable source - a manual page listing
-  each amp's character, not memory of what the model is called.
+- **A gain class per model, where the catalog states none.** The GP-200's manual
+  settles it: its effect list names every amp's category - Clean, Drive, Hi Gain,
+  Bass, Acoustic - so `amp_types.go` carries that table (64 guitar amps, 5 bass,
+  2 acoustic preamps, and the five NAM slots that have no category) and the
+  vendor's own word now outranks a class borrowed from another catalog. Drive is
+  crunch; Bass and Acoustic are not guitar gain stages and carry no class. A Mooer
+  model still has no per-model category: its catalogs map model names onto
+  hardware but state no tier, so the borrow stays for it.
 
 ## A bass recipe on a device that does not tag its bass amps
 

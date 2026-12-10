@@ -392,6 +392,48 @@ func SharedModels(left, right map[string]bool) int {
 	return count
 }
 
+// channelMarkers are the short words a model name uses to say which channel of
+// an amp it is: the GP-200 lists one amp's clean, drive and lead channels as
+// "L-Star CL", "L-Star OD" and "Solo100 LD".
+var channelMarkers = map[string]bool{"cl": true, "od": true, "ld": true, "tb": true}
+
+// ChannelMarker is the channel a model's name states, or "" when it states
+// none. Hardware words answer what hardware a model stands for; the channel
+// answers which model of that hardware, and it is all two siblings differ in.
+func ChannelMarker(name string) string {
+	for _, word := range strings.FieldsFunc(strings.ToLower(name), notWord) {
+		if channelMarkers[word] {
+			return word
+		}
+	}
+	return ""
+}
+
+// romanNumerals are how amp makers number the models of a family, against the
+// digits the digital modellers use for the same amp: a Mesa/Boogie "Mark IV" is
+// the GP-200's "Mess4".
+var romanNumerals = map[string]string{
+	"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5",
+	"vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10",
+}
+
+// ModelNumbers are the numbers a model's name states, roman or arabic. Two
+// models of one family are told apart by them - a Mark IIC+ is not a Mark IV -
+// and both spellings mean the same amp.
+func ModelNumbers(name string) map[string]bool {
+	numbers := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(name), notWord) {
+		if digit, ok := romanNumerals[word]; ok {
+			numbers[digit] = true
+			continue
+		}
+		for _, run := range strings.FieldsFunc(word, func(r rune) bool { return r < '0' || r > '9' }) {
+			numbers[run] = true
+		}
+	}
+	return numbers
+}
+
 // genericGearWords are what a description says about the kind of thing rather
 // than about which one it is.
 var genericGearWords = map[string]bool{

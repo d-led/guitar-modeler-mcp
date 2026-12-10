@@ -6,24 +6,32 @@ import "testing"
 // tool's own catalogs as its knowledge base, so hardware a device does not tag
 // can still be classed by the device that models it.
 func TestAHardwareClassIsReadFromWhicheverCatalogStatesIt(t *testing.T) {
-	character, ok := CharacterOf("Engl Powerball")
-
-	if !ok {
-		t.Fatal("the Gigboard models an Engl Powerball, so its class is known")
+	cases := []struct{ hardware, class string }{
+		{"Fender '65 Twin Reverb", "clean"},
+		// The Powerball's lead channel is classed by the GP-200's manual, which
+		// names it Hi Gain; no other catalog states that channel at all.
+		{"Engl Powerball II channel 4", "highgain"},
 	}
-	if character.Gain != "clean" {
-		t.Errorf("the Powerball II's clean channel is classed clean, read %q", character.Gain)
-	}
-	if character.Model == "" {
-		t.Error("the answer should name the model that states the class")
+	for _, c := range cases {
+		character, ok := CharacterOf(c.hardware)
+		if !ok {
+			t.Errorf("no catalog classes %s", c.hardware)
+			continue
+		}
+		if character.Gain != c.class {
+			t.Errorf("%s is classed %q, read %q from %s", c.hardware, c.class, character.Gain, character.Model)
+		}
+		if character.Model == "" {
+			t.Errorf("the answer for %s should name the model that states the class", c.hardware)
+		}
 	}
 }
 
 // TestABrandAloneIsNoGainCharacter: one shared word is usually only the make, and
 // a make is not a class, so hardware nobody documents stays unread.
 func TestABrandAloneIsNoGainCharacter(t *testing.T) {
-	if character, ok := CharacterOf("Marshall JMP50"); ok {
-		t.Errorf("no catalog states a JMP50's class, read %q from %s", character.Gain, character.Model)
+	if character, ok := CharacterOf("Fender Roc Pro 1000"); ok {
+		t.Errorf("no catalog states a Roc Pro's class, read %q from %s", character.Gain, character.Model)
 	}
 }
 
@@ -56,14 +64,18 @@ func TestAnUnknownCabinetStatesNoSize(t *testing.T) {
 	}
 }
 
-// TestAMakeIsNotAClass: the Lone Star's clean channel and a Mark's drive channel
-// share only the make, so one must not be classed as the other.
+// TestAMakeIsNotAClass: the Lone Star's clean channel and its drive channel
+// share every word but the channel, so one must never be classed as the other.
 func TestAMakeIsNotAClass(t *testing.T) {
 	if character, ok := CharacterOf("L-Star CL Mesa/Boogie® Lone Star™ (Clean)"); ok && character.Gain != "clean" {
 		t.Errorf("the description says clean, read %q", character.Gain)
 	}
-	if character, ok := CharacterOf("L-Star OD Mesa/Boogie Lone Star"); ok {
-		t.Errorf("only the make is shared with a Mark, read %q from %s", character.Gain, character.Model)
+	character, ok := CharacterOf("L-Star OD Mesa/Boogie Lone Star")
+	if !ok {
+		t.Fatal("the GP-200 models the Lone Star's drive channel")
+	}
+	if character.Gain == "clean" {
+		t.Errorf("the drive channel read the clean channel's class from %s", character.Model)
 	}
 }
 

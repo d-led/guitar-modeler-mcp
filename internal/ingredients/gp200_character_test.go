@@ -6,19 +6,38 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 )
 
-// TestAGP200AmpBorrowsTheClassOfTheHardwareItStandsFor: the GP-200's own catalog
-// names the hardware ("UK 800": Marshall JCM800) but never says how hard it
-// drives, so without another catalog's answer a GP-200 amp carries no gain class
-// at all and cannot answer a request for a crunch amp.
-func TestAGP200AmpBorrowsTheClassOfTheHardwareItStandsFor(t *testing.T) {
-	amp, ok := gp200AmpNamed("UK 800")
-	if !ok {
-		t.Fatal("the GP-200 catalog has no UK 800")
+// TestAGP200AmpCarriesTheClassTheManualStates: the device's manual names each
+// amp's category - Clean, Drive or Hi Gain - and that is the vendor's own word
+// about its own model, so it outranks a class another catalog states for the
+// same hardware.
+func TestAGP200AmpCarriesTheClassTheManualStates(t *testing.T) {
+	want := map[string]string{
+		"J-120 CL": "clean",
+		"Tweedy":   "clean",
+		"UK 800":   "crunch",   // the manual's Drive
+		"EV 51":    "highgain", // the manual's Hi Gain
+		"Bog RedV": "highgain",
 	}
-	switch gain := cookbook.GainOf(amp.Tags); gain {
-	case "crunch", "highgain":
-	default:
-		t.Fatalf("UK 800 (Marshall JCM800) carries gain %q, want the class another catalog states", gain)
+	for name, class := range want {
+		amp, ok := gp200AmpNamed(name)
+		if !ok {
+			t.Fatalf("the GP-200 catalog has no %s", name)
+		}
+		if gain := cookbook.GainOf(amp.Tags); gain != class {
+			t.Errorf("%s carries gain %q, want %q", name, gain, class)
+		}
+	}
+}
+
+// TestAGP200AcousticPreampCarriesNoGainClass: the manual's Acoustic preamps are
+// not guitar gain stages, so a clean or crunch request must not land on one.
+func TestAGP200AcousticPreampCarriesNoGainClass(t *testing.T) {
+	amp, ok := gp200AmpNamed("AC Pre")
+	if !ok {
+		t.Fatal("the GP-200 catalog has no AC Pre")
+	}
+	if gain := cookbook.GainOf(amp.Tags); gain != "" {
+		t.Errorf("an acoustic preamp carries gain %q, want none", gain)
 	}
 }
 

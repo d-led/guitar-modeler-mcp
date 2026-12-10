@@ -97,10 +97,39 @@ func characterFrom(catalogs [][]cookbook.Ingredient, hardware string) (Character
 			if gain == "" || match <= score || cookbook.SharedModels(wanted, theirs) == 0 {
 				continue
 			}
+			// The channels of one amp share every hardware word and differ only in
+			// a short marker (CL, OD, LD), and the models of one family differ in
+			// their number (a Mark IIC+ is not a Mark IV): a candidate that names
+			// another channel or another number is another amp's sound.
+			if !sameModel(hardware, item.Name) {
+				continue
+			}
 			best, score = Character{Gain: gain, Model: item.Name}, match
 		}
 	}
 	return best, score >= characterEvidence
+}
+
+// sameModel reports whether a candidate model is the one a hardware string
+// names rather than a sibling of it. A marker a name omits says nothing, so it
+// agrees with everything.
+func sameModel(hardware, candidate string) bool {
+	wanted, theirs := cookbook.ChannelMarker(hardware), cookbook.ChannelMarker(candidate)
+	if wanted != "" && theirs != "" && wanted != theirs {
+		return false
+	}
+	return numbersAgree(cookbook.ModelNumbers(hardware), cookbook.ModelNumbers(candidate))
+}
+
+// numbersAgree reports whether a candidate's numbers are the query's: a model
+// that states a number the query does not is another model of the family.
+func numbersAgree(wanted, theirs map[string]bool) bool {
+	for number := range theirs {
+		if !wanted[number] {
+			return false
+		}
+	}
+	return true
 }
 
 // Cabinet is the speaker configuration the catalogs state for a cabinet's
@@ -423,21 +452,49 @@ func gp200BassAmp(name, ref string) bool {
 		strings.Contains(strings.ToLower(ref), "bass amp")
 }
 
-// gp200Ingredient reduces one catalog entry. The GP-200's own catalog names the
-// hardware a model stands for but never says how hard it drives, so an amp
-// borrows the class another catalog states for that hardware - the same rule
-// Harvest applies to a preset whose device says nothing.
+// gp200Ingredient reduces one catalog entry. An amp's gain class is the
+// manual's own category where it states one, and otherwise what another
+// catalog says about the hardware the model stands for - the same rule Harvest
+// applies to a preset whose device says nothing.
 func gp200Ingredient(device, kind, primary string, e gp200.Effect, others [][]cookbook.Ingredient) cookbook.Ingredient {
 	ref := gp200.InspiredBy(e.Name)
 	gain := ""
 	if kind == cookbook.KindAmp {
-		if character, ok := characterFrom(others, e.Name+" "+ref); ok {
-			gain = character.Gain
-		}
+		gain = gp200Gain(e.Name, ref, others)
 	}
 	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Module)
 	in.Params = gp200ParamNames(e.Code)
 	return in
+}
+
+// gp200Gain is the gain class of an amp. The manual's own category wins over a
+// class another device's catalog states for the same hardware: a vendor naming
+// its own model's gain stage is the better witness, and the borrow stays only
+// for a model the manual does not categorize at all (a NAM slot).
+func gp200Gain(name, ref string, others [][]cookbook.Ingredient) string {
+	if category, ok := gp200.AmpType(name); ok {
+		return gainFromAmpType(category)
+	}
+	if character, ok := characterFrom(others, name+" "+ref); ok {
+		return character.Gain
+	}
+	return ""
+}
+
+// gainFromAmpType maps the manual's categories onto the classes this tool
+// speaks. Drive is crunch - a driven channel, not yet the saturated lead that
+// makes a Hi Gain model - and Bass and Acoustic are not guitar gain stages, so
+// they carry no class.
+func gainFromAmpType(category string) string {
+	switch category {
+	case "Clean":
+		return "clean"
+	case "Drive":
+		return "crunch"
+	case "Hi Gain":
+		return "highgain"
+	}
+	return ""
 }
 
 // gp200ParamNames returns the effect's parameter names in a stable order, or
