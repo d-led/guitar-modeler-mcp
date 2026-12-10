@@ -734,6 +734,13 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 	if block, ok := s.cabOfHardware(); ok {
 		return block, true, nil
 	}
+	if s.wantsBass() {
+		if chosen, ok := s.bassCab(); ok {
+			s.note("a bass tone takes a bass cabinet, so %s, the %s's first, stands in",
+				chosen.Name, s.deviceName())
+			return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+		}
+	}
 	if class, ok := s.cabClass(); ok {
 		return s.cabOfClass(class)
 	}
@@ -744,6 +751,25 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 	}
 	s.noteNoCab(chosen)
 	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+}
+
+// wantsBass reports whether the draft asks for a bass amplifier, which decides
+// what kind of speaker stands in for one.
+func (s *sketch) wantsBass() bool {
+	ing, ok := s.ampIngredient()
+	return ok && ing.Kind == cookbook.KindBassAmp
+}
+
+// bassCab is the first cabinet the catalog itself names a bass cabinet. Its
+// hardware says so, and a guitar 4x12 - or the catalog's first cab, a 1x6 -
+// would be the wrong speaker for a bass amp.
+func (s *sketch) bassCab() (cookbook.Ingredient, bool) {
+	for _, ing := range s.catalog {
+		if ing.Kind == cookbook.KindCab && cookbook.IsBassCab(ing.Ref) {
+			return ing, true
+		}
+	}
+	return cookbook.Ingredient{}, false
 }
 
 // noteNoCab says why the catalogue's first cabinet stood in, which is a different

@@ -550,6 +550,27 @@ func TestABassRecordingDoesNotHuntForACleanAmp(t *testing.T) {
 	}
 }
 
+// TestABassToneTakesABassCabinet: the GP-200's catalog names ten bass cabinets,
+// and its first cab is a guitar 4x12, so a bass draft stood a guitar speaker in
+// for a bass amp.
+func TestABassToneTakesABassCabinet(t *testing.T) {
+	bass := recipe.Recipe{
+		Instrument:  "bass",
+		GainClass:   "bass",
+		Ingredients: []recipe.Ingredient{{Kind: cookbook.KindBassAmp, Tag: "bass", Reason: "words", Confidence: 1}},
+	}
+
+	result, err := FromRecipe(bass, nil, "gp200", "Low")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+
+	cab := blockOfRole(t, result.Preset.Blocks(), xchange.RoleCab)
+	if !strings.Contains(strings.ToLower(cab.BasedOn), "bass cabinet") {
+		t.Fatalf("cab = %q (%s), want a bass cabinet", cab.Model, cab.BasedOn)
+	}
+}
+
 // TestADeviceWithoutABassAmpStillTakesABassTone: the GE200's catalog has no
 // bass amp at all, and refusing the draft leaves the player with nothing. An amp
 // it does have stands in, and the draft says the device has no bass amp.

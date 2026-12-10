@@ -401,6 +401,14 @@ func ModelWords(text string) []string {
 	return strings.Fields(strings.ToLower(text))
 }
 
+// IsBassCab reports whether a cabinet's hardware text says it is a bass cabinet.
+// The catalogs write it out - a David Eden 1x15 "bass cabinet" - while a cab that
+// merely bears a bass amplifier's name, like a 4x10 Tweed Bass standing for the
+// Fender Bassman, is a guitar cabinet.
+func IsBassCab(ref string) bool {
+	return strings.Contains(strings.ToLower(ref), "bass cabinet")
+}
+
 // channelMarkers are the short words a model name uses to say which channel of
 // an amp it is: the GP-200 lists one amp's clean, drive and lead channels as
 // "L-Star CL", "L-Star OD" and "Solo100 LD".
