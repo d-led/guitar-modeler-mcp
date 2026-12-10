@@ -330,8 +330,11 @@ func TestASketchNamesTheSpeakerItCouldNotMeasure(t *testing.T) {
 	}
 }
 
+// TestASketchNamesTheToneKnobsTheDeviceHasNotBeenCheckedFor: a device whose panel
+// nobody verified keeps its own tone and the draft says which device that was, so
+// nobody reads the defaults as the recording's tone.
 func TestASketchNamesTheToneKnobsTheDeviceHasNotBeenCheckedFor(t *testing.T) {
-	result, err := FromProfile(drivenReverb(), "wazaair", "Riff")
+	result, err := FromProfile(drivenReverb(), "quad-cortex", "Riff")
 	if err != nil {
 		t.Fatalf("FromProfile: %v", err)
 	}
@@ -342,6 +345,23 @@ func TestASketchNamesTheToneKnobsTheDeviceHasNotBeenCheckedFor(t *testing.T) {
 	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
 	if len(amp.Params) != 0 {
 		t.Fatalf("amp %q sets %+v on a panel nobody checked", amp.Model, amp.Params)
+	}
+}
+
+// TestABossWazaAirDraftCarriesTheMeasuredDial: the Air's amp panel has been
+// checked - Gain, Bass, Middle, Treble and Presence, with Volume as its output -
+// so a recording's dial reaches it.
+func TestABossWazaAirDraftCarriesTheMeasuredDial(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "wazaair", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+	if noteContains(result.Notes, "no verified knob row") {
+		t.Fatalf("notes = %v, want the checked Air panel used", result.Notes)
+	}
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
+	if len(amp.Params) == 0 {
+		t.Fatalf("amp %q sets no tone knobs from the recording", amp.Model)
 	}
 }
 

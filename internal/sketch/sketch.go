@@ -1097,6 +1097,7 @@ var panelName = map[string]string{
 	"ge150pro": "ge150",
 	"ge200":    "ge150",
 	"ge100pro": "ge150",
+	"gp200lt":  "gp200",
 }
 
 func (s *sketch) note(format string, args ...any) {

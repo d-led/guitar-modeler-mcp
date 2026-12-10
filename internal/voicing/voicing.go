@@ -273,7 +273,12 @@ func capabilities() []struct {
 		{
 			device: "gp200", display: "Valeton GP-200",
 			knobs: []string{"gain", "bass", "mid", "treble", "presence"},
-			notes: []string{"61 amp models carry Middle and 46 carry Presence; the rest have only bass and treble", "Volume is the amp's output, so it is not a tone knob"},
+			notes: []string{"61 amp models carry Middle and 46 carry Presence; the rest have only bass and treble", "Volume is the amp's output, so it is not a tone knob", "the GP-200 LT carries the same amp models, so this row describes it too"},
+		},
+		{
+			device: "wazaair", display: "BOSS Waza Air",
+			knobs: []string{"gain", "bass", "mid", "treble", "presence"},
+			notes: []string{"Volume is the amp's output, so it is not a tone knob", "the Air models no cabinet, so a speaker cannot be set"},
 		},
 	}
 }
