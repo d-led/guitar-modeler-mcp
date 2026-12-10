@@ -69,25 +69,11 @@ func Carries(model device.Model, target string, param xchange.Param) bool {
 	}
 	effect, _ := model.EffectIndex(module, target)
 	for _, f := range knobFields(model, module, effect) {
-		if canonicalOf(f) == param.Canonical && takes(f, param) {
+		if canonicalOf(f) == param.Canonical && xchange.Takes(f.unit, param) {
 			return true
 		}
 	}
 	return false
-}
-
-// takes is the test a knob applies to a value: the knob's own unit, a dial
-// position on a percentage knob, or a measured level made into the fraction a
-// percentage means.
-func takes(f field, param xchange.Param) bool {
-	if param.Unit == xchange.UnitRaw {
-		_, ok := param.Position()
-		return ok && f.unit == xchange.UnitPercent
-	}
-	if param.Unit == xchange.UnitDecibel && xchange.IsLevelKnob(param.Canonical) {
-		return f.unit == xchange.UnitPercent
-	}
-	return f.unit == param.Unit
 }
 
 // moduleKnobs lists each module's knobs in the order the device shows them.

@@ -148,13 +148,17 @@ recording now drafts onto the GP-200 with one of those five (`Classic Bass`), an
 A measurement is placed when a knob on the target measures the same thing, and
 named when none does - `not_carried` reads "Plate: decay = 1.6 s stays where the
 device has it, because no knob there takes it". The forward question ("does this
-model's knob take this measurement", answered per device by `convert.Carries`)
-exists only for the Gigboard, the GP-200 and the Mooer; for the THR, the Waza Air
-and Quad Cortex a draft keeps the catalog's own order, so it may pick a model
-whose knob cannot take the measurement when another model's could. The values are
-never dropped in silence either way - only chosen less well. The Gigboard and the
-GP-200 now say which knob declined and why: "A-Chorus: rate = 0 Hz stays where the
-device has it, because its Rate knob takes 0.1 to 10 Hz", or that the knob is
+model's knob take this measurement", answered per device by `convert.Carries`) is
+answered for every unit that takes a preset file: the Gigboard and the GP-200 read
+it from their own knob tables, the Mooer from the model's module, and the THR and
+the Waza Air from the block a model belongs to, because neither Yamaha nor Boss
+publishes the knobs of each of its effect programs. So a measured repeat lands on
+the THR's echo and not on a modulation program, and on the Waza Air's delay and not
+on its reverb, whose time counts seconds. The Quad Cortex answers nothing: it takes
+presets through Cortex Cloud, not a file, so no draft is written there. The values
+are never dropped in silence either way - only chosen less well. The Gigboard and
+the GP-200 now say which knob declined and why: "A-Chorus: rate = 0 Hz stays where
+the device has it, because its Rate knob takes 0.1 to 10 Hz", or that the knob is
 measured in another unit or offers a fixed list of settings, rather than claiming
 there is no such knob.
 

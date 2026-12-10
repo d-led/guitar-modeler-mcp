@@ -34,6 +34,22 @@ func IsLevelKnob(canonical string) bool {
 	return false
 }
 
+// Takes reports whether a knob that measures in unit takes the value as it
+// stands: the knob's own unit, a dial position on a percentage knob, or a
+// measured level made into the fraction a percentage means. Every writer applies
+// this rule, so a chooser that asks it cannot pick a model whose knob the writer
+// would leave at its own default.
+func Takes(unit Unit, param Param) bool {
+	if param.Unit == UnitRaw {
+		_, ok := param.Position()
+		return ok && unit == UnitPercent
+	}
+	if param.Unit == UnitDecibel && IsLevelKnob(param.Canonical) {
+		return unit == UnitPercent
+	}
+	return unit == param.Unit
+}
+
 // Carry reads the block's values for the given canonical knobs. A unitless
 // value travels as its dial position on a percent scale, and a unit no encoder
 // can take is left out rather than guessed.
