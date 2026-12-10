@@ -71,7 +71,7 @@ func blockOf(model device.Model, p device.Preset, module string) (xchange.Block,
 		BasedOn: inspiredBy(model, module, name),
 		Role:    roleOf(module, name),
 		Enabled: true,
-		Params:  paramsOf(p, module),
+		Params:  paramsOf(model, p, module, typeID),
 	}, true
 }
 
@@ -129,9 +129,12 @@ func inspiredBy(model device.Model, module, name string) string {
 	return based
 }
 
-// paramsOf reads a module's knobs into neutral parameters.
-func paramsOf(p device.Preset, module string) []xchange.Param {
-	fields := moduleKnobs[module]
+// paramsOf reads a module's knobs into neutral parameters, from the table of the
+// knobs the device really stores: the GE100 Pro keeps LOW CUT, HIGH CUT, ROOM and
+// four delay knobs where the shared layout names other ones, and reading those
+// numbers as the shared knobs would invent values the device never showed.
+func paramsOf(model device.Model, p device.Preset, module string, effect uint8) []xchange.Param {
+	fields := knobFields(model, module, effect)
 	out := make([]xchange.Param, 0, len(fields))
 	for _, f := range fields {
 		out = append(out, param(f, f.load(p)))

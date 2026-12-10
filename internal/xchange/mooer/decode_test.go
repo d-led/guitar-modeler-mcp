@@ -80,6 +80,70 @@ func TestASelectorKeepsItsOptionIndex(t *testing.T) {
 	}
 }
 
+// TestTheGE100ProCabKeepsItsOwnKnobs: the GE100 Pro's cab block carries LOW CUT,
+// HIGH CUT and ROOM, while the shared layout's four numbers are the mic, centre,
+// distance and tube of the other units. Reading them as those knobs invents four
+// values the device never showed, and writing them back is refused.
+func TestTheGE100ProCabKeepsItsOwnKnobs(t *testing.T) {
+	model, ok := device.ModelByName("ge100pro")
+	if !ok {
+		t.Fatal("the GE100 Pro should be in the model list")
+	}
+	p := device.New()
+	p.Cab.Mic, p.Cab.Center = 2, 55
+	p.Cab.Enabled = true
+
+	block, ok := blockOf(model, p, "cab")
+	if !ok {
+		t.Fatal("the cab module should carry a block")
+	}
+
+	if len(block.Params) != 0 {
+		t.Fatalf("cab params = %+v, want none: those numbers are the device's own knobs", block.Params)
+	}
+}
+
+// TestTheGE100ProDelayReadsItsFourKnobs: its delay stores four knobs, and the
+// shared record has six fields, so the two extras were read as Param5 and Param6 -
+// numbers the device never showed, and which its writer then refused.
+func TestTheGE100ProDelayReadsItsFourKnobs(t *testing.T) {
+	model, ok := device.ModelByName("ge100pro")
+	if !ok {
+		t.Fatal("the GE100 Pro should be in the model list")
+	}
+	p := device.New()
+	p.Delay.TimeMS, p.Delay.Feedback = 420, 55
+	p.Delay.Enabled = true
+
+	block, ok := blockOf(model, p, "delay")
+	if !ok {
+		t.Fatal("the delay module should carry a block")
+	}
+
+	var names []string
+	for _, param := range block.Params {
+		names = append(names, param.Name)
+	}
+	if want := []string{"Level", "Feedback", "Time", "Subdivision"}; !equalStrings(names, want) {
+		t.Fatalf("delay knobs = %v, want %v", names, want)
+	}
+	if time := paramNamed(t, block.Params, "time"); time.Value != 420 {
+		t.Fatalf("time = %v, want the stored 420 ms", time.Value)
+	}
+}
+
+func equalStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 func TestDecodeWalksTheChainInOrder(t *testing.T) {
 	// given a preset with an amp, a cab and a delay switched on
 	model := device.Models()[0]

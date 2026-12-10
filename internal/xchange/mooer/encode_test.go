@@ -77,6 +77,42 @@ func TestEncodeSurvivesTheDeviceFile(t *testing.T) {
 	}
 }
 
+// TestACabKnobTheDeviceKeepsItselfIsNamed: the GE100 Pro's cab block has no mic,
+// centre, distance or tube - it carries LOW CUT, HIGH CUT and ROOM instead - so a
+// mic read off another Mooer is named in the report. It used to refuse the whole
+// preset, which made a GE100 Pro preset impossible to write back.
+func TestACabKnobTheDeviceKeepsItselfIsNamed(t *testing.T) {
+	ge200 := device.Default()
+	p := device.New()
+	p.Name = "Cab"
+	device.SetModule(&p, "amp", 3, true)
+	device.SetModule(&p, "cab", 2, true)
+	p.Cab.Center = 55
+	neutral, err := Decode(ge200, p)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	ge100, ok := device.ModelByName("ge100pro")
+	if !ok {
+		t.Fatal("the GE100 Pro should be in the model list")
+	}
+
+	encoded, err := roundTrip(ge100, neutral)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	if encoded.Spec.Cab == "" {
+		t.Fatal("the cab should be placed")
+	}
+	if len(encoded.Spec.CabParams) != 0 {
+		t.Fatalf("cab params = %v, want none: that cab has no mic knob", encoded.Spec.CabParams)
+	}
+	if !strings.Contains(strings.Join(encoded.Lost, "\n"), ": center = 55") {
+		t.Fatalf("lost = %v, want the mic knob named as staying behind", encoded.Lost)
+	}
+}
+
 func TestEncodeRefusesASecondAmp(t *testing.T) {
 	// given a neutral preset whose chain carries two amps
 	model := device.Default()

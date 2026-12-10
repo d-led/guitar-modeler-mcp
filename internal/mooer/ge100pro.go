@@ -16,6 +16,7 @@ func ge100pro() Model {
 		// bank - so a bank is where a song's variations live.
 		Banks:            50,
 		PositionsPerBank: 3,
+		Knobs:            GE100ProKnobs,
 		codec:            ge100ProCodec{},
 		Amps:             ge100ProAmpItems(),
 		Cabs:             ge100ProCabItems(),

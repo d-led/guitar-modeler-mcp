@@ -468,3 +468,21 @@ func applyReverbSlot(p *Preset, slot ge100ProSlot, v map[string]uint16) {
 		Decay: byteValue(v, "decay"), Tone: byteValue(v, "tone"),
 	}
 }
+
+// GE100ProKnobs names the knobs the device stores in one module, for the model a
+// preset's index selects. It is the editor's own table rather than the shared
+// preset's fields: the cab stores LOW CUT, HIGH CUT and ROOM (three frequencies
+// and a room the neutral preset has no field for) and the delay four knobs
+// where the shared record carries six.
+func GE100ProKnobs(module string, effect uint8) []string {
+	m, ok := ge100ProModules[module]
+	if !ok {
+		return nil
+	}
+	knobs := m.knobsOf(effect)
+	names := make([]string, 0, len(knobs))
+	for _, k := range knobs {
+		names = append(names, k.key)
+	}
+	return names
+}

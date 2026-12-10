@@ -36,6 +36,29 @@ func millis(label, key string, load func(device.Preset) float64) field {
 // holds canonical names, finds it.
 func canonicalOf(f field) string { return cookbook.Canonical(f.label) }
 
+// knobFields is the module's knobs as this device stores them, for the model its
+// preset selects: the shared preset's own fields, or the device's list where its
+// layout differs. Both name a knob by the same key - the one the device package's
+// applier expects - so the shared table supplies the label, the unit and where the
+// value is stored, and the device's list decides which of them it has.
+func knobFields(model device.Model, module string, effect uint8) []field {
+	shared := moduleKnobs[module]
+	if model.Knobs == nil {
+		return shared
+	}
+	names := model.Knobs(module, effect)
+	out := make([]field, 0, len(names))
+	for _, name := range names {
+		for _, f := range shared {
+			if f.key == name {
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	return out
+}
+
 // Carries reports whether a module's knobs take a value as it stands, which is
 // the test the writer applies. A chooser asks it before it picks a model, so a
 // measured time lands on a model that plays it.
@@ -44,7 +67,8 @@ func Carries(model device.Model, target string, param xchange.Param) bool {
 	if !ok {
 		return false
 	}
-	for _, f := range moduleKnobs[module] {
+	effect, _ := model.EffectIndex(module, target)
+	for _, f := range knobFields(model, module, effect) {
 		if canonicalOf(f) == param.Canonical && takes(f, param) {
 			return true
 		}

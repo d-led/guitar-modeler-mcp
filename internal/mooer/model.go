@@ -44,6 +44,12 @@ type Model struct {
 	Cabs []Item `json:"cabs"`
 	// Effects is each module's effect list in effect_type index order.
 	Effects map[string][]Item `json:"effects"`
+	// Knobs names the knobs the device really stores in a module, in wire order,
+	// for the model its preset selects. It is nil for a device whose modules store
+	// the shared preset's own knobs. The GE100 Pro's cab carries LOW CUT, HIGH CUT
+	// and ROOM - none of them a field the neutral preset has - and its delay four
+	// knobs where the shared record has six.
+	Knobs func(module string, effect uint8) []string `json:"-"`
 	// codec renders and reads this device's .mo files. It is set by the device's
 	// own constructor and is not part of the catalog data.
 	codec codec

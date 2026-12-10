@@ -46,22 +46,16 @@ func (e *Encoded) place(model device.Model, entry plan.Entry, block xchange.Bloc
 			return fmt.Errorf("the %s has one amp", model.Display)
 		}
 		taken["amp"] = true
-		k, lost := xchange.Carry(block, entry.Carried)
-		e.Lost = append(e.Lost, lost...)
 		e.Spec.Amp = entry.Target
-		e.Spec.AmpParams = carried("amp", k)
-		e.noteVerbatim(block, "amp", k)
+		e.Spec.AmpParams = e.carryOnto(model, "amp", block, entry)
 		return nil
 	case xchange.RoleCab:
 		if taken["cab"] {
 			return fmt.Errorf("the %s has one cab", model.Display)
 		}
 		taken["cab"] = true
-		k, lost := xchange.Carry(block, entry.Carried)
-		e.Lost = append(e.Lost, lost...)
 		e.Spec.Cab = entry.Target
-		e.Spec.CabParams = carried("cab", k)
-		e.noteVerbatim(block, "cab", k)
+		e.Spec.CabParams = e.carryOnto(model, "cab", block, entry)
 		return nil
 	case xchange.RoleFX:
 		return e.placeFX(model, entry, block, taken)
@@ -80,12 +74,10 @@ func (e *Encoded) placeFX(model device.Model, entry plan.Entry, block xchange.Bl
 		return fmt.Errorf("the %s's %s block is taken", model.Display, module)
 	}
 	taken[module] = true
-	k, lost := xchange.Carry(block, entry.Carried)
-	e.Lost = append(e.Lost, lost...)
 	e.Spec.FX = append(e.Spec.FX, device.FXSpec{
-		Module: module, Type: entry.Target, Enabled: block.Enabled, Params: carried(module, k),
+		Module: module, Type: entry.Target, Enabled: block.Enabled,
+		Params: e.carryOnto(model, module, block, entry),
 	})
-	e.noteVerbatim(block, module, k)
 	return nil
 }
 
@@ -102,10 +94,27 @@ func moduleFor(model device.Model, name string) (string, bool) {
 	return "", false
 }
 
-// carried copies the knobs whose unit the target module's field is measured in.
-func carried(module string, k xchange.Knobs) device.Params {
+// carryOnto puts a planned block's knobs onto the target module and says which
+// values stayed behind: a knob the module has not got, or one measured
+// differently, or a knob the model stores its own way - the GE100 Pro's cab has
+// no mic knob at all, so a mic read off another unit is named rather than lost in
+// silence.
+func (e *Encoded) carryOnto(model device.Model, module string, block xchange.Block, entry plan.Entry) device.Params {
+	k, lost := xchange.Carry(block, entry.Carried)
+	e.Lost = append(e.Lost, lost...)
+	params, placed := carried(model, module, entry.Target, k)
+	e.Lost = append(e.Lost, xchange.UnplacedValues(block.Model, k, placed)...)
+	e.noteVerbatim(model, block, module, entry.Target, k)
+	return params
+}
+
+// carried copies the knobs whose unit the target module's field is measured in,
+// and names the ones it placed so the caller can report the rest.
+func carried(model device.Model, module, target string, k xchange.Knobs) (device.Params, []string) {
+	effect, _ := model.EffectIndex(module, target)
 	out := make(device.Params, len(k))
-	for _, f := range moduleKnobs[module] {
+	var placed []string
+	for _, f := range knobFields(model, module, effect) {
 		knob, ok := k[canonicalOf(f)]
 		if !ok || knob.Unit != f.unit {
 			continue
@@ -114,16 +123,18 @@ func carried(module string, k xchange.Knobs) device.Params {
 		// plan computed between steps is written as the nearest one the device
 		// can play - rounding, never the silent truncation a bare cast makes.
 		out[f.key] = math.Round(knob.Value)
+		placed = append(placed, canonicalOf(f))
 	}
 	if len(out) == 0 {
-		return nil
+		return nil, placed
 	}
-	return out
+	return out, placed
 }
 
 // noteVerbatim records the knobs that travelled at their own value.
-func (e *Encoded) noteVerbatim(block xchange.Block, module string, k xchange.Knobs) {
-	for _, f := range moduleKnobs[module] {
+func (e *Encoded) noteVerbatim(model device.Model, block xchange.Block, module, target string, k xchange.Knobs) {
+	effect, _ := model.EffectIndex(module, target)
+	for _, f := range knobFields(model, module, effect) {
 		if knob, ok := k[canonicalOf(f)]; ok && knob.Unit == f.unit {
 			e.Verbatim = append(e.Verbatim, block.Model+"."+f.label)
 		}
