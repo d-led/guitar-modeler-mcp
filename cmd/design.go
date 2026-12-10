@@ -30,6 +30,7 @@ func newDesignCmd() *cobra.Command {
 	var f designFlags
 	cmd := &cobra.Command{
 		Use:   "design",
+		Args:  noArgs,
 		Short: "Dial in a tone and write a .rig patch plus an HTML report",
 		Example: `  guitar-modeler-mcp design --name "Brown Sound" --note "Van Halen - Panama" \
       --amp "Marshall JCM800" --fx '[{"type":"Tape Echo","enabled":true}]'`,

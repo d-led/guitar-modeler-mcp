@@ -19,7 +19,7 @@ func newDeviceCmd() *cobra.Command {
 	cmd.AddCommand(&cobra.Command{
 		Use:   "list",
 		Short: "List supported devices",
-		Args:  cobra.NoArgs,
+		Args:  noArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			return printJSON(cmd.OutOrStdout(), supportedDevices())
 		},

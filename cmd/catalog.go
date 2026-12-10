@@ -20,6 +20,7 @@ func newCatalogCmd() *cobra.Command {
 
 	fxCmd := &cobra.Command{
 		Use:   "fx",
+		Args:  noArgs,
 		Short: "List effect modules",
 		RunE:  runListFX,
 	}
@@ -48,6 +49,7 @@ func newCatalogCmd() *cobra.Command {
 		fxCmd,
 		&cobra.Command{
 			Use:   "fx-categories",
+			Args:  noArgs,
 			Short: "List effect categories with module counts",
 			RunE:  runListFXCategories,
 		},

@@ -14,6 +14,7 @@ import (
 func newServeCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve",
+		Args:  noArgs,
 		Short: "Run the MCP server over stdio",
 		Long:  "Serve the Model Context Protocol over stdin/stdout so an agent can design and write guitar presets.",
 		RunE: func(_ *cobra.Command, _ []string) error {

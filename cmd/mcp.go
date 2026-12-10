@@ -28,6 +28,7 @@ func newMcpInstallCmd() *cobra.Command {
 	)
 	c := &cobra.Command{
 		Use:   "install",
+		Args:  noArgs,
 		Short: "Register this server in an MCP client's config",
 		Long:  "Writes the server entry into the selected client config. Defaults to the VS Code user profile (available in all workspaces).",
 		Example: `  guitar-modeler-mcp mcp install                  # VS Code user profile (global)
@@ -81,6 +82,7 @@ func newMcpUninstallCmd() *cobra.Command {
 	var target string
 	c := &cobra.Command{
 		Use:   "uninstall",
+		Args:  noArgs,
 		Short: "Remove this server from an MCP client's config",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			t, ok := install.ValidTarget(target)

@@ -48,7 +48,7 @@ func newConfigureCmd() *cobra.Command {
 			"advances, the left arrow goes back and a number picks in one press. A pipe " +
 			"answers with the same numbers, and the flags answer everything, so the " +
 			"pipeline runs without anyone watching.",
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return runConfigure(cmd, flags) },
 	}
 	cmd.Flags().StringVarP(&flags.device, "device", "d", "", "target device: "+configure.OrList(configurableDevices())+", or any model gmm device list shows")
