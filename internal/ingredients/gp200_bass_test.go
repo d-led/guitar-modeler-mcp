@@ -8,10 +8,13 @@ import (
 
 // TestAGP200BassAmpCarriesTheBassAmpKind: the GP-200's catalog has no field that
 // says guitar or bass, so a bass recipe used to be refused for that device
-// ("has no bassamp block"). Its own model names and the hardware they stand for
-// do say it.
+// ("has no bassamp block"). The manual's own Type column says it for five models.
+//
+// Foxy 15TB is not one of them: the manual's text for it repeats the VOX AC-100
+// bass amp's paragraph, its Type column says Clean, and the model is a 15-watt
+// guitar combo.
 func TestAGP200BassAmpCarriesTheBassAmpKind(t *testing.T) {
-	for _, name := range []string{"Classic Bass", "Mini Bass", "Bass Pre", "Foxy 15TB"} {
+	for _, name := range []string{"Classic Bass", "Mini Bass", "Bass Pre", "Foxy Bass"} {
 		if kind := gp200KindNamed(t, name); kind != cookbook.KindBassAmp {
 			t.Errorf("%s kind = %q, want %q", name, kind, cookbook.KindBassAmp)
 		}

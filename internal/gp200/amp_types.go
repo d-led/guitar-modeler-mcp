@@ -1,11 +1,5 @@
 package gp200
 
-import (
-	"strings"
-
-	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
-)
-
 // ampTypes is the AMP picker's own category for each model: Clean, Drive,
 // Hi Gain, Bass or Acoustic, transcribed from the Type column of the GP-200
 // manual's effect list (firmware V1.7.4, the AMP section). The manual's own
@@ -20,9 +14,12 @@ var ampTypes = map[string]string{
 	"Dark Vibra":  "Clean",
 	"Silver Twin": "Clean",
 	"SUPDual CL":  "Clean",
-	// The one entry whose type disagrees with its own description: the manual
-	// describes it as the VOX AC-100 bass amp, so this package kinds it as a bass
-	// amplifier and this Clean never becomes a guitar gain class.
+	// The one entry whose description disagrees with its type: the manual's text
+	// for it repeats the VOX AC-100 bass amp's paragraph, while its Type column
+	// says Clean and the model is a 15-watt guitar combo. The type is the
+	// statement about the model, so this is a clean guitar amp - a published
+	// reading of the same manual says the same and calls the entry unclear only
+	// about the description.
 	"Foxy 15TB":    "Clean",
 	"Foxy 30N":     "Clean",
 	"J-120 CL":     "Clean",
@@ -96,12 +93,13 @@ func AmpType(name string) (string, bool) {
 	return category, ok
 }
 
-// IsBassAmp reports whether a model stands for a bass amplifier. The catalog gives
-// each amp a model name and the hardware it stands for, and no field that says
-// guitar or bass, so the text has to say it: five models are called "... Bass" and
-// one stands for a "bass amp", while the two Bassman models are guitar amps whose
-// maker's name merely starts with the word - hence whole words only.
+// IsBassAmp reports whether a model stands for a bass amplifier, which is what
+// the manual's own Type column says: five models are filed under Bass. The model
+// names are no guide - two Bassman models are guitar amps whose maker's name
+// starts with the word, and "Foxy 15TB" carries the bass-amp description of a
+// different model while its type says Clean - so the type decides and the text
+// never overrules it.
 func IsBassAmp(name string) bool {
-	return cookbook.HardwareWords(name)["bass"] ||
-		strings.Contains(strings.ToLower(InspiredBy(name)), "bass amp")
+	category, ok := AmpType(name)
+	return ok && category == "Bass"
 }
