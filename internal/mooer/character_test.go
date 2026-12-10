@@ -47,3 +47,40 @@ func TestTheManualsChannelsReadAsTheyAreNamed(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryGE100ProAmpIsClassedOrDocumentedAsUnread: the same rule as the GE200's
+// catalog, so a model cannot slip in without someone deciding its gain.
+func TestEveryGE100ProAmpIsClassedOrDocumentedAsUnread(t *testing.T) {
+	for _, name := range ge100ProAmpNames {
+		class, unread := GainClass(name), UnreadGain(name)
+		if class != "" && unread {
+			t.Errorf("%s is both classed %q and listed as unread", name, class)
+			continue
+		}
+		if class == "" && !unread {
+			t.Errorf("%s has no gain class and is not on the unread list", name)
+		}
+	}
+}
+
+// TestTheGE100ProsChannelsReadAsTheManualNamesThem: each row of the manual's amp
+// table names the channel it models, and the model's own name says which one it
+// is - clean, drive, overdrive, crunch, lead or distortion.
+func TestTheGE100ProsChannelsReadAsTheManualNamesThem(t *testing.T) {
+	cases := map[string]string{
+		"US BLUES CL":    "clean",           // clean preamp channel
+		"MATCHBOX 30 OD": "edge of breakup", // drive preamp channel
+		"CAA OD100 CH2":  "edge of breakup", // overdrive preamp channel
+		"CALI BLD CR":    "crunch",          // crunch preamp channel
+		"E650 DS":        "high gain",       // lead preamp channel
+		"POWER BELL DS":  "high gain",       // distortion preamp channel
+		"AMPOG SVT 4":    "",                // a bass preamp, not a guitar stage
+		"55 US TD":       "",                // one voice, and the manual says which only by name
+		"ACOUSTIC 1":     "",
+	}
+	for amp, want := range cases {
+		if got := GainClass(amp); got != want {
+			t.Errorf("%s reads %q, want %q", amp, got, want)
+		}
+	}
+}

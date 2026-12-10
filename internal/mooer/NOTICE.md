@@ -33,6 +33,13 @@ firmware.
   cross-checked against a published summary of that manual's tables
   (tonelify.com/gear/mooer-ge200, whose sources list the Mooer GE200 owner's
   manual). Models neither source places are listed as unread rather than guessed.
+- **The GE100 Pro's gain characters** come from its own manual (MOOER, *GE100 Pro &
+  GE100 Pro Li Owner's Manual* V02 2026.09.09): every row of the AMP table reads
+  "Based on the clean/drive/overdrive/crunch/lead/distortion preamp channel of
+  ...", and the model names carry the same channel (CL, OD, CR, DS, or CH1 to CH3).
+  The table keeps the mapping only - which channel each model is - and its prose is
+  not reproduced. A model the manual names without a channel (a one-voice amp) and
+  the bass preamps stay unread.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.
 
 ### GE100 Pro (`ge100pro.go`, `ge100procodec.go`, `ge100pro_catalog_data.go`)

@@ -11,6 +11,13 @@ import "strings"
 // and EV 5050 DS under metal, MARK V DS and SLOW 100 DS under lead
 // (see NOTICE.md).
 //
+// The GE100 Pro's amp table says the same thing in prose - each model is "Based
+// on the clean/drive/overdrive/crunch/lead/distortion preamp channel of ..." - and
+// its model names carry the channel the same way (CL, OD, CR, DS, or CH1 to CH3
+// for a three-channel head). Drive and overdrive are the edge of breakup, a lead
+// or distortion channel is high gain, and a channel the manual calls crunch is
+// crunch.
+//
 // A model whose name and manual say nothing about its gain is left out rather than
 // guessed, so a caller can tell "clean" from "nobody documented this".
 var ampGainClass = map[string]string{
@@ -63,15 +70,47 @@ var ampGainClass = map[string]string{
 	"CAROL CL":       "clean",
 	"CAROL OD":       "edge of breakup",
 	"JAZZ 120":       "clean",
+	// The GE100 Pro's own names, from the same manual's amp table: the two
+	// Fenders the starting settings group under edge of breakup, then the
+	// channel markers of its two- and three-channel models.
+	"65 US DX":       "edge of breakup",
+	"62 US DLX":      "edge of breakup",
+	"MATCHBOX 30 CL": "clean",
+	"MATCHBOX 30 OD": "edge of breakup",
+	"J800":           "crunch",
+	"HWT 103":        "crunch",
+	"E650 CL":        "clean",
+	"E650 DS":        "high gain",
+	"CAA OD100 CH1":  "clean",
+	"CAA OD100 CH2":  "edge of breakup",
+	"CAA OD100 CH3":  "high gain",
+	"SPT 100 CL":     "clean",
+	"SPT 100 DS":     "high gain",
+	"POWER BELL CL":  "clean",
+	"POWER BELL DS":  "high gain",
+	"MARKIII CL":     "clean",
+	"MARKIII DS":     "high gain",
+	"MARKV CL":       "clean",
+	"MARKV DS":       "high gain",
+	"CALI BLD CL":    "clean",
+	"CALI BLD CR":    "crunch",
+	"CALI BLD DS":    "high gain",
+	"AMPOG B18 CL":   "clean",
+	"AMPOG B18 DS":   "high gain",
 }
 
 // unreadAmps are the models neither their name nor the manual's own tables place:
-// the acoustic simulators are not amps at all, and the rest are single-voiced
-// models the manual lists by name only. They stay unread on purpose.
+// the acoustic simulators are not amps at all, the bass preamps are not guitar
+// gain stages, and the rest are single-voiced models the manual lists by name
+// only. They stay unread on purpose.
 var unreadAmps = map[string]bool{
 	"59 US BASS": true, "US SONIC": true, "900": true, "CITRUS 30": true,
 	"DR.ZEE 18": true, "DR.ZEE RECK": true, "CARDEFF": true,
 	"ACOUSTIC 1": true, "ACOUSTIC 2": true, "ACOUSTIC 3": true,
+	// The GE100 Pro's single-voiced guitar amps, and its bass preamps.
+	"55 US TD": true, "J900": true, "DR.ZEE 18 JR": true,
+	"AMPOG SVT 4": true, "AKUILA 750": true, "MVRKBASS 500": true,
+	"G-BASE 700+": true, "KARVIN B1500": true, "HNK BASS POWER": true,
 }
 
 // GainClass is the gain character the GE200's own documentation gives an amp, or

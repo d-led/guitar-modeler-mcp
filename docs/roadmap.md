@@ -110,14 +110,16 @@ Still open:
   hand in the intermediate preset.
 - **More than one block per kind.** Neither the library nor the configurator
   builds a two-amp or dual-delay chain.
-- **A gain class per model, where the catalog states none.** The GP-200's manual
-  settles it: its effect list names every amp's category - Clean, Drive, Hi Gain,
-  Bass, Acoustic - so `amp_types.go` carries that table (64 guitar amps, 5 bass,
-  2 acoustic preamps, and the five NAM slots that have no category) and the
-  vendor's own word now outranks a class borrowed from another catalog. Drive is
-  crunch; Bass and Acoustic are not guitar gain stages and carry no class. A Mooer
-  model still has no per-model category: its catalogs map model names onto
-  hardware but state no tier, so the borrow stays for it.
+- **A gain class per model, where the catalog states none.** Both manuals settle
+  it. The GP-200's effect list names every amp's category - Clean, Drive, Hi Gain,
+  Bass, Acoustic - so `internal/gp200/amp_types.go` carries that table (64 guitar
+  amps, 5 bass, 2 acoustic preamps, and the five NAM slots that have no category),
+  and the vendor's own word now outranks a class borrowed from another catalog.
+  Drive is crunch; Bass and Acoustic are not guitar gain stages and carry no class.
+  The GE100 Pro's amp table names each model's channel in prose (clean, drive,
+  overdrive, crunch, lead, distortion) and its names carry the same markers, so
+  `mooer.character.go` now classes 58 of its 72 amps; the rest are one-voice models
+  the manual names only, or bass preamps, and stay listed as unread.
 
 ## A bass recipe on a device that does not tag its bass amps
 
