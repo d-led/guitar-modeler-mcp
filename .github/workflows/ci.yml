@@ -62,31 +62,29 @@ jobs:
           name: ${{ matrix.artifact }}
           path: dist/guitar-modeler-mcp${{ matrix.ext }}
 
+  # The macOS binary is pure Go, so it cross-compiles anywhere, and the universal
+  # merge is goreleaser's own, which the release workflow has run on ubuntu for
+  # every tag. The job used to ask for a macOS runner only to run lipo, and a
+  # hosted macOS runner that is never acquired (GitHub's arm64 capacity) failed
+  # the whole run without testing anything.
   latest-macos-universal:
     needs: checks
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.0.0
         with:
           go-version-file: go.mod
           cache: true
-      - name: Build darwin amd64
-        run: |
-          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 \
-            go build -trimpath \
-              -ldflags "-s -w -X github.com/d-led/guitar-modeler-mcp/cmd.version=$(git describe --tags --always --dirty)" \
-              -o dist/guitar-modeler-mcp-amd64 .
-      - name: Build darwin arm64
-        run: |
-          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 \
-            go build -trimpath \
-              -ldflags "-s -w -X github.com/d-led/guitar-modeler-mcp/cmd.version=$(git describe --tags --always --dirty)" \
-              -o dist/guitar-modeler-mcp-arm64 .
-      - name: Merge universal binary
-        run: lipo -create -output dist/guitar-modeler-mcp dist/guitar-modeler-mcp-amd64 dist/guitar-modeler-mcp-arm64
+      - name: Build the universal macOS binary
+        uses: goreleaser/goreleaser-action@v7.2.3
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          # The tests already ran in checks, so the before hooks are skipped.
+          args: build --snapshot --clean --skip=before
       - uses: actions/upload-artifact@v7.0.1
         with:
           name: guitar-modeler-mcp-macos-universal
-          path: dist/guitar-modeler-mcp
+          path: .goreleaser-dist/guitar-modeler-mcp_darwin_all/guitar-modeler-mcp
