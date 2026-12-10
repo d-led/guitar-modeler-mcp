@@ -550,6 +550,32 @@ func TestABassRecordingDoesNotHuntForACleanAmp(t *testing.T) {
 	}
 }
 
+// TestANamedAmpKeepsItsOwnKind: a person may name any amplifier the catalog has,
+// and the check that the name exists already looked among both kinds - then the
+// draft refused the name it had just accepted, and a bass amp named for a clean
+// tone said nothing about being one.
+func TestANamedAmpKeepsItsOwnKind(t *testing.T) {
+	clean := recipe.Recipe{
+		Instrument:  "guitar",
+		GainClass:   "clean",
+		Ingredients: []recipe.Ingredient{{Kind: cookbook.KindAmp, Tag: "clean", Reason: "words", Confidence: 1}},
+	}
+
+	result, err := FromRecipe(clean, nil, "gp200", "Clean", WithAmp("Classic Bass"))
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleBassAmp)
+	if amp.Model != "Classic Bass" {
+		t.Fatalf("amp = %q, want the one that was named", amp.Model)
+	}
+	cab := blockOfRole(t, result.Preset.Blocks(), xchange.RoleCab)
+	if !strings.Contains(strings.ToLower(cab.BasedOn), "bass cabinet") {
+		t.Fatalf("cab = %q (%s), want a bass cabinet under a bass amp", cab.Model, cab.BasedOn)
+	}
+}
+
 // TestABassToneTakesABassAmpThatIsNamedOne: the GP-200's first bass amp, Foxy
 // 15TB, is a 15-watt combo the manual files under Clean; the catalog's own names
 // say which models are bass amps, so one that says so stands in.
@@ -594,7 +620,8 @@ func TestABassToneTakesABassCabinet(t *testing.T) {
 
 // TestADeviceWithoutABassAmpStillTakesABassTone: the GE200's catalog has no
 // bass amp at all, and refusing the draft leaves the player with nothing. An amp
-// it does have stands in, and the draft says the device has no bass amp.
+// it does have stands in - a guitar amp, so the block says amp - and the draft
+// says the device has no bass amp.
 func TestADeviceWithoutABassAmpStillTakesABassTone(t *testing.T) {
 	bass := recipe.Recipe{
 		Instrument:  "bass",
@@ -606,7 +633,7 @@ func TestADeviceWithoutABassAmpStillTakesABassTone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FromRecipe: %v", err)
 	}
-	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleBassAmp)
+	amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp)
 	if amp.Model == "" {
 		t.Fatal("a bass recipe got no amp")
 	}

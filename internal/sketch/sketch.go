@@ -152,7 +152,11 @@ type sketch struct {
 	// chooses.
 	ampModel string
 	cabModel string
-	notes    []string
+	// ampKind is the kind of the amp block the draft built, which is the kind of
+	// the model chosen rather than of the ingredient asked for: a person may name
+	// a bass amp for a clean tone.
+	ampKind string
+	notes   []string
 }
 
 // build lays the chain out as a guitar sees it: the pedals, then the amp, then
@@ -203,10 +207,11 @@ func (s *sketch) amp() (xchange.Block, error) {
 	if err != nil {
 		return xchange.Block{}, err
 	}
+	s.ampKind = model.Kind
 	return xchange.Block{
 		Model:   model.Name,
 		BasedOn: model.Ref,
-		Role:    ampRole(ing.Kind),
+		Role:    ampRole(model.Kind),
 		Enabled: true,
 		Params:  s.toneParams(ing, model),
 		Hint:    s.hintFor(ing, model),
@@ -235,7 +240,9 @@ func (s *sketch) checkNamedModels() error {
 // amp with a note.
 func (s *sketch) ampModelFor(ing recipe.Ingredient) (cookbook.Ingredient, error) {
 	if strings.TrimSpace(s.ampModel) != "" {
-		return s.named(s.ampModel, ing.Kind)
+		// The name was accepted among both amplifier kinds when the draft started,
+		// so the one that carries it decides what kind the block is.
+		return s.named(s.ampModel, cookbook.KindAmp, cookbook.KindBassAmp)
 	}
 	if ing.Kind == cookbook.KindBassAmp {
 		return s.bassAmpFor(ing)
@@ -780,6 +787,9 @@ func (s *sketch) namedBassAmp() (cookbook.Ingredient, bool) {
 // wantsBass reports whether the draft asks for a bass amplifier, which decides
 // what kind of speaker stands in for one.
 func (s *sketch) wantsBass() bool {
+	if s.ampKind != "" {
+		return s.ampKind == cookbook.KindBassAmp
+	}
 	ing, ok := s.ampIngredient()
 	return ok && ing.Kind == cookbook.KindBassAmp
 }
