@@ -81,6 +81,16 @@ func characterFrom(catalogs [][]cookbook.Ingredient, hardware string) (Character
 	if gain := cookbook.GainOf(cookbook.TagsIn(hardware)); gain != "" {
 		return Character{Gain: gain, Model: hardware}, true
 	}
+	if character, ok := ownModel(catalogs, hardware); ok {
+		return character, true
+	}
+	best, score := nearestCharacter(catalogs, hardware)
+	return best, score >= characterEvidence
+}
+
+// nearestCharacter is the catalog row that shares the most hardware words with a
+// description, and how many it shares. The earliest row keeps a tie.
+func nearestCharacter(catalogs [][]cookbook.Ingredient, hardware string) (Character, int) {
 	wanted := cookbook.HardwareWords(hardware)
 	var (
 		best  Character
@@ -88,26 +98,65 @@ func characterFrom(catalogs [][]cookbook.Ingredient, hardware string) (Character
 	)
 	for _, catalog := range catalogs {
 		for _, item := range catalog {
+			if candidate, match := characterOfItem(wanted, hardware, item); match > score {
+				best, score = candidate, match
+			}
+		}
+	}
+	return best, score
+}
+
+// characterOfItem is one catalog row's answer and how well it fits: zero when
+// the row is not an amp, states no class, shares no model word with the hardware,
+// or names a different channel or model number of the same family.
+func characterOfItem(wanted map[string]bool, hardware string, item cookbook.Ingredient) (Character, int) {
+	if item.Kind != cookbook.KindAmp && item.Kind != cookbook.KindBassAmp {
+		return Character{}, 0
+	}
+	gain := cookbook.GainOf(item.Tags)
+	theirs := cookbook.HardwareWords(item.Name + " " + item.Ref)
+	if gain == "" || cookbook.SharedModels(wanted, theirs) == 0 || !sameModel(hardware, item.Name) {
+		return Character{}, 0
+	}
+	return Character{Gain: gain, Model: item.Name}, cookbook.SharedHardware(wanted, theirs)
+}
+
+// ownModel is the catalog row a hardware string names: the longest model name
+// the string starts with. This needs no shared-word evidence, because the string
+// IS that model - the rule that stops a brand being taken for a class must not
+// make a model unreadable from the catalog that lists it.
+func ownModel(catalogs [][]cookbook.Ingredient, hardware string) (Character, bool) {
+	words := cookbook.ModelWords(hardware)
+	var (
+		best    Character
+		longest int
+	)
+	for _, catalog := range catalogs {
+		for _, item := range catalog {
 			if item.Kind != cookbook.KindAmp && item.Kind != cookbook.KindBassAmp {
 				continue
 			}
-			gain := cookbook.GainOf(item.Tags)
-			theirs := cookbook.HardwareWords(item.Name + " " + item.Ref)
-			match := cookbook.SharedHardware(wanted, theirs)
-			if gain == "" || match <= score || cookbook.SharedModels(wanted, theirs) == 0 {
+			gain, name := cookbook.GainOf(item.Tags), cookbook.ModelWords(item.Name)
+			if gain == "" || len(name) == 0 || len(name) <= longest || len(name) > len(words) {
 				continue
 			}
-			// The channels of one amp share every hardware word and differ only in
-			// a short marker (CL, OD, LD), and the models of one family differ in
-			// their number (a Mark IIC+ is not a Mark IV): a candidate that names
-			// another channel or another number is another amp's sound.
-			if !sameModel(hardware, item.Name) {
+			if !sameWords(name, words[:len(name)]) {
 				continue
 			}
-			best, score = Character{Gain: gain, Model: item.Name}, match
+			best, longest = Character{Gain: gain, Model: item.Name}, len(name)
 		}
 	}
-	return best, score >= characterEvidence
+	return best, longest > 0
+}
+
+// sameWords reports whether two word lists are the same words in the same order.
+func sameWords(left, right []string) bool {
+	for i := range left {
+		if left[i] != right[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // sameModel reports whether a candidate model is the one a hardware string

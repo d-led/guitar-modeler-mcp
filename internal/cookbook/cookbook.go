@@ -392,6 +392,15 @@ func SharedModels(left, right map[string]bool) int {
 	return count
 }
 
+// ModelWords are the words of a model name, lowercased and in order, the way the
+// name is written: "Dizz VH+ S" is dizz, vh+ and s. HardwareWords drops the short,
+// the generic and the punctuation because they say nothing about which hardware;
+// these keep them all, because they are exactly what says which model of that
+// hardware - without the plus, a Knights CL+ is the words of a Knights CL.
+func ModelWords(text string) []string {
+	return strings.Fields(strings.ToLower(text))
+}
+
 // channelMarkers are the short words a model name uses to say which channel of
 // an amp it is: the GP-200 lists one amp's clean, drive and lead channels as
 // "L-Star CL", "L-Star OD" and "Solo100 LD".

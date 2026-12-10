@@ -91,3 +91,20 @@ func TestAModelsOwnWordsAreReadFirst(t *testing.T) {
 		t.Errorf("read %q", character.Gain)
 	}
 }
+
+// TestAModelsOwnNameIsTheStrongestIdentity: a hardware string that begins with a
+// catalog model's own name is that model. The two-shared-words rule is there to
+// stop a brand being taken for a class; it must not make a model unreadable from
+// its own catalog row, which is the one answer that needs no inference at all.
+func TestAModelsOwnNameIsTheStrongestIdentity(t *testing.T) {
+	for _, name := range []string{"Foxy 30N", "UK 45JP", "Knights CL+", "Mess4 LD 3", "Dizz VH+ S"} {
+		character, ok := CharacterOf(name)
+		if !ok {
+			t.Errorf("%s is in the GP-200 catalog, so its class is known", name)
+			continue
+		}
+		if character.Model != name {
+			t.Errorf("%s read the class from %s, want its own row", name, character.Model)
+		}
+	}
+}
