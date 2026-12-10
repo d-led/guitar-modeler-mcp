@@ -7,13 +7,16 @@ package gp200
 // preamps. A NAM slot (SnapTone 1-5) has no category, because it holds
 // whatever model the player imports.
 var ampTypes = map[string]string{
-	"Tweedy":       "Clean",
-	"Bellman 59N":  "Clean",
-	"Dark Twin":    "Clean",
-	"Dark DLX":     "Clean",
-	"Dark Vibra":   "Clean",
-	"Silver Twin":  "Clean",
-	"SUPDual CL":   "Clean",
+	"Tweedy":      "Clean",
+	"Bellman 59N": "Clean",
+	"Dark Twin":   "Clean",
+	"Dark DLX":    "Clean",
+	"Dark Vibra":  "Clean",
+	"Silver Twin": "Clean",
+	"SUPDual CL":  "Clean",
+	// The one entry whose type disagrees with its own description: the manual
+	// describes it as the VOX AC-100 bass amp, so this package kinds it as a bass
+	// amplifier and this Clean never becomes a guitar gain class.
 	"Foxy 15TB":    "Clean",
 	"Foxy 30N":     "Clean",
 	"J-120 CL":     "Clean",

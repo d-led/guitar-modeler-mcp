@@ -84,3 +84,52 @@ func TestTheGE100ProsChannelsReadAsTheManualNamesThem(t *testing.T) {
 		}
 	}
 }
+
+// TestTheBassModelsCarryTheBassAmpKind: Mooer's naming cannot be trusted for
+// guitar or bass - "59 US BASS" is a Fender '59 Bassman, a guitar amp, while the
+// GE150's plain "BASS" is an Ampeg SVT - so the list is explicit, from the
+// hardware each model states.
+func TestTheBassModelsCarryTheBassAmpKind(t *testing.T) {
+	cases := map[string]bool{
+		"Bass":           true, // the GE150's Ampeg SVT
+		"AMPOG SVT 4":    true,
+		"AMPOG B18 CL":   true,
+		"MVRKBASS 500":   true,
+		"HNK BASS POWER": true,
+		"G-BASE 700+":    true,
+		"59 US BASS":     false,
+		"Bassman":        false,
+		"65 US TW":       false,
+	}
+	for amp, want := range cases {
+		if got := IsBassAmp(amp); got != want {
+			t.Errorf("%s is a bass amp: %v, want %v", amp, got, want)
+		}
+	}
+}
+
+// TestEveryAmpOfATranscribedManualIsDecided: character.go is a transcription of
+// the two manuals this package has, so every amp of those models must be decided -
+// a bass amp, a gain class, or the unread list. The other Mooer models carry model
+// names only; their amps borrow a class where another catalog states one.
+func TestEveryAmpOfATranscribedManualIsDecided(t *testing.T) {
+	for _, name := range []string{"ge200", "ge100pro"} {
+		model, ok := ModelByName(name)
+		if !ok {
+			t.Fatalf("no model %s", name)
+		}
+		for _, amp := range model.Amps {
+			if IsBassAmp(amp.Name) {
+				continue
+			}
+			class, unread := GainClass(amp.Name), UnreadGain(amp.Name)
+			if class != "" && unread {
+				t.Errorf("%s/%s is both classed %q and listed as unread", name, amp.Name, class)
+				continue
+			}
+			if class == "" && !unread {
+				t.Errorf("%s/%s is neither a bass amp, classed, nor on the unread list", name, amp.Name)
+			}
+		}
+	}
+}

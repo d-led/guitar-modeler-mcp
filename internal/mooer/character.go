@@ -120,6 +120,29 @@ func GainClass(amp string) string {
 	return ampGainClass[strings.ToUpper(strings.TrimSpace(amp))]
 }
 
+// bassAmps are the models that stand for a bass amplifier, which is a kind of
+// block rather than a gain class. Mooer's naming cannot be trusted for it - the
+// GE150's plain "BASS" is an Ampeg SVT and "Bassman" is a Fender guitar amp,
+// and the GE100 Pro's "59 US BASS" is that same Bassman - so each one is listed
+// from the hardware the manuals' amp tables state.
+var bassAmps = map[string]bool{
+	"BASS":           true, // the GE150's Ampeg SVT
+	"AMPOG SVT 4":    true,
+	"AMPOG B18 CL":   true,
+	"AMPOG B18 DS":   true,
+	"AKUILA 750":     true,
+	"MVRKBASS 500":   true,
+	"G-BASE 700+":    true,
+	"KARVIN B1500":   true,
+	"HNK BASS POWER": true,
+}
+
+// IsBassAmp reports whether a model stands for a bass amplifier rather than a
+// guitar amp.
+func IsBassAmp(amp string) bool {
+	return bassAmps[strings.ToUpper(strings.TrimSpace(amp))]
+}
+
 // UnreadGain reports whether an amp is a model the documentation places nowhere,
 // which is not the same as one this package has not got round to.
 func UnreadGain(amp string) bool {

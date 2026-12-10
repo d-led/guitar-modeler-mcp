@@ -119,7 +119,14 @@ Still open:
   The GE100 Pro's amp table names each model's channel in prose (clean, drive,
   overdrive, crunch, lead, distortion) and its names carry the same markers, so
   `mooer.character.go` now classes 58 of its 72 amps; the rest are one-voice models
-  the manual names only, or bass preamps, and stay listed as unread.
+  the manual names only, or bass preamps, and stay listed as unread. The GE150 Pro
+  Li lists its own 55 amps under names of a different generation (`Brit 800`,
+  `Deluxe Vib`), which no manual of ours matches, so its classes are borrowed from
+  the catalogs that state the same hardware (15 of 55 so far); two channels of one
+  amp fit equally well, and a name that says no channel keeps no class rather than
+  taking the row the catalog lists first. A Mooer amp that stands for a bass
+  amplifier now carries the bass kind (`Bass` on the GE150 Pro, six bass preamps on
+  the GE100 Pro), so a bass recipe drafts there instead of being refused.
 
 ## A bass recipe on a device that does not tag its bass amps
 

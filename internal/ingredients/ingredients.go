@@ -89,36 +89,73 @@ func characterFrom(catalogs [][]cookbook.Ingredient, hardware string) (Character
 }
 
 // nearestCharacter is the catalog row that shares the most hardware words with a
-// description, and how many it shares. The earliest row keeps a tie.
+// description and, among rows that share as many, the one whose description is
+// mostly those words - a model named after the amp beats a blurb that merely
+// mentions it. Two rows that fit equally well and state different classes are two
+// channels of one amp, and a description that names no channel does not say
+// which, so a true tie answers nothing rather than letting row order decide.
 func nearestCharacter(catalogs [][]cookbook.Ingredient, hardware string) (Character, int) {
 	wanted := cookbook.HardwareWords(hardware)
 	var (
-		best  Character
-		score int
+		best = fit{}
+		tied bool
 	)
 	for _, catalog := range catalogs {
 		for _, item := range catalog {
-			if candidate, match := characterOfItem(wanted, hardware, item); match > score {
-				best, score = candidate, match
+			candidate, match := characterOfItem(wanted, hardware, item)
+			if match.shared == 0 {
+				continue
+			}
+			switch {
+			case match.betterThan(best.match):
+				best, tied = fit{character: candidate, match: match}, false
+			case match == best.match && candidate.Gain != best.character.Gain:
+				tied = true
 			}
 		}
 	}
-	return best, score
+	if tied {
+		return Character{}, 0
+	}
+	return best.character, best.match.shared
 }
 
-// characterOfItem is one catalog row's answer and how well it fits: zero when
-// the row is not an amp, states no class, shares no model word with the hardware,
-// or names a different channel or model number of the same family.
-func characterOfItem(wanted map[string]bool, hardware string, item cookbook.Ingredient) (Character, int) {
+// fit is one candidate's answer and how well it fits.
+type fit struct {
+	character Character
+	match     match
+}
+
+// match is how a catalog row fits a description: the hardware words it shares,
+// and how many it carries that the description does not (its precision).
+type match struct {
+	shared int
+	extra  int
+}
+
+// betterThan reports whether one fit outranks another: more shared words first,
+// then the tighter description.
+func (m match) betterThan(other match) bool {
+	if m.shared != other.shared {
+		return m.shared > other.shared
+	}
+	return m.extra < other.extra
+}
+
+// characterOfItem is one catalog row's answer and how well it fits: zero shared
+// words when the row is not an amp, states no class, shares no model word with
+// the hardware, or names a different channel or model number of the same family.
+func characterOfItem(wanted map[string]bool, hardware string, item cookbook.Ingredient) (Character, match) {
 	if item.Kind != cookbook.KindAmp && item.Kind != cookbook.KindBassAmp {
-		return Character{}, 0
+		return Character{}, match{}
 	}
 	gain := cookbook.GainOf(item.Tags)
 	theirs := cookbook.HardwareWords(item.Name + " " + item.Ref)
-	if gain == "" || cookbook.SharedModels(wanted, theirs) == 0 || !sameModel(hardware, item.Name) {
-		return Character{}, 0
+	shared := cookbook.SharedHardware(wanted, theirs)
+	if gain == "" || shared == 0 || cookbook.SharedModels(wanted, theirs) == 0 || !sameModel(hardware, item.Name) {
+		return Character{}, match{}
 	}
-	return Character{Gain: gain, Model: item.Name}, cookbook.SharedHardware(wanted, theirs)
+	return Character{Gain: gain, Model: item.Name}, match{shared: shared, extra: len(theirs) - shared}
 }
 
 // ownModel is the catalog row a hardware string names: the longest model name
@@ -225,7 +262,8 @@ func catalogs() [][]cookbook.Ingredient {
 // search reads them. The GP-200's own amps borrow a class from these, so it
 // cannot be among them without a cycle.
 func otherCatalogs() [][]cookbook.Ingredient {
-	out := [][]cookbook.Ingredient{fromGigboard(), fromQC(), fromWaza(), fromMooer(mooer.Default())}
+	defaultModel := mooer.Default()
+	out := [][]cookbook.Ingredient{fromGigboard(), fromQC(), fromWaza(), fromMooer(defaultModel, mooerSources(defaultModel))}
 	for _, model := range thr.Models() {
 		out = append(out, fromTHR(model))
 	}
@@ -246,7 +284,8 @@ func familyCatalog(device string) ([]cookbook.Ingredient, bool) {
 	case "mooer":
 		// The file names the model and the preset format is shared, so the family
 		// name resolves to the default one's catalog.
-		return fromMooer(mooer.Default()), true
+		m := mooer.Default()
+		return fromMooer(m, mooerSources(m)), true
 	}
 	return nil, false
 }
@@ -261,7 +300,7 @@ func modelCatalog(device string) ([]cookbook.Ingredient, bool) {
 	}
 	for _, m := range mooer.Models() {
 		if strings.EqualFold(m.Name, device) {
-			return fromMooer(m), true
+			return fromMooer(m, mooerSources(m)), true
 		}
 	}
 	for _, t := range thr.Models() {
@@ -395,11 +434,19 @@ func fromWaza() []cookbook.Ingredient {
 	return out
 }
 
-func fromMooer(m mooer.Model) []cookbook.Ingredient {
+// fromMooer reduces one model's catalog. An amp's class is its own model's manual
+// where that states one, and otherwise what another catalog says about the same
+// hardware - sources is that list. A model built as a source passes none, so no
+// model can borrow from one that borrows from it.
+func fromMooer(m mooer.Model, sources [][]cookbook.Ingredient) []cookbook.Ingredient {
 	var out []cookbook.Ingredient
 	for _, a := range m.Amps {
-		in := cookbook.NewIngredient(m.Name, cookbook.KindAmp, a.Name, a.InspiredBy, cookbook.KindAmp,
-			mooer.GainClass(a.Name), a.Name)
+		kind := cookbook.KindAmp
+		if mooer.IsBassAmp(a.Name) {
+			kind = cookbook.KindBassAmp
+		}
+		in := cookbook.NewIngredient(m.Name, kind, a.Name, a.InspiredBy, kind,
+			mooerAmpGain(a, kind, sources), a.Name)
 		in.Params = mooer.ModuleKnobs("amp")
 		out = append(out, in)
 	}
@@ -414,6 +461,39 @@ func fromMooer(m mooer.Model) []cookbook.Ingredient {
 			in.Params = mooer.ModuleKnobs(module)
 			out = append(out, in)
 		}
+	}
+	return out
+}
+
+// mooerAmpGain is the gain class of a Mooer amp: the model's own manual first,
+// then whatever another catalog states for the same hardware. A bass amp carries
+// no guitar class, and an amp nobody classes stays unread so a caller can tell
+// "clean" from "not documented".
+func mooerAmpGain(a mooer.Item, kind string, sources [][]cookbook.Ingredient) string {
+	if kind != cookbook.KindAmp {
+		return ""
+	}
+	if class := mooer.GainClass(a.Name); class != "" {
+		return class
+	}
+	if character, ok := characterFrom(sources, a.Name+" "+a.InspiredBy); ok {
+		return character.Gain
+	}
+	return ""
+}
+
+// mooerSources are the catalogs a Mooer model may borrow an amp's class from:
+// every other device this tool reads, and every other Mooer model, built without
+// sources of its own so the composition cannot cycle.
+func mooerSources(m mooer.Model) [][]cookbook.Ingredient {
+	out := [][]cookbook.Ingredient{fromGigboard(), fromQC(), fromWaza()}
+	for _, other := range mooer.Models() {
+		if !strings.EqualFold(other.Name, m.Name) {
+			out = append(out, fromMooer(other, nil))
+		}
+	}
+	for _, t := range thr.Models() {
+		out = append(out, fromTHR(t))
 	}
 	return out
 }
