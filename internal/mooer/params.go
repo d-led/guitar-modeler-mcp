@@ -1,6 +1,10 @@
 package mooer
 
-import "github.com/d-led/guitar-modeler-mcp/internal/device"
+import (
+	"math"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/device"
+)
 
 // Params holds raw device parameter values keyed by canonical name. Values are
 // in the device's raw 0-100 scale (50 = noon) unless noted (delay time is
@@ -20,6 +24,9 @@ func normalizeParams(params Params) Params {
 	return out
 }
 
+// clampByte is a knob value on the device's 0-100 scale. The device counts whole
+// steps, so a value between steps is rounded to the nearest one it can play -
+// a cast would truncate, turning 50.6 into 50.
 func clampByte(v float64) uint8 {
 	switch {
 	case v < 0:
@@ -27,7 +34,7 @@ func clampByte(v float64) uint8 {
 	case v > 100:
 		return 100
 	default:
-		return uint8(v)
+		return uint8(math.Round(v))
 	}
 }
 

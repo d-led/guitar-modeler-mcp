@@ -2,6 +2,7 @@ package mooer
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	device "github.com/d-led/guitar-modeler-mcp/internal/mooer"
@@ -109,7 +110,10 @@ func carried(module string, k xchange.Knobs) device.Params {
 		if !ok || knob.Unit != f.unit {
 			continue
 		}
-		out[f.key] = knob.Value
+		// The Mooer counts every amount in whole percent steps, so a value the
+		// plan computed between steps is written as the nearest one the device
+		// can play - rounding, never the silent truncation a bare cast makes.
+		out[f.key] = math.Round(knob.Value)
 	}
 	if len(out) == 0 {
 		return nil

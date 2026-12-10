@@ -181,3 +181,48 @@ func TestTheMooerAnswersWhatItsModulesTake(t *testing.T) {
 		t.Fatal("no Mooer delay has a rate knob in hertz")
 	}
 }
+
+// TestAnAmountIsWrittenAsTheNearestWholeStep: the Mooer counts every amount in
+// whole percent steps, so a value a plan computed between steps - a feedback of
+// 50.6 % - is written as the nearest step the device plays. It used to be
+// truncated in silence (50 here), and the GE100 Pro refused it outright.
+func TestAnAmountIsWrittenAsTheNearestWholeStep(t *testing.T) {
+	model := device.Default()
+	p := device.New()
+	p.Name = "Step"
+	device.SetModule(&p, "amp", 0, true)
+	device.SetModule(&p, "delay", 1, true)
+	p.Delay.Feedback = 50
+	neutral, err := Decode(model, p)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	setNeutralPercent(t, &neutral, "feedback", 50.6)
+
+	encoded, err := roundTrip(model, neutral)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	preset := build(t, model, encoded)
+	if preset.Delay.Feedback != 51 {
+		t.Fatalf("feedback = %d, want the nearest whole step 51", preset.Delay.Feedback)
+	}
+}
+
+// setNeutralPercent sets one canonical knob of a neutral preset to a value.
+func setNeutralPercent(t *testing.T, p *xchange.Preset, canonical string, value float64) {
+	t.Helper()
+	for i := range p.Graph.Nodes {
+		block := p.Graph.Nodes[i].Block
+		if block == nil {
+			continue
+		}
+		for j := range block.Params {
+			if block.Params[j].Canonical == canonical {
+				block.Params[j].Value = value
+				return
+			}
+		}
+	}
+	t.Fatalf("no block carries the %q knob", canonical)
+}
