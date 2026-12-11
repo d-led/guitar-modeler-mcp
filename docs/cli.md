@@ -851,7 +851,7 @@ Flags:
 ## `guitar-modeler-mcp validate`
 
 ```text
-Read a preset in any format this tool understands and check its chain against the rules a device plays by: one amp, its cab after it, one of each model. A finding is not a decode error - the file may well load - so the report says what would not play, in the terms a player uses.
+Read a preset in any format this tool understands and check its chain against the rules a device plays by: one amp, its cab after it, and - on a device whose chain has one slot per block - one of each model. A finding is not a decode error - the file may well load - so the report says what would not play, in the terms a player uses.
 
 Usage:
   guitar-modeler-mcp validate <preset> [flags]

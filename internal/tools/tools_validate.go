@@ -14,9 +14,9 @@ func (r *Registrar) registerValidateTool(s *mcp.Server) {
 	s.Register(mcp.Tool{
 		Name: "validate_preset",
 		Description: "Check a preset's chain against the rules a device plays by - one amp, its cab " +
-			"after it, one of each model - and name what would not play and why. Reads any format " +
-			"this tool can decode. A finding is not a read error: the file may load and still make " +
-			"a chain no speaker takes.",
+			"after it, one of each model where a chain has one slot per block - and name what would not " +
+			"play. Reads any format it decodes. A finding is not a read error: a file may load and still " +
+			"be unplayable.",
 		InputSchema: objectSchema(map[string]any{
 			"preset_file": stringSchema("Path to the preset to check."),
 			"device":      stringSchema("Optional source device, when the extension does not say: gigboard, mooer, gp200, thr, wazaair, quad-cortex or ir."),

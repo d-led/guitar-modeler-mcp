@@ -269,22 +269,37 @@ rather than nothing, so those two stay unnamed until a device confirms them.
 ## Legality rules for a chain
 
 **Started, deterministically.** `internal/chain` holds the rules a device plays
-by as plain code - one amp, its cab after it, one of each model in a serial chain
-- and answers with a named rule, the block and the reason. Reachable as
-`gmm validate <preset>` and the `validate_preset` tool, for any format the tool
-reads.
+by as plain code - one amp, its cab after it, one of each model on a device whose
+chain has one slot per block - and answers with a named rule, the block and the
+reason. Reachable as `gmm validate <preset>` and the `validate_preset` tool, for
+any format the tool reads.
 
-Open, and deliberately not built yet:
+**The shape of a device is a rule's input, not the chain's.** "One of each model"
+is true of a fixed chain and false of the Gigboard, whose eleven chain slots take
+the same model twice - a rig a player meant. The registry says which is which
+(`Info.FixedChain`), the rule asks it (`chain.Options`), and the writer reports a
+block a taken slot could not hold. Two of the three "rules beyond order" this page
+used to promise came out differently when they were built:
 
-- **Rules beyond order.** A gate before the amp, a fixed slot per model, an
-  effect the device has no knob row for. Each is a rule like the four there are;
-  none needs more than the chain in hand.
-- **No compiled form.** A ROBDD was the fallback for rules that interact, and
-  four independent rules do not. Reach for it when a rule's validity depends on
-  another rule's outcome, not before; ADD/SMT only if numbers must be solved
-  together (a delay that must fit the tempo *and* the device's range, say).
+- **A gate before the amp is not a rule.** It fails on the Mooer family, whose
+  fixed chain puts its noise gate *after* the cab (fx, od, amp, cab, ns, eq, mod,
+  delay, reverb), so a device-neutral version would fire on every Mooer preset
+  that uses one. Where a gate belongs is the device's business, and a rule has to
+  be true of every device it speaks for.
+- **An effect the device has no knob row for** is not a chain question either: it
+  is answered per device by the value report (`convert.Carries`, `WhyNotKnob`,
+  the `not placed` lines), which says whether the knob exists and what it
+  measures.
+
+Still open, and deliberately not built yet:
+
+- **No compiled form.** A ROBDD was the fallback for rules that interact, and the
+  rules there are do not. Reach for it when a rule's validity depends on another
+  rule's outcome, not before; ADD/SMT only if numbers must be solved together (a
+  delay that must fit the tempo *and* the device's range, say).
 - **Parallel chains are unjudged.** Two amps in parallel, two cabs in lanes: a
   rig somebody meant, and no rule here knows better.
-- **Only the neutral preset is checked.** Whether a *device file* violates the
-  device's own fixed chain (the Mooer's nine modules, the GP-200's order) is
-  still the encoder's business.
+- **A device file's own order is not re-judged.** A decoder reads a Mooer file
+  into the Mooer's module order and a GP-200 file into its eleven blocks, so the
+  chain a device file decodes to is the device's own by construction; a neutral
+  preset is what the rules judge.
