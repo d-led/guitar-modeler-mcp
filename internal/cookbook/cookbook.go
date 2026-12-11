@@ -229,6 +229,13 @@ type Ingredient struct {
 	Name   string
 	Ref    string   // modeled-after / based-on / inspired-by text
 	Tags   []string // canonical, sorted, unique feature tags (Kind excluded)
+	// Primary is the feature the catalog itself states for the block - the
+	// module, the category, the selector family. It is kept apart from Tags
+	// because a word in a blurb is a weaker claim than a category: "Black OP" is
+	// a distortion whose description says it is gated, and only the category can
+	// tell a noise gate from a fuzz that gates. Placement asks Primary; search
+	// and hinting use every tag.
+	Primary string
 	// Params are the block's editable parameter names (raw, on-device names).
 	// Empty when the catalog does not enumerate them.
 	Params []string
@@ -267,7 +274,8 @@ func NewIngredient(device, kind, name, ref, primary, gain, desc string) Ingredie
 		out = append(out, t)
 	}
 	sort.Strings(out)
-	return Ingredient{Device: device, Kind: kind, Name: name, Ref: ref, Tags: out}
+	return Ingredient{Device: device, Kind: kind, Name: name, Ref: ref, Tags: out,
+		Primary: strings.ToLower(strings.TrimSpace(primary))}
 }
 
 // gainClassTag maps the spelling a caller uses to a gain class tag: a measured

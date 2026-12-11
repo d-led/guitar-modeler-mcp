@@ -203,6 +203,82 @@ func TestANamedModelThatIsNearlyRightSuggestsTheRealOne(t *testing.T) {
 	}
 }
 
+// TestAnEffectTheRecipeNamesIsDrafted: a recipe that asks for a piece of hardware
+// gets it, not whichever model of that kind the catalog lists first. The idea
+// ("delays that bounce left and right") is written once and each device answers
+// with its own model of the same thing - the GP-200 calls it Ping Pong, the Mooer
+// family PINGPONG.
+func TestAnEffectTheRecipeNamesIsDrafted(t *testing.T) {
+	bouncing := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+		{Kind: "fx", Tag: "delay", Name: "PINGPONG", Ref: "Stereo Ping-Pong Delay", Confidence: 1,
+			Reason: "the repeats answer each other across the stereo field"},
+	}}
+
+	for _, tc := range []struct{ device, want string }{
+		{"gp200", "Ping Pong"},
+		{"ge100pro", "PINGPONG"},
+	} {
+		result, err := FromRecipe(bouncing, nil, tc.device, "Bounce")
+		if err != nil {
+			t.Fatalf("%s: FromRecipe: %v", tc.device, err)
+		}
+		delay := blockWithIngredient(t, result.Preset.Blocks(), "delay")
+		if delay.Model != tc.want {
+			t.Fatalf("%s delay = %q, want %q: the recipe named the hardware", tc.device, delay.Model, tc.want)
+		}
+	}
+}
+
+// TestADeviceWithoutTheNamedEffectSaysWhatStoodIn: the idea travels but the box
+// does not, and the draft says which of the two happened rather than leaving the
+// person to notice the delay is a different one.
+func TestADeviceWithoutTheNamedEffectSaysWhatStoodIn(t *testing.T) {
+	bouncing := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+		{Kind: "fx", Tag: "delay", Name: "PINGPONG", Ref: "Stereo Ping-Pong Delay", Confidence: 1,
+			Reason: "the repeats answer each other across the stereo field"},
+	}}
+
+	result, err := FromRecipe(bouncing, nil, "wazaair", "Bounce")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+	delay := blockWithIngredient(t, result.Preset.Blocks(), "delay")
+	if delay.Model == "PINGPONG" {
+		t.Fatal("the Waza Air has no ping-pong, so something else had to stand in")
+	}
+	if !noteContains(result.Notes, "no Stereo Ping-Pong Delay") {
+		t.Fatalf("notes = %v, want the missing hardware named", result.Notes)
+	}
+	if !noteContains(result.Notes, delay.Model) {
+		t.Fatalf("notes = %v, want the stand-in named", result.Notes)
+	}
+}
+
+// TestAFuzzDoesNotStandInForANoiseGate: a word in a blurb is not a category. The
+// Gigboard lists "Black OP", a distortion whose description says it gates, and no
+// noise gate at all - so a gate is left out with the device named, rather than a
+// fuzz being dropped where the gate belongs.
+func TestAFuzzDoesNotStandInForANoiseGate(t *testing.T) {
+	gated := recipe.Recipe{GainClass: "highgain", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "highgain", Confidence: 1},
+		{Kind: "fx", Tag: "gate", Name: "NOISE KILLER", Ref: "Mooer Noise Killer", Confidence: 1,
+			Reason: "nothing to gate the hiss with"},
+	}}
+
+	result, err := FromRecipe(gated, nil, "gigboard", "Riff")
+	if err != nil {
+		t.Fatalf("FromRecipe: %v", err)
+	}
+	if fx := blocksOfRole(result.Preset.Blocks(), xchange.RoleFX); len(fx) != 0 {
+		t.Fatalf("effects = %v, want none: the Gigboard's catalog lists no gate", models(result.Preset.Blocks()))
+	}
+	if !noteContains(result.Notes, "has no gate model") {
+		t.Fatalf("notes = %v, want the missing gate said", result.Notes)
+	}
+}
+
 // TestARecipeCabComesOutAsTheSameSpeakerConfiguration: a harvested 4x12 is
 // drafted as a 4x12 on another device, not as whichever cabinet the catalog lists
 // first.
@@ -473,6 +549,19 @@ func blockNamed(t *testing.T, blocks []xchange.Block, model string) xchange.Bloc
 		}
 	}
 	t.Fatalf("no %q block in %v", model, models(blocks))
+	return xchange.Block{}
+}
+
+// blockWithIngredient is the block a recipe's ingredient asked for, found by the
+// hint the draft left on it rather than by the model name a device gave it.
+func blockWithIngredient(t *testing.T, blocks []xchange.Block, ingredient string) xchange.Block {
+	t.Helper()
+	for _, block := range blocks {
+		if block.Hint != nil && block.Hint.Ingredient == ingredient {
+			return block
+		}
+	}
+	t.Fatalf("no %q block in %v", ingredient, models(blocks))
 	return xchange.Block{}
 }
 

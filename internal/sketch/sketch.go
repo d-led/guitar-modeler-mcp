@@ -539,6 +539,8 @@ func (s *sketch) bestEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchan
 		if model, params, ok := s.effectByHardware(ing); ok {
 			return model, params, true
 		}
+	} else {
+		s.noteNotTheNamedEffect(ing, best)
 	}
 	if first := s.firstTagged(ing.Tag, ing.Kind); best.Name != "" && bestHeld > 0 && best.Name != first {
 		s.note("%s plays on %s, the first model here whose knobs take the measured %s",
@@ -548,7 +550,10 @@ func (s *sketch) bestEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchan
 }
 
 // bestTaggedEffect is the model of the recipe's class that holds the most of what
-// was measured, with the count of what it holds.
+// was measured, with the count of what it holds. A tie goes to the model that
+// stands for the hardware the recipe names, because a recipe asking for a
+// ping-pong delay is asking for the repeats that bounce, not for the first delay
+// the catalog lists.
 func (s *sketch) bestTaggedEffect(ing recipe.Ingredient) (cookbook.Ingredient, []xchange.Param, int) {
 	var (
 		best       cookbook.Ingredient
@@ -559,12 +564,68 @@ func (s *sketch) bestTaggedEffect(ing recipe.Ingredient) (cookbook.Ingredient, [
 		if candidate.Kind != cookbook.KindFX || !hasTag(candidate, ing.Tag) {
 			continue
 		}
+		if !carriesTheFunction(ing.Tag, candidate) {
+			continue
+		}
 		params := measuredOn(ing, candidate)
-		if held := s.held(candidate.Name, params); held > bestHeld || best.Name == "" {
+		held := s.held(candidate.Name, params)
+		switch {
+		case best.Name == "" || held > bestHeld:
 			best, bestParams, bestHeld = candidate, params, held
+		case held == bestHeld && s.standsForTheNamedHardware(ing, candidate):
+			best, bestParams = candidate, params
 		}
 	}
 	return best, bestParams, bestHeld
+}
+
+// blockFunctions are the tags that name what a block is for rather than how it
+// sounds: a delay repeats, a reverb tails, a gate closes, a compressor evens out.
+// The catalog's own category is the evidence for one of those, because a device
+// whose category never says it has no such block - and a word in a blurb does not
+// make one: the Gigboard's "Black OP" is a distortion described as gated, not a
+// noise gate. A character - fuzz, drive, tremolo, chorus - is answered by any
+// model that says it, which is how a device's "Jet", described as a flanger,
+// still plays a flanger.
+var blockFunctions = map[string]bool{"delay": true, "reverb": true, "gate": true, "comp": true}
+
+// carriesTheFunction reports whether the model can answer the tag at all.
+func carriesTheFunction(tag string, model cookbook.Ingredient) bool {
+	if !blockFunctions[tag] {
+		return true
+	}
+	return model.Primary == tag
+}
+
+// standsForTheNamedHardware reports whether the model is the hardware the
+// ingredient names, by the same evidence every other hardware claim is made on:
+// the block's own name, or the words it shares with what the recipe asked for.
+func (s *sketch) standsForTheNamedHardware(ing recipe.Ingredient, model cookbook.Ingredient) bool {
+	if strings.TrimSpace(ing.Name+ing.Ref) == "" {
+		return false
+	}
+	wanted := cookbook.HardwareWords(ing.Name + " " + ing.Ref)
+	return hardwareMatch(wanted, ing, model) >= sameHardwareWords
+}
+
+// noteNotTheNamedEffect says when the device answered with a model of the same
+// kind instead of the hardware the recipe named, so a person hears that the idea
+// travelled but the box did not.
+func (s *sketch) noteNotTheNamedEffect(ing recipe.Ingredient, model cookbook.Ingredient) {
+	if ing.Tag == "" || strings.TrimSpace(ing.Name+ing.Ref) == "" || s.standsForTheNamedHardware(ing, model) {
+		return
+	}
+	s.note("the %s has no %s, so %s, the nearest %s it has, plays for it",
+		s.deviceName(), hardwareName(ing), model.Name, ing.Tag)
+}
+
+// hardwareName is what a note calls the hardware a recipe named: the ref the
+// catalog states, or the model's own name when the ref is unknown.
+func hardwareName(ing recipe.Ingredient) string {
+	if strings.TrimSpace(ing.Ref) != "" {
+		return ing.Ref
+	}
+	return ing.Name
 }
 
 // effectByHardware is the effect that stands for the hardware the recipe names,
