@@ -93,8 +93,9 @@ translation, per-model parameters, a setup card plus a `.pb` reference archive,
 and `qcctl` live USB). See [Quad Cortex](docs/quad-cortex.md) for exactly what
 the Quad Cortex workflow can and cannot do, and
 [other MCP servers](docs/other-mcp-servers.md) for which analysis and capture
-servers were tried, what they return, and where each one hands off to this tool;
-planned work lives in [docs/roadmap.md](docs/roadmap.md).
+servers were tried, what they return, and where each one hands off to this tool,
+and [THR loudness](docs/thr-loudness.md) for why a THR tone ends up loud or
+quiet; planned work lives in [docs/roadmap.md](docs/roadmap.md).
 
 **Recipes, and crossing between devices.** A preset you already play can be
 harvested into a device-neutral recipe (`gmm recipe harvest`): every block keeps
