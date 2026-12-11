@@ -52,6 +52,21 @@ Reverse-engineered independently by:
 The offsets and encodings were cross-checked by hexdumping real `.prst` files
 from both sources (1224-byte user presets and 1176-byte factory presets).
 
+## The device's shape
+
+A GP-200 patch is **eleven fixed blocks** in a fixed order — PRE, WAH, DST, AMP,
+NR, CAB, EQ, MOD, DLY, RVB, VOL — and the block's position in the file is
+physical: index 0 is always PRE whatever effect is loaded into it. The writer
+therefore fills every slot and leaves the ones a draft did not ask for disabled,
+which is why a written preset reads back as a full chain with only the drafted
+blocks enabled. Loudness is the VOL block at the end of that chain, not a global.
+
+Three groups are listed by the device's own label rather than by a model name,
+so the catalog carries the same name several times and a caller has to choose by
+index: ten NAM capture slots called `SnapTone` (five in AMP, five in DST) and
+twenty `User IR` slots in CAB. The tables as delivered hold 71 guitar amps, 5
+bass amps (the manual's Bass column), 90 cabinets and 139 effects.
+
 ## Test fixtures (`testdata/`)
 
 See `testdata/ATTRIBUTION.md`. Only binary preset files are copied; they are
