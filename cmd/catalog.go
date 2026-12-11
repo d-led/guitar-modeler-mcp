@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/assets"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/params"
 )
@@ -86,7 +87,12 @@ func runListFX(cmd *cobra.Command, _ []string) error {
 	}
 	query, _ := cmd.Flags().GetString("query")
 	if query != "" {
-		return a.printJSON(params.FXListingsMatching(a.cat, query))
+		list := params.FXListingsMatching(a.cat, query)
+		if err := a.printJSON(list); err != nil {
+			return err
+		}
+		hintWrongCatalog(cmd, query, len(list))
+		return nil
 	}
 	return a.printJSON(params.FXListings(a.cat))
 }
@@ -96,7 +102,12 @@ func runListAmps(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return a.printJSON(params.AmpListings(a.cat, firstArg(args)))
+	list := params.AmpListings(a.cat, firstArg(args))
+	if err := a.printJSON(list); err != nil {
+		return err
+	}
+	hintWrongCatalog(cmd, firstArg(args), len(list))
+	return nil
 }
 
 func runListCabs(cmd *cobra.Command, args []string) error {
@@ -104,7 +115,12 @@ func runListCabs(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return a.printJSON(a.cat.CabsMatching(firstArg(args)))
+	list := a.cat.CabsMatching(firstArg(args))
+	if err := a.printJSON(list); err != nil {
+		return err
+	}
+	hintWrongCatalog(cmd, firstArg(args), len(list))
+	return nil
 }
 
 func runListMics(cmd *cobra.Command, args []string) error {
@@ -112,7 +128,30 @@ func runListMics(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	return a.printJSON(a.cat.MicsMatching(firstArg(args)))
+	list := a.cat.MicsMatching(firstArg(args))
+	if err := a.printJSON(list); err != nil {
+		return err
+	}
+	hintWrongCatalog(cmd, firstArg(args), len(list))
+	return nil
+}
+
+// hintWrongCatalog names the remedy when a catalog query found nothing and the
+// word is a device this tool knows: `catalog` lists the HeadRush Gigboard's own
+// tables, so a device id is the wrong thing to look for here, and the empty list
+// would otherwise read as "this model does not exist". A misspelt model keeps the
+// empty answer, because that is the answer then.
+func hintWrongCatalog(cmd *cobra.Command, query string, found int) {
+	if found > 0 || strings.TrimSpace(query) == "" {
+		return
+	}
+	if _, _, known := devices.Family(query); !known {
+		return
+	}
+	id := devices.ID(query)
+	_, _ = fmt.Fprintf(cmd.ErrOrStderr(),
+		"nothing in the Gigboard catalog matches %q, because that is a device: catalog lists the HeadRush Gigboard's own tables, and `guitar-modeler-mcp models %s` lists %s's models\n",
+		query, id, devices.Describe(id))
 }
 
 func runListFXCategories(cmd *cobra.Command, _ []string) error {

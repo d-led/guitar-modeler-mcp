@@ -211,7 +211,7 @@ func (c *Catalog) CabsMatching(query string) []Cab {
 		return cabs
 	}
 	q := strings.ToLower(query)
-	var out []Cab
+	out := make([]Cab, 0)
 	for _, cb := range cabs {
 		hay := strings.ToLower(cb.Model + " " + cb.Speakers + " " + cb.SpeakersRef + " " + cb.Description)
 		if strings.Contains(hay, q) {
@@ -227,7 +227,7 @@ func (c *Catalog) MicsMatching(query string) []Mic {
 		return mics
 	}
 	q := strings.ToLower(query)
-	var out []Mic
+	out := make([]Mic, 0)
 	for _, m := range mics {
 		hay := strings.ToLower(m.Model + " " + m.Kind + " " + m.RealModel + " " + m.Description)
 		if strings.Contains(hay, q) {
