@@ -16,6 +16,9 @@ type Encoded struct {
 	Spec     device.Spec
 	Lost     []string // blocks with no target model, or no free module on the device
 	Verbatim []string // "block.knob" values copied because both sides use the unit
+	// sharedLists says the source and the target count the same catalogues, so a
+	// selector index means the same entry on both.
+	sharedLists bool
 }
 
 // Encode builds a Mooer design spec from a neutral preset and the plan made for
@@ -26,7 +29,7 @@ func Encode(model device.Model, p xchange.Preset, report plan.Report) (Encoded, 
 		return Encoded{}, fmt.Errorf("the plan targets %q, this encoder writes %q", report.Target, model.Name)
 	}
 	blocks := plan.BlocksByModel(p)
-	e := Encoded{Spec: device.Spec{Name: p.Name}}
+	e := Encoded{Spec: device.Spec{Name: p.Name}, sharedLists: report.SharedLists}
 	taken := map[string]bool{}
 
 	e.Lost = append(e.Lost, plan.Apply(report, blocks, func(entry plan.Entry, block xchange.Block) error {
@@ -100,7 +103,7 @@ func moduleFor(model device.Model, name string) (string, bool) {
 // no mic knob at all, so a mic read off another unit is named rather than lost in
 // silence.
 func (e *Encoded) carryOnto(model device.Model, module string, block xchange.Block, entry plan.Entry) device.Params {
-	k, lost := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
 	e.Lost = append(e.Lost, lost...)
 	params, placed := carried(model, module, entry.Target, k)
 	e.Lost = append(e.Lost, xchange.UnplacedValues(block.Model, k, placed)...)

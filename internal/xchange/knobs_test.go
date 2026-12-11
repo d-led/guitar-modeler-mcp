@@ -71,3 +71,31 @@ func TestAValueIsWrittenTheWayAPersonReadsIt(t *testing.T) {
 		}
 	}
 }
+
+// TestASelectorTravelsWithinOneFamily: an index is a position in a device's own
+// list, so it only means something where the two devices share that list - which
+// is the case within one family, where a Mooer preset's subdivision or a cab's mic
+// is the same entry on both sides. Across devices it is named for what it is,
+// rather than as a knob the target has not got.
+func TestASelectorTravelsWithinOneFamily(t *testing.T) {
+	block := Block{Model: "DIGITAL", Params: []Param{
+		{Name: "Subdivision", Canonical: "subdivision", Unit: UnitIndex, Value: 6,
+			Raw: RawValue{Value: 6, Min: 0, Max: 9, Curve: CurveLinear}},
+	}}
+
+	knobs, lost := CarryFor(block, []string{"subdivision"}, true)
+	if len(lost) != 0 {
+		t.Fatalf("lost = %v, want none: both devices count the same list", lost)
+	}
+	if knob := knobs["subdivision"]; knob.Unit != UnitIndex || knob.Value != 6 {
+		t.Fatalf("subdivision = %+v, want the index kept", knob)
+	}
+
+	_, lost = CarryFor(block, []string{"subdivision"}, false)
+	if len(lost) != 1 || !strings.Contains(lost[0], "subdivision") {
+		t.Fatalf("lost = %v, want the index named once", lost)
+	}
+	if strings.Contains(lost[0], "no knob") {
+		t.Fatalf("lost = %q: the target has a Subdivision knob, the index is what does not travel", lost[0])
+	}
+}

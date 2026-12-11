@@ -9,6 +9,7 @@ import (
 	"sort"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
 
@@ -34,6 +35,19 @@ type Report struct {
 	Target   string  `json:"target_device"`
 	Entries  []Entry `json:"entries"`
 	Coverage float64 `json:"coverage"`
+	// SharedLists says the two devices count the same catalogues - which is the
+	// case within one family - so a selector may travel as the entry it names
+	// rather than being reported as a number that means another thing.
+	SharedLists bool `json:"shared_lists,omitempty"`
+}
+
+// sharesLists reports whether two devices count the same catalogues: the models of
+// one family list their amps, cabs and effects in the same order, so an index names
+// the same entry on both.
+func sharesLists(source, target string) bool {
+	srcFamily, _, srcKnown := devices.Family(source)
+	dstFamily, _, dstKnown := devices.Family(target)
+	return srcKnown && dstKnown && srcFamily == dstFamily
 }
 
 // Catalogs resolves a device id to its block list. It is the port the plan
@@ -65,7 +79,8 @@ func Build(p xchange.Preset, target string, catalogs Catalogs) (Report, error) {
 		bySource[m.Source] = m
 	}
 
-	report := Report{Source: p.Source, Target: target, Coverage: matched.Coverage}
+	report := Report{Source: p.Source, Target: target, Coverage: matched.Coverage,
+		SharedLists: sharesLists(p.Source, target)}
 	for _, block := range blocks {
 		report.Entries = append(report.Entries, entryFor(block, bySource[block.Model]))
 	}

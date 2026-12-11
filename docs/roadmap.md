@@ -199,6 +199,25 @@ speakers — and the name and hardware only refine a tie. The same rig now reach
 configuration moved: 1x8 became 1x12"*. A conversion that changes the speakers is
 still a conversion, but it is no longer silent about the one thing a cabinet is.
 
+## A preset moves between two models of one family
+
+The four Mooer models are four different lists — and the classic GE150 writes a
+JSON record where the others write the binary one — so a preset made on one is a
+preset a person can want on another. `map` refused any pair of one family, while
+the MCP tool did not, so the two surfaces disagreed about what was supported. Both
+now take a family pair when `--model` (`target_model`) names where it goes, and
+refuse it with that flag named when it does not: without a model there is nothing
+to move to. A GE200 preset now lands on a GE150 Pro with every block kept.
+
+**A selector travels where the lists are shared.** A delay's subdivision, a cab
+mic, a tube type are indices into a device's own list, so they were always
+reported as "stays where the device has it" rather than copied — even onto the
+same model. The plan now says whether the two devices count the same catalogues
+(they do within a family), and there a selector travels as the entry it names.
+Across devices it is named for what it is — *an index names an entry in the source
+device's own list* — instead of claiming the target has no such knob, which it
+does.
+
 ## Numbers a device cannot take
 
 A measurement is placed when a knob on the target measures the same thing, and

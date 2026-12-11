@@ -12,9 +12,12 @@ import (
 // Encoded is a THR spec built from a neutral preset and its plan, plus what the
 // device could not take.
 type Encoded struct {
-	Spec     device.Spec
-	Lost     []string // blocks with no target model, or no free block on the device
-	Verbatim []string // "block.knob" values copied because both sides use the unit
+	Spec device.Spec
+	Lost []string // blocks with no target model, or no free block on the device
+	// sharedLists says the source and the target count the same catalogues, so a
+	// selector index means the same entry on both.
+	sharedLists bool
+	Verbatim    []string // "block.knob" values copied because both sides use the unit
 }
 
 // Encode builds a THR spec from a neutral preset and the plan made for it. The
@@ -25,7 +28,7 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 		return Encoded{}, fmt.Errorf("the plan targets %q, this encoder writes %q", report.Target, Device)
 	}
 	blocks := plan.BlocksByModel(p)
-	e := Encoded{Spec: device.NewSpec()}
+	e := Encoded{Spec: device.NewSpec(), sharedLists: report.SharedLists}
 	e.Spec.Name = p.Name
 	// The preset's tempo is the one a rate-synced effect is played against, so a
 	// tempo the draft carries does not have to be typed in twice.
@@ -66,7 +69,7 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 }
 
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
-	k, lost := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
 	e.Lost = append(e.Lost, lost...)
 	r := &reader{knobs: k}
 	e.Spec.Amp = entry.Target
@@ -94,7 +97,7 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 		return fmt.Errorf("the THR's %s block is taken", family)
 	}
 	taken[family] = true
-	k, lost := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
 	e.Lost = append(e.Lost, lost...)
 	r := &reader{knobs: k}
 	e.fillFamily(family, entry.Target, r)

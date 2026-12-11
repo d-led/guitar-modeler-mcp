@@ -68,3 +68,35 @@ func TestMapRefusesTheDeviceTheFileAlreadyBelongsTo(t *testing.T) {
 		t.Fatalf("error %q does not say the two are the same device", err)
 	}
 }
+
+// TestMapMovesAPresetBetweenTwoModelsOfOneFamily: the four Mooer models differ in
+// their lists - and the classic GE150 writes JSON where the others write the
+// binary record - so a preset made on one is a preset a person can want on another.
+// Naming the model is what says which.
+func TestMapMovesAPresetBetweenTwoModelsOfOneFamily(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "out")
+
+	if err := runCLI("map", "../internal/mooer/testdata/ge200-lead.mo", "--to", "mooer",
+		"--model", "ge150pro", "--out", out); err != nil {
+		t.Fatalf("map a GE200 preset onto the GE150 Pro: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "LEAD LIVEPLAYRO.mo")); err != nil {
+		t.Fatalf("no GE150 Pro preset in %s: %v", out, err)
+	}
+}
+
+// TestMapRefusesOneFamilyWithoutAModel: without a model there is nothing to move
+// to, so the refusal names the flag rather than writing a copy.
+func TestMapRefusesOneFamilyWithoutAModel(t *testing.T) {
+	dir := t.TempDir()
+
+	err := runCLI("map", "../internal/mooer/testdata/ge200-lead.mo", "--to", "mooer",
+		"--out", filepath.Join(dir, "out"))
+	if err == nil {
+		t.Fatal("a map onto the same family without a model should be refused")
+	}
+	if !strings.Contains(err.Error(), "--model") {
+		t.Fatalf("error %q does not name the flag that says where it goes", err)
+	}
+}

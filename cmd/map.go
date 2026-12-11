@@ -24,7 +24,7 @@ func newMapCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "map <file>",
 		Short: "Map a preset from one device to another",
-		Long:  "Read a preset file for one device and write the equivalent preset for another, translating amp, cab and effect models through their shared \"inspired by\" hardware: any supported pair works, with a report of what did not travel. The source comes from --from or the file extension; the target from --to, or the opposite device (a .rig goes to a Mooer preset in the layout of --model, anything else back to a Gigboard .rig). A Quad Cortex .pb is a source only - the unit takes presets through Cortex Cloud, not a file.",
+		Long:  "Read a preset file for one device and write the equivalent preset for another, translating amp, cab and effect models through their shared \"inspired by\" hardware: any supported pair works, with a report of what did not travel. The source comes from --from or the file extension; the target from --to, or the opposite device (a .rig goes to a Mooer preset in the layout of --model, anything else back to a Gigboard .rig). Naming a model of the same family moves a preset between two Mooer models - a GE200 file onto a GE150 Pro - and a selector such as a delay subdivision or a cab mic travels with it, because both sides count the same list. A Quad Cortex .pb is a source only - the unit takes presets through Cortex Cloud, not a file.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runMap(cmd.OutOrStdout(), args[0], from, to, out, model, serial)
@@ -42,6 +42,14 @@ func runMap(w io.Writer, path, from, to, out, model, serial string) error {
 	src, dst, err := resolveMapDevices(path, from, to)
 	if err != nil {
 		return err
+	}
+	// A preset can move between two models of one family - a GE200 file onto a
+	// GE150 Pro, a GE150 file onto a GE100 Pro - because each model is a different
+	// list and, for the classic GE150, a different layout. Without a model there is
+	// nothing to move to, and the map would be a copy under another name.
+	if devices.ID(src) == devices.ID(dst) && strings.TrimSpace(model) == "" {
+		return fmt.Errorf("the source and the target are both %s: name the model it goes to with --model",
+			devices.Describe(dst))
 	}
 	src, _ = devices.WriteTarget(src, "")
 	dst, model = devices.WriteTarget(dst, model)
@@ -66,9 +74,6 @@ func resolveMapDevices(path, from, to string) (string, string, error) {
 		} else {
 			dst = gigboardDevice
 		}
-	}
-	if devices.ID(src) == devices.ID(dst) {
-		return "", "", fmt.Errorf("source and target device are both %q", src)
 	}
 	return src, dst, nil
 }

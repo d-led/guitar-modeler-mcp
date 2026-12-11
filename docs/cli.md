@@ -505,7 +505,7 @@ Flags:
 ## `guitar-modeler-mcp map`
 
 ```text
-Read a preset file for one device and write the equivalent preset for another, translating amp, cab and effect models through their shared "inspired by" hardware: any supported pair works, with a report of what did not travel. The source comes from --from or the file extension; the target from --to, or the opposite device (a .rig goes to a Mooer preset in the layout of --model, anything else back to a Gigboard .rig). A Quad Cortex .pb is a source only - the unit takes presets through Cortex Cloud, not a file.
+Read a preset file for one device and write the equivalent preset for another, translating amp, cab and effect models through their shared "inspired by" hardware: any supported pair works, with a report of what did not travel. The source comes from --from or the file extension; the target from --to, or the opposite device (a .rig goes to a Mooer preset in the layout of --model, anything else back to a Gigboard .rig). Naming a model of the same family moves a preset between two Mooer models - a GE200 file onto a GE150 Pro - and a selector such as a delay subdivision or a cab mic travels with it, because both sides count the same list. A Quad Cortex .pb is a source only - the unit takes presets through Cortex Cloud, not a file.
 
 Usage:
   guitar-modeler-mcp map <file> [flags]

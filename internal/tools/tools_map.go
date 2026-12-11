@@ -53,6 +53,13 @@ func (r *Registrar) mapPreset(args map[string]any) (string, error) {
 		target = convert.DefaultTarget(source)
 	}
 	requested := argString(args, "target_model")
+	// A preset can move between two models of one family - a GE200 file onto a GE150
+	// Pro - but the model has to be named, or there is nothing to move to and the
+	// map would be a copy under another name.
+	if devices.ID(source) == devices.ID(target) && strings.TrimSpace(requested) == "" {
+		return "", fmt.Errorf("the source and the target are both %s: name the model it goes to with target_model",
+			devices.Describe(target))
+	}
 	target, requested = devices.WriteTarget(target, requested)
 	result, err := convert.Convert(source, target, input, outDir, requested, argString(args, "serial"))
 	if err != nil {
@@ -86,7 +93,7 @@ func mooerTarget(name string) (mooer.Model, error) {
 func (r *Registrar) registerMapTools(s *mcp.Server) {
 	s.Register(mcp.Tool{
 		Name:        "map_preset",
-		Description: "Map a whole preset between devices: the source file says what it is, and target_device says where it goes. Any supported pair works - a .rig, .mo, .prst, .thrl6p or .tsl is read into the neutral form and written as target_device=gigboard, mooer (in the layout of target_model, default ge150pro), gp200, thr or wazaair; the Quad Cortex is a source only, because it takes presets through Cortex Cloud, so a .pb maps back out when the unit's serial is given (empty for a cloud file). Without target_device a .rig goes to a Mooer preset and anything else goes back to a Gigboard .rig. Every conversion returns a report of what did not travel: blocks with no counterpart, knobs the target has no knob for, and blocks the target had already filled. A knob value is copied when both sides measure it the same way, or as its dial position when the source value is unitless and the target knob is a percentage; anything else is reported rather than guessed. For block-level porting without a conversion use map_ingredients.",
+		Description: "Map a whole preset between devices: the source file says what it is, and target_device says where it goes. Any supported pair works - a .rig, .mo, .prst, .thrl6p or .tsl is read into the neutral form and written as target_device=gigboard, mooer (in the layout of target_model, default ge150pro), gp200, thr or wazaair; a same-family model moves a Mooer preset between models. The Quad Cortex is a source only, because it takes presets through Cortex Cloud, so a .pb maps back out when the unit's serial is given (empty for a cloud file). Without target_device a .rig goes to a Mooer preset and anything else goes back to a Gigboard .rig. Every conversion returns a report of what did not travel: blocks with no counterpart, knobs the target has no knob for, and blocks the target had already filled. A knob value is copied when both sides measure it the same way, or as its dial position when the source value is unitless and the target knob is a percentage; anything else is reported rather than guessed. For block-level porting without a conversion use map_ingredients.",
 		InputSchema: objectSchema(map[string]any{
 			"input_file":    stringSchema("Path to the source preset (.rig, .mo, .prst, .thrl6p, .tsl or .pb)."),
 			"output_dir":    stringSchema("Directory to write the target into (default: the source file's directory)."),

@@ -12,9 +12,12 @@ import (
 // Encoded is a Waza Air spec built from a neutral preset and its plan, plus
 // what the device could not take.
 type Encoded struct {
-	Spec     device.Spec
-	Lost     []string // blocks with no target model, or no free block on the device
-	Verbatim []string // "block.knob" values copied because both sides use the unit
+	Spec device.Spec
+	Lost []string // blocks with no target model, or no free block on the device
+	// sharedLists says the source and the target count the same catalogues, so a
+	// selector index means the same entry on both.
+	sharedLists bool
+	Verbatim    []string // "block.knob" values copied because both sides use the unit
 }
 
 // Encode builds a Waza Air spec from a neutral preset and the plan made for it.
@@ -25,7 +28,7 @@ func Encode(p xchange.Preset, report plan.Report) (Encoded, error) {
 		return Encoded{}, fmt.Errorf("the plan targets %q, this encoder writes %q", report.Target, Device)
 	}
 	blocks := plan.BlocksByModel(p)
-	e := Encoded{Spec: device.Spec{Name: p.Name}}
+	e := Encoded{Spec: device.Spec{Name: p.Name}, sharedLists: report.SharedLists}
 	taken := map[string]bool{}
 
 	e.Lost = append(e.Lost, plan.Apply(report, blocks, func(entry plan.Entry, block xchange.Block) error {
@@ -57,7 +60,7 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 }
 
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
-	k, lost := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
 	e.Lost = append(e.Lost, lost...)
 	e.Spec.Amp = entry.Target
 	e.Spec.Gain = intOf(k, "gain")
@@ -84,7 +87,7 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 		return fmt.Errorf("the Waza Air's %s block is taken", family)
 	}
 	taken[family] = true
-	k, lost := xchange.Carry(block, entry.Carried)
+	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
 	e.Lost = append(e.Lost, lost...)
 	e.fillFamily(family, entry.Target, k)
 	e.noteKnobs(block, family, k)
