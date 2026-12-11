@@ -209,6 +209,11 @@ now take a family pair when `--model` (`target_model`) names where it goes, and
 refuse it with that flag named when it does not: without a model there is nothing
 to move to. A GE200 preset now lands on a GE150 Pro with every block kept.
 
+A same-family map writes the source's own extension, so a preset named after its
+file would be re-encoded over the preset it read. That write is refused and the
+file is put back byte for byte: a conversion is not allowed to replace what it was
+given, and the refusal names `--out` as where to write instead.
+
 **A selector travels where the lists are shared.** A delay's subdivision, a cab
 mic, a tube type are indices into a device's own list, so they were always
 reported as "stays where the device has it" rather than copied — even onto the

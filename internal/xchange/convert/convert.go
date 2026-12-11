@@ -69,7 +69,38 @@ func Convert(source, target, input, outDir, model, serial string) (Result, error
 	if err != nil {
 		return Result{}, err
 	}
-	return encodeTarget(target, neutral, outDir, model)
+	// What was read, kept so a write that lands on the file being read can be
+	// undone: a conversion between two models of one family writes the source's own
+	// extension, so a preset named after its file would be re-encoded over it.
+	original, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
+	if err != nil {
+		return Result{}, err
+	}
+	result, err := encodeTarget(target, neutral, outDir, model)
+	if err != nil {
+		return Result{}, err
+	}
+	if same, err := sameFile(input, result.Path); err == nil && same {
+		if err := fileutil.WriteFile(result.Path, original); err != nil {
+			return Result{}, fmt.Errorf("%s is the file being read and could not be restored: %w", result.Path, err)
+		}
+		return Result{}, fmt.Errorf("%s is the file being read: write it somewhere else with --out", result.Path)
+	}
+	return result, nil
+}
+
+// sameFile reports whether two paths name the same file, whether one is a symlink
+// to the other or the two are spelled differently.
+func sameFile(a, b string) (bool, error) {
+	first, err := os.Stat(a)
+	if err != nil {
+		return false, err
+	}
+	second, err := os.Stat(b)
+	if err != nil {
+		return false, err
+	}
+	return os.SameFile(first, second), nil
 }
 
 // checkTargetTakesFile refuses a target that writes no preset file of this

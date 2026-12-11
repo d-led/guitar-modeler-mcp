@@ -100,3 +100,34 @@ func TestMapRefusesOneFamilyWithoutAModel(t *testing.T) {
 		t.Fatalf("error %q does not name the flag that says where it goes", err)
 	}
 }
+
+// TestMapDoesNotReplaceTheFileItReads: a conversion between two models of one
+// family writes the source's own extension, so a preset named after its file would
+// be re-encoded over the preset it read. The file is left exactly as it was, and
+// the refusal says where to write instead.
+func TestMapDoesNotReplaceTheFileItReads(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "LEAD LIVEPLAYRO.mo")
+	data, err := os.ReadFile("../internal/mooer/testdata/ge200-lead.mo")
+	if err != nil {
+		t.Fatalf("read the fixture: %v", err)
+	}
+	if err := os.WriteFile(source, data, 0o600); err != nil {
+		t.Fatalf("copy the fixture: %v", err)
+	}
+
+	err = runCLI("map", source, "--to", "mooer", "--model", "ge200", "--out", dir)
+	if err == nil {
+		t.Fatal("a map onto the file it read should be refused")
+	}
+	if !strings.Contains(err.Error(), "--out") {
+		t.Fatalf("error %q does not say where to write instead", err)
+	}
+	after, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatalf("read the source again: %v", err)
+	}
+	if string(after) != string(data) {
+		t.Fatal("the preset that was read is not the preset that is there now")
+	}
+}
