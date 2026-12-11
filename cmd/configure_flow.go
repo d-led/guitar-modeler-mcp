@@ -106,7 +106,7 @@ func draftChosen(flags configureFlags, entries []recipes.Entry, choices map[stri
 		labels, _ := entryLabels(entries)
 		entry, ok := chosenEntry(entries, labels, start)
 		if !ok {
-			return sketch.Result{}, fmt.Errorf("no recipe named %q; recipe list shows the shelf", start)
+			return sketch.Result{}, noSuchRecipe(start)
 		}
 		return draftEntry(keepEffects(entry, choices), nil, device, recipeApplyFlags{
 			model: flags.model, outDir: flags.outDir, name: flags.name, amp: flags.amp, cab: flags.cab,

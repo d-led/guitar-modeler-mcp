@@ -57,19 +57,27 @@ func newRecipeShowCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <name>",
 		Short: "Show one recipe in full",
-		Args:  cobra.ExactArgs(1),
+		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entries, err := recipeShelf()
 			if err != nil {
 				return err
 			}
-			entry, ok := recipes.Get(entries, args[0])
+			entry, ok := recipes.Get(entries, strings.Join(args, " "))
 			if !ok {
-				return fmt.Errorf("no recipe named %q; recipe list shows the shelf", args[0])
+				return noSuchRecipe(strings.Join(args, " "))
 			}
 			return printJSON(cmd.OutOrStdout(), entry)
 		},
 	}
+}
+
+// noSuchRecipe names the miss and both ways to find the recipe: a name that is
+// two words is easy to type unquoted, and a word nobody wrote down is an idea the
+// shelf has never had rather than a typo.
+func noSuchRecipe(name string) error {
+	return fmt.Errorf("no recipe named %q: `recipe apply <name>` takes a name with spaces as it is, "+
+		"`recipe search <words>` finds one by an idea, and `recipe list` shows the shelf", name)
 }
 
 // newRecipeSearchCmd answers an idea rather than narrowing a listing: the words a
@@ -143,12 +151,12 @@ func newRecipeApplyCmd() *cobra.Command {
 			"device takes one, its own preset file. With --from, a recording also sets the " +
 			"front-panel knobs, so the recipe's chain and the take's tone meet. With no name, a " +
 			"wizard offers the shelf: pick a recipe, pick the device, keep or drop each effect.",
-		Args: cobra.MaximumNArgs(1),
+		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return runRecipeWizard(cmd, flags)
 			}
-			return runRecipeApply(cmd, args[0], flags)
+			return runRecipeApply(cmd, strings.Join(args, " "), flags)
 		},
 	}
 	cmd.Flags().StringVarP(&flags.device, "device", "d", convert.DeviceGigboard,
@@ -173,7 +181,7 @@ func runRecipeApply(cmd *cobra.Command, name string, flags recipeApplyFlags) err
 	}
 	entry, ok := recipes.Get(entries, name)
 	if !ok {
-		return fmt.Errorf("no recipe named %q; recipe list shows the shelf", name)
+		return noSuchRecipe(name)
 	}
 	profile, err := profileFrom(cmd, flags.from, flags.channel)
 	if err != nil {

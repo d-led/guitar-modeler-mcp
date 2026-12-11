@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -157,5 +158,32 @@ func TestHarvestNamesADirectoryWhereALibraryFileBelongs(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "library file") {
 		t.Fatalf("error %q does not say what out names", err)
+	}
+}
+
+// TestARecipeNameWithSpacesDoesNotNeedQuotes: every recipe in the shelf is named
+// in two or three words, and a person types them as they read them.
+func TestARecipeNameWithSpacesDoesNotNeedQuotes(t *testing.T) {
+	dir := t.TempDir()
+
+	if err := runCLI("recipe", "apply", "Classic", "Crunch", "--device", "ge150pro", "--out", dir); err != nil {
+		t.Fatalf("apply a two-word recipe name: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Classic Crunch.ir.json")); err != nil {
+		t.Fatalf("no draft in %s: %v", dir, err)
+	}
+}
+
+// TestAMissedRecipeNameSaysHowToFindOne: a name that is not there is either a typo
+// or an idea the shelf has never had, and the refusal names both ways forward.
+func TestAMissedRecipeNameSaysHowToFindOne(t *testing.T) {
+	err := runCLI("recipe", "apply", "Classical", "Crunch", "--device", "ge150pro")
+	if err == nil {
+		t.Fatal("a name the shelf does not have should be refused")
+	}
+	for _, want := range []string{"Classical Crunch", "recipe search", "recipe list"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
 	}
 }

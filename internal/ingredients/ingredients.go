@@ -32,7 +32,8 @@ func Lookup(device string) ([]cookbook.Ingredient, error) {
 	if catalog, ok := modelCatalog(named); ok {
 		return catalog, nil
 	}
-	return nil, fmt.Errorf("unknown device %q", device)
+	return nil, fmt.Errorf("unknown device %q: `gmm device list` names every device this tool knows, "+
+		"and its models are `gmm models <device>`", device)
 }
 
 // Character is the gain class the catalogs state for a piece of hardware, and the
