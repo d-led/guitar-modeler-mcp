@@ -203,16 +203,26 @@ reports "Plate: decay = 1.6 s stays where the device has it, because its Decay
 knob is a percentage, not seconds", and the Air no longer calls a value copied by
 a block that never reads it.
 
-**The Mooer's MOD slots have no names** (found 2026-12-08). Its catalog names each
-model's knobs ("FLANGER: Rate, Mix, Feedback"), but the module's fields are
-`Rate`, `Level`, `Depth`, `Param4`, `Param5`, so a flanger's Feedback has no field
-to land on and a measured resonance is reported and dropped: "no knob on FLANGER
-takes the measured resonance (50 %), so it stays where the device has it". Every
-other measured value reaches the unit (a THR delay's 391 ms / -9.37 dB / -12.77 dB
-lines up on the GE150's delay). Closing it means a per-model slot alias - the
-catalog's nth knob onto the module's nth field - which has to be confirmed against
-the unit before it is written, because a wrong alias writes the wrong knob rather
-than nothing.
+**The Mooer's MOD slots have names now** (found 2026-12-08, closed 2026-12-11). Its
+catalog named each model's knobs ("FLANGER: Rate, Mix, Feedback") while the module
+stored five unnamed slots, so a flanger's Feedback had no field to land on and a
+measured resonance was reported and dropped: "no knob on FLANGER takes the measured
+resonance (50 %), so it stays where the device has it". The manuals print the
+modulation models and one description each but no knob names, so the names come
+from the label tables in the GE200's own firmware, as documented by the free
+*ge200-editor* project (MIT, facts only - see `internal/mooer/NOTICE.md`). Every
+Mooer model this tool writes lists the same nineteen modulation models in the same
+order, so `internal/mooer/modlabels.go` serves them all: a flanger's slots are
+Rate / Mix / Feedback, a chorus keeps its depth in the fourth, a slow gear is Rise
+/ Level, and the slots a model does not use are no longer reported as `Param4` and
+`Param5`. A measured resonance now reaches the flanger's feedback, and a preset
+reads back with the knobs the device shows.
+
+**The delay module keeps its generic names** on purpose. Its first two slots are
+the editor's Level and Feedback, but the byte positions were derived from value
+handlers rather than seen, and the model numbering differs from ours (the source's
+eighth delay is a Dynamic, ours a Dual Delay). A wrong alias writes the wrong knob
+rather than nothing, so those two stay unnamed until a device confirms them.
 
 ## Legality rules for a chain
 

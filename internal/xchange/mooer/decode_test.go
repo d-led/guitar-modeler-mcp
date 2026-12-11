@@ -103,6 +103,68 @@ func TestTheGE100ProCabKeepsItsOwnKnobs(t *testing.T) {
 	}
 }
 
+// TestAMooerFlangersSlotsAreItsOwnKnobs: the MOD module's five slots are not the
+// same knob on every model. A flanger's second slot is its mix and its third the
+// feedback, so the shared names would report a knob the device does not have and
+// hide the one it does.
+func TestAMooerFlangersSlotsAreItsOwnKnobs(t *testing.T) {
+	params := modParamsOf(t, "FLANGER", device.Mod{Rate: 40, Level: 60, Depth: 70})
+
+	if want := []string{"Rate", "Mix", "Feedback"}; !equalStrings(paramNames(params), want) {
+		t.Fatalf("flanger knobs = %v, want %v", paramNames(params), want)
+	}
+	if feedback := paramNamed(t, params, "feedback"); feedback.Value != 70 {
+		t.Fatalf("feedback = %g, want the third slot's 70", feedback.Value)
+	}
+}
+
+// TestAChorusKeepsItsDepthInTheFourthSlot: the five slots are the same bytes in
+// the same order on every model, and only the knob each one is changes. A chorus
+// keeps its tone in the third slot and its depth in the fourth, which this record
+// calls Depth and Param4 - so reading a depth off the third slot reads a tone.
+func TestAChorusKeepsItsDepthInTheFourthSlot(t *testing.T) {
+	params := modParamsOf(t, "ANA-CHORUS", device.Mod{Rate: 40, Level: 60, Depth: 30, Param4: 70})
+
+	if want := []string{"Rate", "Mix", "Tone", "Depth"}; !equalStrings(paramNames(params), want) {
+		t.Fatalf("chorus knobs = %v, want %v", paramNames(params), want)
+	}
+	if tone := paramNamed(t, params, "tone"); tone.Value != 30 {
+		t.Fatalf("chorus tone = %g, want the third slot's 30", tone.Value)
+	}
+	if depth := paramNamed(t, params, "depth"); depth.Value != 70 {
+		t.Fatalf("chorus depth = %g, want the fourth slot's 70", depth.Value)
+	}
+}
+
+// modParamsOf reads the MOD block of a GE200 preset that selects one model.
+func modParamsOf(t *testing.T, effect string, mod device.Mod) []xchange.Param {
+	t.Helper()
+	model, ok := device.ModelByName("ge200")
+	if !ok {
+		t.Fatal("the GE200 should be in the model list")
+	}
+	index, ok := model.EffectIndex("mod", effect)
+	if !ok {
+		t.Fatalf("the GE200 should list a %s", effect)
+	}
+	mod.Enabled, mod.Type = true, index
+	p := device.New()
+	p.Mod = mod
+	block, ok := blockOf(model, p, "mod")
+	if !ok {
+		t.Fatal("the mod module should carry a block")
+	}
+	return block.Params
+}
+
+func paramNames(params []xchange.Param) []string {
+	names := make([]string, 0, len(params))
+	for _, param := range params {
+		names = append(names, param.Name)
+	}
+	return names
+}
+
 // TestTheGE100ProDelayReadsItsFourKnobs: its delay stores four knobs, and the
 // shared record has six fields, so the two extras were read as Param5 and Param6 -
 // numbers the device never showed, and which its writer then refused.

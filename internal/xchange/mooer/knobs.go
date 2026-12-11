@@ -1,6 +1,8 @@
 package mooer
 
 import (
+	"strings"
+
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	device "github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
@@ -40,11 +42,13 @@ func canonicalOf(f field) string { return cookbook.Canonical(f.label) }
 // preset selects: the shared preset's own fields, or the device's list where its
 // layout differs. Both name a knob by the same key - the one the device package's
 // applier expects - so the shared table supplies the label, the unit and where the
-// value is stored, and the device's list decides which of them it has.
+// value is stored, and the device's list decides which of them it has. The model's
+// own names then go on top, because the same slot is a level on one model and the
+// mix on the next, and the name is what a plan is matched against.
 func knobFields(model device.Model, module string, effect uint8) []field {
 	shared := moduleKnobs[module]
 	if model.Knobs == nil {
-		return shared
+		return named(shared, device.ModuleKnobsFor(module, model.EffectName(module, effect)))
 	}
 	names := model.Knobs(module, effect)
 	out := make([]field, 0, len(names))
@@ -55,6 +59,25 @@ func knobFields(model device.Model, module string, effect uint8) []field {
 				break
 			}
 		}
+	}
+	return named(out, device.ModuleKnobsFor(module, model.EffectName(module, effect)))
+}
+
+// named gives each field the name the device's own table uses for its slot, so a
+// flanger's third slot is its Feedback rather than a Depth, and drops the slots the
+// model does not have - a flanger shows three knobs and its record's last two bytes
+// keep a default nobody set. A slot the table does not name keeps the shared name,
+// and the fields are copied either way: the shared list is not a scratch pad.
+func named(fields []field, labels []string) []field {
+	out := make([]field, 0, len(fields))
+	for i, f := range fields {
+		if i >= len(labels) {
+			break
+		}
+		if strings.TrimSpace(labels[i]) != "" {
+			f.label = labels[i]
+		}
+		out = append(out, f)
 	}
 	return out
 }

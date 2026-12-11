@@ -54,6 +54,19 @@ firmware.
   3). The table keeps the mapping only - which channel each model is - and its
   prose is not reproduced. A model the manual names without a channel (a one-voice
   amp) and the bass preamps stay unread.
+- **The MOD module's knob names** (`modlabels.go`) are the names the GE200 shows
+  for each modulation model, taken as facts from the label tables in its firmware
+  as documented by the free *ge200-editor* project (MIT, `ge200/params.py`); none
+  of that project's code is used. The manuals print the modulation models and a
+  one-line description each but no knob names, which is why this one table needed
+  another source. Every Mooer model this tool writes lists the same nineteen
+  modulation models in the same order, so one table serves them; the GE100 Pro's
+  eight extra models are left to its own generated table. What the mapping changes
+  is which byte a knob is: a flanger's third slot is its feedback, a chorus keeps
+  its depth in the fourth, and the slots a model does not use are no longer
+  reported as `Param4` and `Param5`. The delay module is deliberately untouched -
+  the byte order of its first two knobs is not established, and a wrong alias
+  writes the wrong knob.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.
 
 ### GE100 Pro (`ge100pro.go`, `ge100procodec.go`, `ge100pro_catalog_data.go`)
