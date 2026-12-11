@@ -86,6 +86,27 @@ func TestADraftPlansOntoItsOwnDevice(t *testing.T) {
 	}
 }
 
+// TestADraftNamesTheDeviceItWasDrawnFrom: a draft's blocks were chosen from one
+// device's catalog, and naming that device is what lets the same draft be planned
+// onto another one - "feed the draft to map_preset", as the tool describes it.
+func TestADraftNamesTheDeviceItWasDrawnFrom(t *testing.T) {
+	preset := draftTone()
+	preset.SketchDevice = "gigboard"
+
+	report, err := Build(preset, "gp200", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	amp := entryForBlock(t, report, "82 Lead 800 100W")
+	if !amp.Matched || !strings.Contains(amp.Target, "800") {
+		t.Fatalf("amp entry = %+v, want the GP-200's JCM800", amp)
+	}
+	if report.Coverage != 1 {
+		t.Fatalf("coverage = %g, want 1: every block of the draft has a name on the GP-200", report.Coverage)
+	}
+}
+
 // draftTone is what the sketch writes: blocks named from the target's catalog
 // and no source device.
 func draftTone() xchange.Preset {

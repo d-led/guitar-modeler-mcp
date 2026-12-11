@@ -1317,7 +1317,10 @@ writes the result out. Nothing is copied from another preset: the recipe names
 the ingredients, the target device's catalog supplies the models, and the
 measured numbers set the effect knobs. The draft is a serial chain - pedals in
 playing order, then the amp, then a cab - written as `<name>.ir.json` and, for a
-device this tool writes, as that device's own preset as well.
+device this tool writes, as that device's own preset as well. The draft names the
+device whose catalog it drew from in `sketch_device`, which is what lets `map`
+plan the same draft onto another device (`--to ge100pro`); without it the planner
+can only read the blocks in the target's own catalog.
 
 Read the response in this order:
 

@@ -7,6 +7,7 @@ package plan
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/devices"
@@ -41,6 +42,12 @@ type Report struct {
 	SharedLists bool `json:"shared_lists,omitempty"`
 }
 
+// sameDevice reports whether two device names are the same device, by id, so a
+// display name and an id answer alike.
+func sameDevice(left, right string) bool {
+	return strings.EqualFold(devices.ID(left), devices.ID(right))
+}
+
 // sharesLists reports whether two devices count the same catalogues: the models of
 // one family list their amps, cabs and effects in the same order, so an index names
 // the same entry on both.
@@ -63,9 +70,17 @@ func Build(p xchange.Preset, target string, catalogs Catalogs) (Report, error) {
 		return Report{}, fmt.Errorf("target %s: %w", target, err)
 	}
 	source := ingredients
-	if p.Source != xchange.SourceSketch {
+	switch {
+	case p.Source != xchange.SourceSketch:
 		if source, err = catalogs(p.Source); err != nil {
 			return Report{}, fmt.Errorf("source %s: %w", p.Source, err)
+		}
+	case p.SketchDevice != "" && !sameDevice(p.SketchDevice, target):
+		// A draft names the device its models were drawn from, so a draft made for
+		// one modeler can be planned onto another: its blocks are read where they
+		// were chosen, not in a catalog they never came from.
+		if source, err = catalogs(p.SketchDevice); err != nil {
+			return Report{}, fmt.Errorf("the draft's device %s: %w", p.SketchDevice, err)
 		}
 	}
 

@@ -133,6 +133,11 @@ type Preset struct {
 	// "sketch" when the preset was derived from a recording rather than read off
 	// a device.
 	Source string `json:"source"`
+	// SketchDevice is the device whose catalogue a sketch drew its models from,
+	// set on a draft and empty on an older one. A draft has no source device to read
+	// its blocks again, so this is what lets it be planned onto another device
+	// instead of only onto the one it was drawn for.
+	SketchDevice string `json:"sketch_device,omitempty"`
 	// Version is the intermediate representation's own version. A file written
 	// today must still be readable after the shape changes, so a reader checks
 	// it before trusting anything else.
