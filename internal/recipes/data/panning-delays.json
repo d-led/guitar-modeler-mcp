@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Panning Delays",
+    "version": 1,
+    "tags": ["delay", "stereo", "rhythm", "space"],
+    "keywords": ["ping pong", "delays that bounce", "stereo delay", "left right", "call and response"],
+    "when": "Reach for it when the repeats should answer each other across the field instead of stacking up behind the note.",
+    "note": "One stereo ping-pong delay and no second delay: every device here has one delay block, and the ping-pong model is the one that pans its repeats itself. The 375 ms is a dotted eighth at 120 BPM (60000 / 120 * 3/4), the spacing a bouncing delay is usually dialled to. The amp is the first the target catalog classes edge, so the recipe travels without carrying a model name.",
+    "recipe": {
+      "gain_class": "edge",
+      "instrument": "guitar",
+      "playing": "a dotted eighth at 120 BPM, repeats panned left and right",
+      "tempo_bpm": 120,
+      "ingredients": [
+        {
+          "kind": "amp",
+          "tag": "edge",
+          "reason": "the delay carries the part, so the amp stays just at the edge and leaves room for the repeats"
+        },
+        {
+          "kind": "fx",
+          "tag": "delay",
+          "name": "PINGPONG",
+          "ref": "Stereo Ping-Pong Delay",
+          "reason": "a delay that alternates its repeats left and right is the one that bounces",
+          "params": {
+            "time_ms": 375
+          }
+        }
+      ]
+    }
+  }
+]

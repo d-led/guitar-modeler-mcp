@@ -31,7 +31,7 @@ func newRecipeCmd() *cobra.Command {
 	}
 	cmd.PersistentFlags().StringArrayVarP(&recipeLibraries, "library", "l", nil,
 		"additional library file to search and apply from (repeatable)")
-	cmd.AddCommand(newRecipeListCmd(), newRecipeShowCmd(), newRecipeApplyCmd(), newRecipeHarvestCmd())
+	cmd.AddCommand(newRecipeListCmd(), newRecipeSearchCmd(), newRecipeShowCmd(), newRecipeApplyCmd(), newRecipeHarvestCmd())
 	return cmd
 }
 
@@ -70,6 +70,55 @@ func newRecipeShowCmd() *cobra.Command {
 			return printJSON(cmd.OutOrStdout(), entry)
 		},
 	}
+}
+
+// newRecipeSearchCmd answers an idea rather than narrowing a listing: the words a
+// person types when they do not know what the shelf calls the thing, ranked so the
+// name they half remember comes before a note that mentions it in passing.
+func newRecipeSearchCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "search [words...]",
+		Short: "Find a recipe by an idea, best match first",
+		Long: "The words a person types when they do not know what the shelf calls it: what the " +
+			"effect does (\"ping pong\", \"slapback\"), the sound they have in mind, the name they " +
+			"half remember. The best match comes first and says which of the words it answered; a " +
+			"word no recipe knows is named, so an idea the shelf has never had is said rather than " +
+			"answered with an empty list.",
+		Args: cobra.ArbitraryArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			entries, err := recipeShelf()
+			if err != nil {
+				return err
+			}
+			found := recipes.Search(entries, args)
+			if err := printJSON(cmd.OutOrStdout(), found); err != nil {
+				return err
+			}
+			hintWordsTheShelfDoesNotKnow(cmd, found, len(entries))
+			return nil
+		},
+	}
+}
+
+// hintWordsTheShelfDoesNotKnow says, on the error stream so the JSON stays a JSON
+// document, which words no recipe answered and how to grow the shelf.
+func hintWordsTheShelfDoesNotKnow(cmd *cobra.Command, found recipes.Found, shelfSize int) {
+	if len(found.Missed) == 0 {
+		return
+	}
+	_, _ = fmt.Fprintf(cmd.ErrOrStderr(),
+		"no recipe says %s; the shelf holds %d, and `guitar-modeler-mcp recipe list` shows them. "+
+			"A word nobody has written down yet is a recipe to add: see docs/recipes.md\n",
+		strings.Join(quoteAll(found.Missed), ", "), shelfSize)
+}
+
+// quoteAll puts each word in the quotes a sentence reads it in.
+func quoteAll(words []string) []string {
+	out := make([]string, 0, len(words))
+	for _, word := range words {
+		out = append(out, fmt.Sprintf("%q", word))
+	}
+	return out
 }
 
 // recipeApplyFlags are the apply command's inputs.

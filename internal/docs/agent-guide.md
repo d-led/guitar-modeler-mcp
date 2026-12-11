@@ -1376,9 +1376,14 @@ shelf, a same-named entry winning. A recording outranks a stored dial.
 
 When there is no recording, the library holds starting points written down: a
 gain class, the ingredients a tone is built from, the numbers between them and a
-note on where those numbers came from. `recipe` (CLI `gmm recipe`) lists and
-searches them by any words - a tag such as metal or ambient, the gain, the
-instrument, the name - shows one in full, and applies one to a device.
+note on where those numbers came from. `recipe` (CLI `gmm recipe`) lists them, and
+`action=search` (CLI `gmm recipe search ping pong`) answers an idea: the words a
+player types when they do not know what the shelf calls it, best match first, with
+the words no recipe knows named in `missed`. Each entry also carries `keywords`
+(what a search answers) and `when` (one sentence on reaching for it), so the shelf
+is grown by adding a file rather than by editing one. `docs/recipes.md` says how to
+add one and what the build holds it to; every shipped recipe is drafted on every
+device that takes a file and read back with that device's own decoder.
 
 An applied recipe drafts through the same path a recording takes, so the device's
 own models, units and limits apply, and the notes name what the recipe left open. Give the apply a recording and the front panel comes from the take

@@ -104,7 +104,9 @@ be drafted onto any other supported modeler, and the draft says which model stoo
 in and why. `gmm configure` builds a chain from words a player uses - a gain
 character, a space, an echo - in a terminal wizard or from flags, with no model in
 the loop, and `gmm recipe apply` drafts a shelf entry for a device (`gmm recipe
-list` browses the shelf).
+list` browses the shelf, `gmm recipe search ping pong` finds one by an idea). See
+[recipes](docs/recipes.md) for how the shelf is searched, how a recipe is made to
+travel, and how to add one.
 
 ## Workflow
 
@@ -266,6 +268,7 @@ mindmap
       apply
       harvest
       list
+      search
       show
     report
     search

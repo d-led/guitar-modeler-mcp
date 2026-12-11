@@ -27,14 +27,41 @@ Two things are deliberately not done, and are not roadmap items:
 ## A searchable recipe library and a configurator
 
 **Done** — an own, versioned library of starting points
-(`internal/recipes`, six entries, each with where its numbers come from), reached
-as `gmm recipe list|show|apply` and one MCP tool with three actions; and
+(`internal/recipes`, ten entries, each with where its numbers come from), reached
+as `gmm recipe list|search|show|apply` and one MCP tool with five actions; and
 `gmm configure`, which asks for a gain character, a space and an echo in the
 words a player uses and calculates the milliseconds and seconds itself. Inside a
 terminal the questions are gum menus when gum is installed; without gum the same
 questions come from a built-in wizard — arrow keys, enter, or the number beside
 an option; from a pipe the wizard reads numbered answers; and the flags answer
 every question, so the pipeline runs unattended.
+
+**The shelf is searched by an idea** (2026-12-11). A recipe carries `keywords`
+(the words a player types when they do not know what it is called: "ping pong",
+"slapback", "swell") and `when` (one sentence on reaching for it), and
+`recipe search` ranks the entries by where each word hits — its own name before a
+keyword, a keyword before a tag, a note last — saying which words each entry
+answered and naming the words no recipe knows. Matching is at the start of a
+word, so `slap` finds *Rockabilly Slapback* and `ping` does not find a note about
+damping.
+
+**A contribution is a file** (2026-12-11). The shelf is one JSON file per idea in
+`internal/recipes/data/`, so two people adding a recipe never edit the same
+lines, and a personal shelf beside it is the same format. `docs/recipes.md` says
+how to add one; the build holds a contribution to what makes it usable: a note on
+where its numbers come from, keywords that each find it, no two shipped files
+naming the same recipe, and — the compatibility claim — every shipped entry
+drafted on **every device that takes a preset file**, as a playable chain, with
+the file each device writes read back by that device's own decoder
+(`TestEveryRecipeInTheShelfReachesEveryDevice`).
+
+**An idea travels by naming hardware or numbers** (2026-12-11). An effect
+ingredient names the hardware it stands for (`name`, `ref`), and the draft now
+prefers the model that stands for it when two models hold the same measured
+values — a model that holds *more* of the numbers still wins, so naming hardware
+never costs a measurement. That is what lets one recipe say "repeats that answer
+each other across the field" and be drafted as the GP-200's `Ping Pong` and the
+Mooer family's `PINGPONG` without naming either.
 
 **Harvesting works**: `recipe harvest` reads a preset you already play into an
 entry, and `--library` puts your own shelf beside the shipped one.
@@ -115,9 +142,12 @@ Still open:
   (`Uncertain` on the harvested entry).
 - **More of the vocabulary.** One echo per choice, one room per choice. A player
   who wants "dotted eighth behind a plate, but only on the neck" writes it by
-  hand in the intermediate preset.
+  hand in the intermediate preset. A panning delay is one *model* that pans its
+  repeats (`PINGPONG`, `Ping Pong`), not two delays placed left and right: every
+  device here has a single delay block.
 - **More than one block per kind.** Neither the library nor the configurator
-  builds a two-amp or dual-delay chain.
+  builds a two-amp or dual-delay chain, because the devices' own chains have one
+  block of each kind; the neutral preset can, and nothing judges it.
 - **A gain class per model, where the catalog states none.** Both manuals settle
   it. The GP-200's effect list names every amp's category - Clean, Drive, Hi Gain,
   Bass, Acoustic - so `internal/gp200/amp_types.go` carries that table (64 guitar

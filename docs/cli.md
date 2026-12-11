@@ -610,6 +610,7 @@ Available Commands:
   apply       Draft a preset from a recipe, and write it for a device
   harvest     Write a preset you already play down as a library entry
   list        List the recipes matching every word given
+  search      Find a recipe by an idea, best match first
   show        Show one recipe in full
 
 Flags:
@@ -674,6 +675,21 @@ Usage:
 
 Flags:
   -h, --help   help for list
+
+Global Flags:
+  -l, --library stringArray   additional library file to search and apply from (repeatable)
+```
+
+## `guitar-modeler-mcp recipe search`
+
+```text
+The words a person types when they do not know what the shelf calls it: what the effect does ("ping pong", "slapback"), the sound they have in mind, the name they half remember. The best match comes first and says which of the words it answered; a word no recipe knows is named, so an idea the shelf has never had is said rather than answered with an empty list.
+
+Usage:
+  guitar-modeler-mcp recipe search [words...] [flags]
+
+Flags:
+  -h, --help   help for search
 
 Global Flags:
   -l, --library stringArray   additional library file to search and apply from (repeatable)

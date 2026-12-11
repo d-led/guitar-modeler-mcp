@@ -1,0 +1,40 @@
+[
+  {
+    "name": "Ambient Swell",
+    "version": 1,
+    "tags": ["ambient", "pad", "instrumental", "swell"],
+    "keywords": ["swell", "ambient swell", "no attack", "bowed", "pad", "cinematic", "long tail"],
+    "when": "Reach for it when each note should bloom after it is played and hang there: a long room and a delay that answers gently, so the next note enters a sound the last one left.",
+    "note": "The swell is made by the decay, not by a volume pedal: no device here takes one from a preset file, so the reverb carries it. The 6 s decay is our own choice, long enough for two notes a bar to overlap; the damping ratio keeps the tail from turning bright and hissing. The 500 ms repeat is one beat at 120 BPM, so the delay thickens the note on the beat instead of answering it in the gaps.",
+    "recipe": {
+      "gain_class": "clean",
+      "instrument": "guitar",
+      "playing": "slow single notes, a bar apart, each left to bloom",
+      "tempo_bpm": 120,
+      "ingredients": [
+        {
+          "kind": "amp",
+          "tag": "clean",
+          "reason": "a swell is the tail of a plain note, so nothing in the amp should colour it"
+        },
+        {
+          "kind": "fx",
+          "tag": "delay",
+          "reason": "a repeat exactly one beat away doubles the note rather than answering it",
+          "params": {
+            "time_ms": 500
+          }
+        },
+        {
+          "kind": "fx",
+          "tag": "reverb",
+          "reason": "a decay long enough that the next note starts inside the last one",
+          "params": {
+            "rt60_s": 6,
+            "damping": 0.7
+          }
+        }
+      ]
+    }
+  }
+]

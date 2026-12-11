@@ -2,86 +2,248 @@
   {
     "name": "Clean Platform",
     "version": 1,
-    "tags": ["clean", "funk", "ambient"],
+    "tags": [
+      "clean",
+      "funk",
+      "ambient"
+    ],
+    "keywords": [
+      "funk",
+      "clean platform",
+      "sparkly",
+      "chicken pickin",
+      "single coil",
+      "pedal platform"
+    ],
+    "when": "Reach for it when the part is the playing and the amp is only there to be heard.",
     "note": "A clean amp with one room behind it. The 1.6 s decay is where our dry DI reference stops a tail from competing with the next note; the amp model is whichever clean the target catalog names first, so this recipe travels without carrying a model name.",
     "recipe": {
       "gain_class": "clean",
       "instrument": "guitar",
       "ingredients": [
-        {"kind": "amp", "tag": "clean", "reason": "no harmonic richness to speak of, so the amp stays clean"},
-        {"kind": "fx", "tag": "reverb", "reason": "one room, long enough to hear and short enough to play over", "params": {"rt60_s": 1.6}}
+        {
+          "kind": "amp",
+          "tag": "clean",
+          "reason": "no harmonic richness to speak of, so the amp stays clean"
+        },
+        {
+          "kind": "fx",
+          "tag": "reverb",
+          "reason": "one room, long enough to hear and short enough to play over",
+          "params": {
+            "rt60_s": 1.6
+          }
+        }
       ]
     }
   },
   {
     "name": "Edge of Breakup",
     "version": 1,
-    "tags": ["blues", "country", "edge"],
+    "tags": [
+      "blues",
+      "country",
+      "edge"
+    ],
+    "keywords": [
+      "blues",
+      "country",
+      "edge of breakup",
+      "just breaking up",
+      "touch sensitive",
+      "small club"
+    ],
+    "when": "Reach for it when you want the amp to answer your picking hand: quiet is clean, hard is grit.",
     "note": "The sound of an amp asked for a little more than it has: pick attack audible, chords still open. Dialled on our own bridge-humbucker DI reference.",
     "recipe": {
       "gain_class": "edge",
       "instrument": "guitar",
       "ingredients": [
-        {"kind": "amp", "tag": "edge", "reason": "richness between a clean and a crunch, so the pick decides the tone"},
-        {"kind": "fx", "tag": "reverb", "reason": "a small room so the note does not stop dead", "params": {"rt60_s": 1.2}}
+        {
+          "kind": "amp",
+          "tag": "edge",
+          "reason": "richness between a clean and a crunch, so the pick decides the tone"
+        },
+        {
+          "kind": "fx",
+          "tag": "reverb",
+          "reason": "a small room so the note does not stop dead",
+          "params": {
+            "rt60_s": 1.2
+          }
+        }
       ]
     }
   },
   {
     "name": "Classic Crunch",
     "version": 1,
-    "tags": ["rock", "crunch", "rhythm"],
+    "tags": [
+      "rock",
+      "crunch",
+      "rhythm"
+    ],
+    "keywords": [
+      "crunch",
+      "rhythm",
+      "classic rock",
+      "riffs",
+      "power chords",
+      "punk"
+    ],
+    "when": "Reach for it when the song needs chords with teeth and no more gain than that.",
     "note": "A crunch amp with a single slapback-flavoured echo behind the riff: 380 ms is a dotted-eighth at 118 BPM, and -6 dB per repeat keeps three repeats audible and the fourth out of the way.",
     "recipe": {
       "gain_class": "crunch",
       "instrument": "guitar",
       "ingredients": [
-        {"kind": "amp", "tag": "crunch", "reason": "even harmonics and compression, the sound of a driven amp rather than a pedal"},
-        {"kind": "fx", "tag": "delay", "reason": "one echo to give the riff a room of its own", "params": {"time_ms": 380, "feedback_db": -6}}
+        {
+          "kind": "amp",
+          "tag": "crunch",
+          "reason": "even harmonics and compression, the sound of a driven amp rather than a pedal"
+        },
+        {
+          "kind": "fx",
+          "tag": "delay",
+          "reason": "one echo to give the riff a room of its own",
+          "params": {
+            "time_ms": 380,
+            "feedback_db": -6
+          }
+        }
       ]
     }
   },
   {
     "name": "High Gain Lead",
     "version": 1,
-    "tags": ["lead", "high gain", "metal"],
+    "tags": [
+      "lead",
+      "high gain",
+      "metal"
+    ],
+    "keywords": [
+      "lead",
+      "metal",
+      "high gain",
+      "shred",
+      "solo",
+      "djent"
+    ],
+    "when": "Reach for it when a single note has to carry the melody and hold its own against a band.",
     "note": "A saturated amp with an echo and a plate. The 380 ms / -6 dB echo matches what our shred reference take measured; the 1.6 s plate is a lead room, not a cathedral.",
     "recipe": {
       "gain_class": "highgain",
       "instrument": "guitar",
       "ingredients": [
-        {"kind": "amp", "tag": "highgain", "reason": "harmonic richness above 15 dB, so the amp carries the sustain"},
-        {"kind": "fx", "tag": "delay", "reason": "one echo, quiet enough that the next note is not smeared", "params": {"time_ms": 380, "feedback_db": -6, "wet_db": -9}},
-        {"kind": "fx", "tag": "reverb", "reason": "a plate behind a lead, so the last note does not click off", "params": {"rt60_s": 1.6}}
+        {
+          "kind": "amp",
+          "tag": "highgain",
+          "reason": "harmonic richness above 15 dB, so the amp carries the sustain"
+        },
+        {
+          "kind": "fx",
+          "tag": "delay",
+          "reason": "one echo, quiet enough that the next note is not smeared",
+          "params": {
+            "time_ms": 380,
+            "feedback_db": -6,
+            "wet_db": -9
+          }
+        },
+        {
+          "kind": "fx",
+          "tag": "reverb",
+          "reason": "a plate behind a lead, so the last note does not click off",
+          "params": {
+            "rt60_s": 1.6
+          }
+        }
       ]
     }
   },
   {
     "name": "Ambient Wash",
     "version": 1,
-    "tags": ["ambient", "pad", "instrumental"],
+    "tags": [
+      "ambient",
+      "pad",
+      "instrumental"
+    ],
+    "keywords": [
+      "ambient",
+      "pad",
+      "wash",
+      "instrumental",
+      "soundscape",
+      "long reverb",
+      "background"
+    ],
+    "when": "Reach for it when notes should hang in the room and overlap instead of landing separately.",
     "note": "An edge-of-breakup amp played into a long echo and a long room. The echo is deliberately slower than a riff echo (600 ms) and mild (-3 dB per repeat), so the repeats build instead of repeating.",
     "recipe": {
       "gain_class": "edge",
       "instrument": "guitar",
       "ingredients": [
-        {"kind": "amp", "tag": "edge", "reason": "just outside clean, so the wash has a note to start from"},
-        {"kind": "fx", "tag": "delay", "reason": "repeats that overlap into a bed", "params": {"time_ms": 600, "feedback_db": -3, "wet_db": -6}},
-        {"kind": "fx", "tag": "reverb", "reason": "a long room after the echo, not instead of it", "params": {"rt60_s": 3.0}}
+        {
+          "kind": "amp",
+          "tag": "edge",
+          "reason": "just outside clean, so the wash has a note to start from"
+        },
+        {
+          "kind": "fx",
+          "tag": "delay",
+          "reason": "repeats that overlap into a bed",
+          "params": {
+            "time_ms": 600,
+            "feedback_db": -3,
+            "wet_db": -6
+          }
+        },
+        {
+          "kind": "fx",
+          "tag": "reverb",
+          "reason": "a long room after the echo, not instead of it",
+          "params": {
+            "rt60_s": 3.0
+          }
+        }
       ]
     }
   },
   {
     "name": "Bass Foundation",
     "version": 1,
-    "tags": ["bass", "foundation"],
+    "tags": [
+      "bass",
+      "foundation"
+    ],
+    "keywords": [
+      "bass",
+      "low end",
+      "groove",
+      "five string",
+      "bass guitar"
+    ],
+    "when": "Reach for it when the low end has to be steady and stay out of the guitar's way.",
     "note": "A bass amp rather than a guitar amp asked to reach down: the recipe asks for the target's own bass model, so a device without one says so instead of landing on a guitar voice. The small room keeps the finger noise from reading as a click.",
     "recipe": {
       "gain_class": "clean",
       "instrument": "bass",
       "ingredients": [
-        {"kind": "bassamp", "tag": "bass", "reason": "a bass voice, not a guitar amp through a low-cut cabinet"},
-        {"kind": "fx", "tag": "reverb", "reason": "enough room to place the note, not enough to blur it", "params": {"rt60_s": 1.2}}
+        {
+          "kind": "bassamp",
+          "tag": "bass",
+          "reason": "a bass voice, not a guitar amp through a low-cut cabinet"
+        },
+        {
+          "kind": "fx",
+          "tag": "reverb",
+          "reason": "enough room to place the note, not enough to blur it",
+          "params": {
+            "rt60_s": 1.2
+          }
+        }
       ]
     }
   }

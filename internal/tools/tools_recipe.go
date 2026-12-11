@@ -16,15 +16,15 @@ import (
 func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 	s.Register(mcp.Tool{
 		Name:        "recipe",
-		Description: "The recipe library: starting points written down rather than read off a device, each with a gain class, the ingredients a tone is built from, the numbers between them and a note on where those numbers come from. action=list searches by any words given (a tag such as metal or ambient, the gain, the instrument, the name); action=show returns one entry in full; action=apply drafts it for a device through the same path sketch_preset takes, so the device's own models and limits apply, and writes the neutral preset plus the device's file where it takes one. Give `from` on apply and a recording also sets the front-panel knobs, so the recipe's chain meets the take's tone. action=harvest reads a preset the caller already plays and writes it down as an entry - every block kept with the model it came from and the hardware that model stands for, the gain class read from whatever states it, the effects from their blocks, values in canonical units, plus any `tags` given - printing it, or adding it to the file named by `library`. A harvested entry can cross to any device, and a preset is never refused for want of a tag. Name `library` on the other actions to search a harvested shelf beside the shipped one.",
+		Description: "The recipe library: starting points written down rather than read off a device, each with a gain class, the ingredients a tone is built from, the numbers between them and a note on where those numbers come from. action=list narrows the shelf to the entries matching every word given (any tag, the gain, the instrument, part of a name); action=search answers an idea instead - the words a player types when they do not know what the shelf calls it (\"ping pong\", \"slapback\") - ranked best first, each match saying which words it answered, with the words no recipe knows named in `missed`; action=show returns one entry in full; action=apply drafts it for a device through the sketch path, writing the neutral preset and the device's own file, with `from` also setting the front-panel knobs from a recording. action=harvest reads a preset the caller plays and writes it down as an entry: every block kept with the model it came from and the hardware that model stands for, the gain class read from whatever states it, values in canonical units, plus any `tags` given - printing it or adding it to the file named by `library`. A harvested entry can cross to any device. Name `library` on the other actions to search a harvested shelf beside the shipped one.",
 		InputSchema: objectSchema(map[string]any{
-			"action":        stringSchema("list, show, apply or harvest."),
+			"action":        stringSchema("list, search, show, apply or harvest."),
 			"library":       stringSchema("Additional library file to search or harvest into (harvest creates it)."),
 			"preset_file":   stringSchema("Preset to harvest, on harvest: any format this tool decodes."),
 			"catalog":       stringSchema("On harvest, the device catalog to place the models against, when the file is a neutral preset (its own source device otherwise)."),
 			"name":          stringSchema("The recipe's name, for show and apply (e.g. High Gain Lead)."),
 			"tags":          arraySchema("On harvest, tags to add beyond the gain class and the effects.", stringSchema("One tag.")),
-			"words":         arraySchema("Words to search for on list: any tag, the gain class, the instrument or part of a name.", stringSchema("One word.")),
+			"words":         arraySchema("Words to search for on list and search: any tag, the gain class, the instrument or part of a name.", stringSchema("One word.")),
 			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair or quad-cortex."),
 			"target_model":  stringSchema("Device model, where the device has more than one: the Mooer's GE150, GE200 or GE100Pro."),
 			"amp":           stringSchema("Optional amp model to use instead of the one the gain class picks."),
@@ -48,12 +48,14 @@ func (r *Registrar) recipe(ctx context.Context, args map[string]any) (string, er
 	switch strings.ToLower(strings.TrimSpace(argString(args, "action"))) {
 	case "", "list":
 		return marshal(recipes.Find(entries, argStrings(args["words"])))
+	case "search":
+		return marshal(recipes.Search(entries, argStrings(args["words"])))
 	case "show", "apply":
 		return r.recipeEntry(ctx, entries, args)
 	case "harvest":
 		return r.recipeHarvest(args)
 	}
-	return "", fmt.Errorf("action %q is not one of list, show, apply or harvest", argString(args, "action"))
+	return "", fmt.Errorf("action %q is not one of list, search, show, apply or harvest", argString(args, "action"))
 }
 
 // recipeHarvest reads a preset into an entry and, when a library file is named,

@@ -1,0 +1,31 @@
+[
+  {
+    "name": "Dotted Eighth",
+    "version": 1,
+    "tags": ["delay", "rhythm", "ambient"],
+    "keywords": ["dotted eighth", "rhythmic delay", "note division", "off the beat", "wide delay"],
+    "when": "Reach for it when the repeats are part of the rhythm: in a straight time, a dotted eighth lands the repeat just behind the beat the next note falls on.",
+    "note": "The number is arithmetic, not taste: at 120 BPM a beat is 500 ms, and three quarters of it is 375 ms, which is where a dotted-eighth repeat sits. The tempo travels with the recipe, so a device that counts tempo and one that counts milliseconds are both given the same figure. The amp is the first the target catalog classes clean.",
+    "recipe": {
+      "gain_class": "clean",
+      "instrument": "guitar",
+      "playing": "a dotted eighth at 120 BPM",
+      "tempo_bpm": 120,
+      "ingredients": [
+        {
+          "kind": "amp",
+          "tag": "clean",
+          "reason": "a rhythmic delay needs a clean note for the repeat to be heard as a second voice"
+        },
+        {
+          "kind": "fx",
+          "tag": "delay",
+          "reason": "a single repeat at a dotted eighth: the note comes back where the next beat wants it",
+          "params": {
+            "time_ms": 375
+          }
+        }
+      ]
+    }
+  }
+]

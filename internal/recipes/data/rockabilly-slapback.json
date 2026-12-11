@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Rockabilly Slapback",
+    "version": 1,
+    "tags": ["delay", "retro", "country", "rockabilly"],
+    "keywords": ["slapback", "rockabilly", "one repeat", "short delay", "echo behind the note", "sun records"],
+    "when": "Reach for it when the guitar should sound like one player in a small room with a tape machine: a single short repeat that stays out of the way of the next note.",
+    "note": "The 120 ms is the short end of the range a slapback is dialled to, and -12 dB is one repeat worth hearing: the second repeat is 12 dB down and the third is inaudible, so the note comes back once. The amp is the first the target catalog classes edge; a slapback wants a note with some bite for the repeat to copy.",
+    "recipe": {
+      "gain_class": "edge",
+      "instrument": "guitar",
+      "ingredients": [
+        {
+          "kind": "amp",
+          "tag": "edge",
+          "reason": "a slapback copies whatever attack it is given, so the note has to have one"
+        },
+        {
+          "kind": "fx",
+          "tag": "delay",
+          "reason": "short and quiet enough to read as the room rather than as an effect",
+          "params": {
+            "time_ms": 120,
+            "feedback_db": -12
+          }
+        }
+      ]
+    }
+  }
+]

@@ -8,7 +8,7 @@
 package recipes
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -36,27 +36,61 @@ type Entry struct {
 	// Tags are what the recipe is for, beyond its gain class: "lead", "ambient",
 	// "funk", "bass".
 	Tags []string `json:"tags,omitempty"`
+	// Keywords are the words a person with an idea types: what the effect does
+	// ("ping pong", "delays that bounce"), the sound they have in mind, the name
+	// they half remember. They are what a search answers, so a recipe nobody can
+	// find by its idea is a recipe nobody uses.
+	Keywords []string `json:"keywords,omitempty"`
+	// When is one sentence saying when to reach for this recipe rather than the
+	// next one, in the words a player would use.
+	When string `json:"when,omitempty"`
 	// Note says where the numbers come from.
 	Note string `json:"note"`
 	// Recipe is the device-neutral tone.
 	Recipe recipe.Recipe `json:"recipe"`
 }
 
-//go:embed data/library.json
-var rawLibrary []byte
+// libraryFS is the library folder this build ships. One file per idea is what
+// makes a contribution a new file rather than an edit of a shared one, so two
+// people adding a recipe never touch the same lines.
+//
+//go:embed data/*.json
+var libraryFS embed.FS
 
 // Load reads the library this build ships, refusing an entry it cannot trust.
 func Load() ([]Entry, error) {
+	names, err := fs.Glob(libraryFS, "data/*.json")
+	if err != nil || len(names) == 0 {
+		return nil, fmt.Errorf("recipes: the shipped library holds no recipe file: %w", err)
+	}
+	sort.Strings(names)
 	var entries []Entry
-	if err := json.Unmarshal(rawLibrary, &entries); err != nil {
-		return nil, fmt.Errorf("recipes: parse the shipped library: %w", err)
+	for _, name := range names {
+		content, err := fs.ReadFile(libraryFS, name)
+		if err != nil {
+			return nil, fmt.Errorf("recipes: read %s: %w", name, err)
+		}
+		fileEntries, err := parse(content, name)
+		if err != nil {
+			return nil, err
+		}
+		entries = Merge(entries, fileEntries)
+	}
+	return entries, nil
+}
+
+// parse reads one library file, naming it in the first thing that is wrong with
+// it, so a contribution that breaks the shelf is found by name.
+func parse(content []byte, name string) ([]Entry, error) {
+	var entries []Entry
+	if err := json.Unmarshal(content, &entries); err != nil {
+		return nil, fmt.Errorf("recipes: parse %s: %w", name, err)
 	}
 	for i, entry := range entries {
 		if err := entry.validate(); err != nil {
-			return nil, fmt.Errorf("recipes: entry %d: %w", i, err)
+			return nil, fmt.Errorf("recipes: %s entry %d: %w", name, i, err)
 		}
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
 	return entries, nil
 }
 
@@ -70,16 +104,7 @@ func LoadFile(path string) ([]Entry, error) {
 		// second copy of the path reads as two different files.
 		return nil, fmt.Errorf("recipes: %w", err)
 	}
-	var entries []Entry
-	if err := json.Unmarshal(content, &entries); err != nil {
-		return nil, fmt.Errorf("recipes: parse %s: %w", path, err)
-	}
-	for i, entry := range entries {
-		if err := entry.validate(); err != nil {
-			return nil, fmt.Errorf("recipes: %s entry %d: %w", path, i, err)
-		}
-	}
-	return entries, nil
+	return parse(content, path)
 }
 
 // SaveFile writes a library, so a harvested recipe is something a person can
@@ -199,14 +224,12 @@ func Find(entries []Entry, words []string) []Entry {
 	return out
 }
 
-// matches reports whether every word is somewhere in the entry's name, tags,
-// gain class or instrument.
+// matches reports whether every word is somewhere in what the entry says about
+// itself: its name, its keywords, its tags, its gain class, the sentence saying
+// when to reach for it, and the note on where its numbers come from.
 func (e Entry) matches(words []string) bool {
-	haystack := strings.ToLower(strings.Join(append([]string{
-		e.Name, e.Note, e.Recipe.GainClass, e.Recipe.Instrument,
-	}, e.Tags...), " "))
 	for _, word := range words {
-		if !strings.Contains(haystack, strings.ToLower(strings.TrimSpace(word))) {
+		if e.says(word) == 0 {
 			return false
 		}
 	}

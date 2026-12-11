@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
@@ -79,17 +80,49 @@ func TestEveryDraftSurvivesTheFileItsDeviceWrites(t *testing.T) {
 	}
 }
 
+// TestEveryRecipeInTheShelfReachesEveryDevice: writing a recipe down once is the
+// point of the shelf, so each shipped entry is drawn for every device that takes
+// a file, checked as a playable chain, written in that device's own format and
+// read back with its own decoder. A contribution that cannot travel fails here
+// rather than in somebody's editor, and an idea only travels because a recipe
+// names the hardware or the numbers rather than one device's model.
+func TestEveryRecipeInTheShelfReachesEveryDevice(t *testing.T) {
+	entries, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	written := 0
+	for _, entry := range entries {
+		for _, info := range devices.All() {
+			if !info.FileExchange {
+				continue
+			}
+			family, model := devices.WriteTarget(info.Name, "")
+			place := place{draftAs: info.Name, target: family, model: model, readAs: family}
+			assertSurvivesTheFile(t, entry, place, t.TempDir())
+			written++
+		}
+	}
+	if written < len(entries) {
+		t.Fatalf("%d recipes reached %d devices, want each on every device that takes a file",
+			len(entries), written)
+	}
+}
+
 // assertSurvivesTheFile drafts onto one device, writes the file it takes, and
 // reads that file back with the device's own decoder.
 func assertSurvivesTheFile(t *testing.T, entry Entry, where place, dir string) {
 	t.Helper()
 	result, err := Draft(entry, nil, where.draftAs, "crossed")
 	if err != nil {
-		t.Fatalf("draft onto the %s: %v", where.target, err)
+		t.Fatalf("%q onto the %s: %v", entry.Name, where.target, err)
+	}
+	if err := result.Preset.Validate(); err != nil {
+		t.Fatalf("%q onto the %s is not a playable chain: %v", entry.Name, where.target, err)
 	}
 	written, err := sketch.Write(result, dir, where.target, where.model, false)
 	if err != nil {
-		t.Fatalf("write the %s preset: %v", where.target, err)
+		t.Fatalf("write the %s preset for %q: %v", where.target, entry.Name, err)
 	}
 	if written.DeviceFile == "" {
 		t.Fatalf("the %s takes a file, so the draft should leave one", where.target)
