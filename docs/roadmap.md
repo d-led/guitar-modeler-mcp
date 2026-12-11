@@ -93,7 +93,8 @@ Still open:
   Mooer reference ("Fender Deluxe Reverb 1x12") or a Mooer code that is one
   (`CITRUS 412` is a 4x12, while `J-120` is only a model number). Measured with
   that parser, every named cabinet of every modeled device states its speakers:
-  Gigboard 15/15, THR 16/16, both Mooers 26/26, GP-200 59/59. The GP-200's three
+  Gigboard 15/15, THR 16/16, the Mooer family 26/26 on each of the four models
+  the tool writes, GP-200 59/59. The GP-200's three
   blanks (`US STO`, `Bellman 2`, `Workman 2`) came from the community FX list the
   crate already credits. The one name that states nothing, `Dark Twin`, is read
   from the Gigboard's model of the same cabinet (2x12). The ten acoustic
