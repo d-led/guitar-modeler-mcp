@@ -438,6 +438,9 @@ func (r Result) ReportText() string {
 		} else {
 			fmt.Fprintf(&b, "- %s (%s): not mapped (%s)\n", entry.Block, entry.Role, entry.Reason)
 		}
+		if entry.Note != "" {
+			fmt.Fprintf(&b, "  note: %s\n", entry.Note)
+		}
 		for _, knob := range entry.Dropped {
 			fmt.Fprintf(&b, "  knob not carried: %s\n", knob)
 		}

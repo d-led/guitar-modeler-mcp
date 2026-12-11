@@ -186,6 +186,19 @@ maker's name only starts with the word, so the match is a whole word. A bass
 recording now drafts onto the GP-200 with one of those five (`Classic Bass`), and
 `--amp` still overrides the choice.
 
+## A cabinet is replaced by its speakers
+
+A whole-preset conversion scored cabinets by kind, tags and hardware, and a
+cabinet's tags are what its name mentions: a Gigboard `1x8 Custom` (a
+Champ-style combo) was drafted onto a Mooer **4x10 bass** cabinet, because the
+target's 1x12 was named after an amp carrying a reverb tag and so shared one tag
+fewer with the source. Cabinets are now graded by their configuration first — the
+same box, then the same speaker size (a 12" stays a 12"), then the same number of
+speakers — and the name and hardware only refine a tie. The same rig now reaches
+`US DLX 112`, a 1x12 guitar cab, and the plan says what moved: *"the speaker
+configuration moved: 1x8 became 1x12"*. A conversion that changes the speakers is
+still a conversion, but it is no longer silent about the one thing a cabinet is.
+
 ## Numbers a device cannot take
 
 A measurement is placed when a knob on the target measures the same thing, and

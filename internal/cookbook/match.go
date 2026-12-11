@@ -3,6 +3,7 @@ package cookbook
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -16,15 +17,19 @@ type ParamLink struct {
 
 // Match is one source block mapped to its best target block.
 type Match struct {
-	Kind    string      `json:"kind"`
-	Source  string      `json:"source"`
-	Target  string      `json:"target,omitempty"`
-	Score   float64     `json:"score"`
-	Tags    []string    `json:"source_tags"`
-	Matched bool        `json:"matched"`
-	Reason  string      `json:"reason,omitempty"`
-	Hints   []string    `json:"hints,omitempty"`
-	Params  []ParamLink `json:"params,omitempty"`
+	Kind    string   `json:"kind"`
+	Source  string   `json:"source"`
+	Target  string   `json:"target,omitempty"`
+	Score   float64  `json:"score"`
+	Tags    []string `json:"source_tags"`
+	Matched bool     `json:"matched"`
+	Reason  string   `json:"reason,omitempty"`
+	// Note is what moved beyond the model name - a cabinet that travelled as
+	// another speaker configuration, say - so a substitution a player hears is
+	// not silent.
+	Note   string      `json:"note,omitempty"`
+	Hints  []string    `json:"hints,omitempty"`
+	Params []ParamLink `json:"params,omitempty"`
 }
 
 // Plan is the mapping table plus coverage percentages.
@@ -63,6 +68,7 @@ func Map(source []Ingredient, target []Ingredient, targetDevice string, blocks [
 			m.Score = score
 			m.Matched = true
 			m.Reason = describe(src, best)
+			m.Note = whatMoved(src, best)
 			m.Params = linkParams(src, best)
 			kindMatched[src.Kind]++
 		} else {
@@ -274,16 +280,74 @@ func bestMatch(src Ingredient, target []Ingredient) (Ingredient, float64, bool) 
 }
 
 // score rates how well a target block covers a source block. Same kind is the
-// dominant signal (0.5); shared feature tags (0.3) and a shared real-hardware
-// reference (0.2) refine it. The maximum is 1.0.
+// dominant signal (0.5); a cabinet's speaker configuration (0.3) and a shared
+// real-hardware reference (0.2) refine it. The maximum is 1.0. For a cabinet the
+// tag overlap is not asked about, because a cabinet's tags are what its name
+// mentions: a 1x12 named after an amp that carries a reverb tag lost to a 4x10
+// that shared none, and the speakers are the thing a cabinet has.
 func score(src, tgt Ingredient) float64 {
 	s := 0.0
 	if src.Kind == tgt.Kind {
 		s += 0.5
 	}
-	s += 0.3 * jaccard(src.Tags, tgt.Tags)
+	if src.Kind == KindCab {
+		s += 0.3 * cabFit(CabClass(src.Name, src.Ref), CabClass(tgt.Name, tgt.Ref))
+	} else {
+		s += 0.3 * jaccard(src.Tags, tgt.Tags)
+	}
 	s += 0.2 * jaccard(tokenize(src.Ref), tokenize(tgt.Ref))
 	return s
+}
+
+// cabFit grades one speaker configuration standing in for another, from 1 for the
+// same box down to 0 for a different size in a different count. The order is what
+// a player would choose: the same configuration, then the same speaker size (a
+// 12" stays a 12"), then the same number of speakers, and a 1x8 combo next to
+// whatever the catalogue's smallest is rather than next to a bass 4x10.
+func cabFit(src, tgt string) float64 {
+	if src == "" || tgt == "" {
+		return 0
+	}
+	if src == tgt {
+		return 1
+	}
+	speakers, size, okSrc := splitCabClass(src)
+	tSpeakers, tSize, okTgt := splitCabClass(tgt)
+	if !okSrc || !okTgt {
+		return 0
+	}
+	switch {
+	case size == tSize:
+		return 0.7
+	case speakers == tSpeakers:
+		return 0.5
+	}
+	return 0
+}
+
+// splitCabClass reads a configuration back into its count and its speaker size.
+func splitCabClass(class string) (speakers, size int, ok bool) {
+	left, right, found := strings.Cut(class, "x")
+	if !found {
+		return 0, 0, false
+	}
+	speakers, errSpeakers := strconv.Atoi(left)
+	size, errSize := strconv.Atoi(right)
+	return speakers, size, errSpeakers == nil && errSize == nil
+}
+
+// whatMoved says what a matched block changed besides its model. A cabinet that
+// travelled as another speaker configuration is one: a tone played through a 1x8
+// and one played through a 1x12 are not the same tone.
+func whatMoved(src, tgt Ingredient) string {
+	if src.Kind != KindCab {
+		return ""
+	}
+	from, to := CabClass(src.Name, src.Ref), CabClass(tgt.Name, tgt.Ref)
+	if from == "" || to == "" || from == to {
+		return ""
+	}
+	return fmt.Sprintf("the speaker configuration moved: %s became %s", from, to)
 }
 
 // describe explains a match in one line: the shared tags that carried it.

@@ -14,12 +14,15 @@ import (
 
 // Entry is one source block's fate on the target device.
 type Entry struct {
-	Block   string   `json:"block"`
-	Role    string   `json:"role"`
-	Target  string   `json:"target,omitempty"`
-	Matched bool     `json:"matched"`
-	Score   float64  `json:"score"`
-	Reason  string   `json:"reason,omitempty"`
+	Block   string  `json:"block"`
+	Role    string  `json:"role"`
+	Target  string  `json:"target,omitempty"`
+	Matched bool    `json:"matched"`
+	Score   float64 `json:"score"`
+	Reason  string  `json:"reason,omitempty"`
+	// Note is what moved beyond the model name, when the substitution changes what
+	// a player hears: a cabinet that travelled as another speaker configuration.
+	Note    string   `json:"note,omitempty"`
 	Carried []string `json:"carried,omitempty"`
 	Dropped []string `json:"dropped,omitempty"`
 }
@@ -77,6 +80,7 @@ func entryFor(block xchange.Block, match cookbook.Match) Entry {
 		Matched: match.Matched,
 		Score:   match.Score,
 		Reason:  match.Reason,
+		Note:    match.Note,
 	}
 	entry.Carried = carriedKnobs(match.Params)
 	entry.Dropped = droppedKnobs(block, entry.Carried)
