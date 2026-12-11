@@ -6,6 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/chain"
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
 
@@ -40,7 +41,7 @@ func runValidate(cmd *cobra.Command, path string) error {
 	if err != nil {
 		return err
 	}
-	findings := chain.Validate(preset)
+	findings := chain.Check(preset, chain.Options{FixedChain: devices.FixedChain(preset.Source)})
 	report := validateReport{
 		Name:     preset.Name,
 		Source:   preset.Source,

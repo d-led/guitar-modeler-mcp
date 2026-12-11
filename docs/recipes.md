@@ -98,11 +98,14 @@ Model tags choose what is left: `clean`, `edge`, `crunch`, `highgain`, `drive`,
 
 ## What a recipe cannot say yet
 
-- **One effect of each kind per chain.** Every device here has one delay block
-  and one reverb block, so two delays in one recipe would be a chain no device
-  can hold. A panning delay is therefore one *model* that pans its repeats
-  (`PINGPONG`, `Ping Pong`, `Panner`), not two delays placed left and right.
-- **No two-amp or dual-delay chain**, for the same reason.
+- **One effect of each kind per chain.** Most devices here have one delay block
+  and one reverb block, so two delays in one recipe would be a chain they cannot
+  hold; the Gigboard's eleven chain slots are free and take a second delay, and a
+  draft onto a fixed chain reports the block it could not place rather than
+  dropping it. A panning delay is one *model* that pans its repeats (`PINGPONG`,
+  `Ping Pong`, `Panner`), not two delays placed left and right.
+- **No two-amp or dual-delay chain** in the library or the configurator, for the
+  same reason.
 - **One echo and one room per recipe.** A part that wants a plate behind it and
   only on the neck is written by hand in the neutral preset.
 

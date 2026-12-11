@@ -149,7 +149,7 @@ func blockFor(slot string, modules map[string]rig.SummaryModule) (xchange.Block,
 // instance carries. Both kinds of amplifier load the same Amp module, so the
 // catalog decides whether the model it selects is a bass amp.
 func roleOf(slot string, params map[string]any) xchange.Role {
-	switch typeOf(slot) {
+	switch rig.SlotModel(slot) {
 	case "Amp":
 		if catalog.IsBassAmp(str(params["Type"])) {
 			return xchange.RoleBassAmp
@@ -162,15 +162,6 @@ func roleOf(slot string, params map[string]any) xchange.Role {
 	}
 }
 
-// typeOf strips the repeat counter from an instance name ("Amp 2" → "Amp").
-func typeOf(slot string) string {
-	fields := strings.Fields(slot)
-	if len(fields) == 2 && fields[1] == "2" {
-		return fields[0]
-	}
-	return slot
-}
-
 // modelOf is the model the block loads: the amp or cab the module's own
 // parameter selects, or the effect type for an FX module.
 func modelOf(slot string, params map[string]any, role xchange.Role) string {
@@ -180,7 +171,7 @@ func modelOf(slot string, params map[string]any, role xchange.Role) string {
 	case role == xchange.RoleCab && str(params["CabType"]) != "":
 		return str(params["CabType"])
 	default:
-		return typeOf(slot)
+		return rig.SlotModel(slot)
 	}
 }
 
@@ -190,7 +181,7 @@ func str(v any) string {
 }
 
 func paramsOf(slot string, raw map[string]any) []xchange.Param {
-	spec, ok := modspec.Get(typeOf(slot))
+	spec, ok := modspec.Get(rig.SlotModel(slot))
 	if !ok || len(raw) == 0 {
 		return nil
 	}

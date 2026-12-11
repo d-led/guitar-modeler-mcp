@@ -26,10 +26,26 @@ type Finding struct {
 	Why string `json:"why"`
 }
 
+// Options carry what a rule needs and the chain itself does not say.
+//
+// The zero value is a device with free chain slots, which is the conservative
+// reading: no rule claims a device cannot hold a model twice.
+type Options struct {
+	// FixedChain says the device's preset has one slot per block, so a model
+	// cannot stand in two places. It is what every writer this tool has refuses a
+	// second block for; the Gigboard's eleven chain slots are free, so a second
+	// delay there is a rig a player meant.
+	FixedChain bool
+}
+
 // Validate reports what is wrong with the chain's order. A parallel chain is
 // left alone: two amps or two cabs in parallel is a rig somebody meant, and
 // nothing here knows better.
-func Validate(p xchange.Preset) []Finding {
+func Validate(p xchange.Preset) []Finding { return Check(p, Options{}) }
+
+// Check reports what is wrong with the chain, for a device whose chain the
+// caller can describe.
+func Check(p xchange.Preset, opts Options) []Finding {
 	blocks := p.Blocks()
 	if len(blocks) == 0 {
 		return nil
@@ -40,7 +56,10 @@ func Validate(p xchange.Preset) []Finding {
 	}
 	findings = append(findings, ampFindings(blocks)...)
 	findings = append(findings, cabFindings(blocks)...)
-	return append(findings, duplicateFindings(blocks)...)
+	if opts.FixedChain {
+		findings = append(findings, duplicateFindings(blocks)...)
+	}
+	return findings
 }
 
 // ampFindings holds the chain to having exactly one amp, which is what every
@@ -98,8 +117,8 @@ func cabFindings(blocks []xchange.Block) []Finding {
 	return nil
 }
 
-// duplicateFindings reports a model that the chain holds twice, which a fixed
-// chain cannot.
+// duplicateFindings reports a model that the chain holds twice, which a device
+// with one slot per block cannot.
 func duplicateFindings(blocks []xchange.Block) []Finding {
 	var findings []Finding
 	seen := make(map[string]bool, len(blocks))

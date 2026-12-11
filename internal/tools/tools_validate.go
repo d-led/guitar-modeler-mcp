@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/chain"
+	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/mcp"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/convert"
 )
@@ -38,7 +39,7 @@ func (r *Registrar) validatePreset(_ context.Context, args map[string]any) (stri
 	if err != nil {
 		return "", err
 	}
-	findings := chain.Validate(preset)
+	findings := chain.Check(preset, chain.Options{FixedChain: devices.FixedChain(preset.Source)})
 	return marshal(map[string]any{
 		"name":     preset.Name,
 		"source":   preset.Source,

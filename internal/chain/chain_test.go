@@ -89,7 +89,8 @@ func TestAChainWithNoAmpIsReported(t *testing.T) {
 	}
 }
 
-// TestTheSameModelTwiceIsReported: a fixed chain puts each model in one place.
+// TestTheSameModelTwiceIsReported: a device with one slot per block holds each
+// model in one place.
 func TestTheSameModelTwiceIsReported(t *testing.T) {
 	preset := chainOf(
 		xchange.Block{Model: "Amp", Role: xchange.RoleAmp},
@@ -97,9 +98,25 @@ func TestTheSameModelTwiceIsReported(t *testing.T) {
 		xchange.Block{Model: "Dyn Delay", Role: xchange.RoleFX},
 	)
 
-	got := rules(Validate(preset))
+	got := rules(Check(preset, Options{FixedChain: true}))
 	if len(got) != 1 || got[0] != "one-of-each" {
 		t.Fatalf("the same delay twice should be reported, got %v", got)
+	}
+}
+
+// TestTwoOfOneModelOnAFreeSlotDeviceIsARig: the Gigboard's eleven chain slots take
+// the same model twice, so a second delay there is not a mistake and the rule that
+// speaks for a fixed chain stays quiet.
+func TestTwoOfOneModelOnAFreeSlotDeviceIsARig(t *testing.T) {
+	preset := chainOf(
+		xchange.Block{Model: "Amp", Role: xchange.RoleAmp},
+		xchange.Block{Model: "Cab", Role: xchange.RoleCab},
+		xchange.Block{Model: "AIR Delay", Role: xchange.RoleFX},
+		xchange.Block{Model: "AIR Delay", Role: xchange.RoleFX},
+	)
+
+	if findings := Check(preset, Options{FixedChain: false}); len(findings) != 0 {
+		t.Fatalf("a free-slot device can hold two delays, got %+v", findings)
 	}
 }
 

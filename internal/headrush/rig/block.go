@@ -65,17 +65,23 @@ func buildFXNode(name string, enabled bool, params map[string]any) (*Node, error
 	return node, nil
 }
 
+// SlotModel is the module type a chain slot holds, with the instance number that
+// tells two copies of one model apart removed: "AIR Delay 2" holds an AIR Delay,
+// and so does "Amp 2". Case is kept, because a model name is matched against the
+// catalogues as the device spells it.
+func SlotModel(slot string) string {
+	if i := strings.LastIndex(slot, " "); i > 0 && isInstanceNumber(slot[i+1:]) {
+		return slot[:i]
+	}
+	return slot
+}
+
 // baseType maps a module instance name ("Amp 2", "IR (1024)", "Tape Echo")
 // back to its device module type name as used by the embedded block catalog:
 // the instance number is stripped and the name uppercased. Only a small
 // trailing integer — a chain-slot instance index — is stripped, so model names
 // that end in a larger number ("B Dist 7000") are preserved.
-func baseType(name string) string {
-	if i := strings.LastIndex(name, " "); i > 0 && isInstanceNumber(name[i+1:]) {
-		name = name[:i]
-	}
-	return strings.ToUpper(name)
-}
+func baseType(name string) string { return strings.ToUpper(SlotModel(name)) }
 
 // isInstanceNumber reports whether s is a chain-slot instance index (1..11).
 func isInstanceNumber(s string) bool {

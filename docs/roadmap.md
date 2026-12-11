@@ -146,8 +146,13 @@ Still open:
   repeats (`PINGPONG`, `Ping Pong`), not two delays placed left and right: every
   device here has a single delay block.
 - **More than one block per kind.** Neither the library nor the configurator
-  builds a two-amp or dual-delay chain, because the devices' own chains have one
-  block of each kind; the neutral preset can, and nothing judges it.
+  builds a two-amp or dual-delay chain. The devices are not equal here: the
+  Gigboard's eleven chain slots are free and take a second delay (and its reader
+  now reads both copies back with their own values), while every other writer has
+  one slot per block and reports the second as *not placed* rather than dropping
+  it. The registry says which is which (`Info.FixedChain`), and the `one-of-each`
+  rule speaks only for the fixed ones - a second delay on the Gigboard is a rig a
+  player meant.
 - **A gain class per model, where the catalog states none.** Both manuals settle
   it. The GP-200's effect list names every amp's category - Clean, Drive, Hi Gain,
   Bass, Acoustic - so `internal/gp200/amp_types.go` carries that table (64 guitar

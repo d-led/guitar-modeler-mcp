@@ -159,6 +159,50 @@ func decodeRig(t *testing.T, spec rig.Spec) xchange.Preset {
 	return preset
 }
 
+// TestASecondCopyOfAModelKeepsItsKnobs: the rig names the second block after its
+// model and the slot it sits in ("AIR Delay 2"). Reading that name as a model of
+// its own found no knob row, so a second delay came back with none of its values
+// while the file held them.
+func TestASecondCopyOfAModelKeepsItsKnobs(t *testing.T) {
+	preset := decodeRig(t, rig.Spec{
+		Name: "Two delays",
+		Blocks: []rig.Block{
+			ampBlock("65 Black SR"),
+			cabBlock("1x12 Black Panel Lux"),
+			{Type: "AIR Delay", Enabled: true, Params: map[string]any{"Delay": 120.0}},
+			{Type: "AIR Delay", Enabled: true, Params: map[string]any{"Delay": 375.0}},
+		},
+	})
+
+	var times []float64
+	var models []string
+	for _, block := range preset.Blocks() {
+		if block.Role != xchange.RoleFX {
+			continue
+		}
+		models = append(models, block.Model)
+		times = append(times, knobValue(t, block, "time"))
+	}
+	if !equal(models, []string{"AIR Delay", "AIR Delay"}) {
+		t.Fatalf("fx models = %v, want both blocks read as the model they load", models)
+	}
+	if len(times) != 2 || times[0] != 120 || times[1] != 375 {
+		t.Fatalf("delay times = %v, want 120 and 375", times)
+	}
+}
+
+// paramOf is one canonical knob of a block.
+func knobValue(t *testing.T, block xchange.Block, canonical string) float64 {
+	t.Helper()
+	for _, param := range block.Params {
+		if param.Canonical == canonical {
+			return param.Value
+		}
+	}
+	t.Fatalf("%s sets no %s knob: %+v", block.Model, canonical, block.Params)
+	return 0
+}
+
 func ampBlock(model string) rig.Block {
 	return rig.Block{Type: "Amp", Enabled: true, Params: map[string]any{"Type": model}}
 }

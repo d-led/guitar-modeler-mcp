@@ -29,6 +29,10 @@ type Info struct {
 	// A draft for that device says so, or its own notes claim the device has no
 	// model it merely never listed.
 	Note string `json:"note,omitempty"`
+	// FixedChain says the preset has one slot per block, so the same model cannot
+	// stand in two places - which is what every writer here refuses a second block
+	// for. The Gigboard's eleven chain slots are free.
+	FixedChain bool `json:"fixed_chain,omitempty"`
 }
 
 // All lists every supported device, in the order the CLI and device_list show
@@ -38,21 +42,21 @@ func All() []Info {
 	for _, m := range mooer.Models() {
 		info := Info{
 			Name: m.Name, Description: m.Display, FileExchange: m.FileExchange, FileExt: m.FileExt,
-			Banks: m.Banks, PositionsPerBank: m.PositionsPerBank,
+			Banks: m.Banks, PositionsPerBank: m.PositionsPerBank, FixedChain: true,
 		}
 		info.PresetCount = info.Banks * info.PositionsPerBank
 		list = append(list, info)
 	}
 	w := waza.Default()
-	list = append(list, Info{Name: w.Name, Description: w.Display, FileExchange: w.FileExchange, FileExt: w.FileExt})
+	list = append(list, Info{Name: w.Name, Description: w.Display, FileExchange: w.FileExchange, FileExt: w.FileExt, FixedChain: true})
 	for _, t := range thr.Models() {
-		list = append(list, Info{Name: t.Name, Description: t.Display, FileExchange: t.FileExchange, FileExt: t.FileExt, Note: t.Note})
+		list = append(list, Info{Name: t.Name, Description: t.Display, FileExchange: t.FileExchange, FileExt: t.FileExt, Note: t.Note, FixedChain: true})
 	}
 	for _, g := range gp200.Models() {
-		list = append(list, Info{Name: g.Name, Description: g.Display, FileExchange: g.FileExchange, FileExt: g.FileExt})
+		list = append(list, Info{Name: g.Name, Description: g.Display, FileExchange: g.FileExchange, FileExt: g.FileExt, FixedChain: true})
 	}
 	q := qc.Default()
-	list = append(list, Info{Name: q.Name, Description: q.Display, FileExchange: q.FileExchange, FileExt: q.FileExt})
+	list = append(list, Info{Name: q.Name, Description: q.Display, FileExchange: q.FileExchange, FileExt: q.FileExt, FixedChain: true})
 	return list
 }
 
@@ -90,6 +94,19 @@ func Note(name string) string {
 		}
 	}
 	return ""
+}
+
+// FixedChain reports whether the device's preset has one slot per block, so the
+// same model cannot stand in two places. A device this registry does not know - a
+// neutral draft, say - answers false, because nothing here can claim it cannot.
+func FixedChain(name string) bool {
+	named := ID(name)
+	for _, info := range All() {
+		if strings.EqualFold(info.Name, named) {
+			return info.FixedChain
+		}
+	}
+	return false
 }
 
 // ID is the device id a person named: an id ("gp200"), a family ("mooer") or the

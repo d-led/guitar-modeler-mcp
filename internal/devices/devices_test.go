@@ -117,3 +117,30 @@ func TestADisplayNameIsADeviceName(t *testing.T) {
 		}
 	}
 }
+
+// TestTheGigboardIsTheOneChainOfFreeSlots: every other device's preset has one
+// slot per block, which is what the chain rule that refuses a model twice speaks
+// for. The Gigboard's eleven chain slots are free, so a second delay there is a rig
+// a player meant, not a mistake.
+func TestTheGigboardIsTheOneChainOfFreeSlots(t *testing.T) {
+	for _, info := range All() {
+		if info.Name == "gigboard" {
+			if info.FixedChain {
+				t.Error("the Gigboard's chain slots are free")
+			}
+			continue
+		}
+		if !info.FixedChain {
+			t.Errorf("%s has one slot per block, and should say so", info.Name)
+		}
+	}
+	if FixedChain("no-such-device") {
+		t.Error("a device this registry does not know cannot be claimed fixed")
+	}
+	// A person repeats the name the tool printed, so that name answers too.
+	for _, info := range All() {
+		if info.FixedChain && !FixedChain(info.Description) {
+			t.Errorf("%q should answer like its id %q", info.Description, info.Name)
+		}
+	}
+}
