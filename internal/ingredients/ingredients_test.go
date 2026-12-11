@@ -418,8 +418,16 @@ func TestEveryNamedCabinetStatesItsSpeakers(t *testing.T) {
 		// The community list describes it as "Fender® '65 Twin Reverb", the amp,
 		// rather than as a cabinet - so no speaker count is stated anywhere.
 		"Dark Twin": true,
+		// The GE100 Pro's manual prints these as bare model codes, where every
+		// other Mooer list spells the configuration out ("CITRUS 412"), so nothing
+		// readable states the speakers: a code is not a claim.
+		"EAGLE P412":  true,
+		"EAGLE S412":  true,
+		"AMPOG B118":  true,
+		"AMPOG SV115": true,
+		"CALI PH810":  true,
 	}
-	for _, device := range []string{"gigboard", "gp200", "thr", "ge200", "ge150", "ge150pro"} {
+	for _, device := range []string{"gigboard", "gp200", "thr", "ge200", "ge150", "ge150pro", "ge100pro"} {
 		found, err := Find(device, "cab", nil)
 		if err != nil {
 			t.Fatalf("Find(%q): %v", device, err)

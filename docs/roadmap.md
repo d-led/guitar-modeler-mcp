@@ -92,12 +92,15 @@ Still open:
   ("British 4x12"), a GP-200 description (`SUP ZEP` is "Supro® 1x6" cabinet"), a
   Mooer reference ("Fender Deluxe Reverb 1x12") or a Mooer code that is one
   (`CITRUS 412` is a 4x12, while `J-120` is only a model number). Measured with
-  that parser, every named cabinet of every modeled device states its speakers:
-  Gigboard 15/15, THR 16/16, the Mooer family 26/26 on each of the four models
-  the tool writes, GP-200 59/59. The GP-200's three
-  blanks (`US STO`, `Bellman 2`, `Workman 2`) came from the community FX list the
-  crate already credits. The one name that states nothing, `Dark Twin`, is read
-  from the Gigboard's model of the same cabinet (2x12). The ten acoustic
+  that parser, the cabinets this tool models nearly all state their speakers:
+  Gigboard 15/15, THR 16/16, the Mooer family 26/26 on each of the three GE150
+  models, GP-200 59/59 and the GE100 Pro 62 of its 67. What states nothing is
+  named as a documented exception: the GE100 Pro's five bare model codes its
+  manual never expands (`EAGLE P412`, `AMPOG SV115`), the GP-200's three blanks
+  (`US STO`, `Bellman 2`, `Workman 2`, from the community FX list the crate
+  already credits) and `Dark Twin`, read from the Gigboard's model of the same
+  cabinet (2x12) because the community list describes it as the amp. A model
+  code is not a claim, so none of them is read as one. The ten acoustic
   instrument simulations and the user-IR slots are not cabinets and carry no
   class. The slots themselves have names where the manual gives them: ten on the
   GE200 and on the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic GE150, all
