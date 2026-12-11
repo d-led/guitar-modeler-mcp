@@ -54,27 +54,29 @@ func TestTheGE150ProCarriesTheFamilysModels(t *testing.T) {
 }
 
 // TestTheFamilyNamesItsImpulseResponseSlots: each unit's manual offers a number of
-// slots for the player's own impulse responses behind the 26 factory cabinets -
-// ten on the GE200 and the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic
-// GE150. A preset stores a slot's index, so each slot needs a name to be read back.
+// slots for the player's own impulse responses behind its factory cabinets - ten
+// on the GE200 and the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic
+// GE150, twenty on the GE100 Pro (positions 68 to 87). A preset stores a slot's
+// index, so each slot needs a name to be read back.
 func TestTheFamilyNamesItsImpulseResponseSlots(t *testing.T) {
-	factory := uint8(len(mooerCabs))
 	for _, tc := range []struct {
-		device string
-		slots  uint8
+		device  string
+		factory uint8
+		slots   uint8
 	}{
-		{"ge200", 10},
-		{"ge150pro", 10},
-		{"ge150", 26},
+		{"ge200", uint8(len(mooerCabs)), 10},
+		{"ge150pro", uint8(len(mooerCabs)), 10},
+		{"ge150", uint8(len(mooerCabs)), 26},
+		{"ge100pro", uint8(len(ge100ProCabNames)), 20},
 	} {
 		m, ok := ModelByName(tc.device)
 		if !ok {
 			t.Fatalf("%s not registered", tc.device)
 		}
-		if got := m.EffectName("cab", factory); got != "IR-1" {
+		if got := m.EffectName("cab", tc.factory); got != "IR-1" {
 			t.Errorf("%s: first impulse-response slot is %q, want IR-1", tc.device, got)
 		}
-		last := factory + tc.slots - 1
+		last := tc.factory + tc.slots - 1
 		if want := fmt.Sprintf("IR-%d", tc.slots); m.EffectName("cab", last) != want {
 			t.Errorf("%s: last impulse-response slot is %q, want %s",
 				tc.device, m.EffectName("cab", last), want)

@@ -74,6 +74,16 @@ firmware.
 - **Presets**: the writer synthesises the two-frame dump the device expects from
   the documented layout. It does not embed a vendor, factory or third-party
   preset; the committed fixture is this project's own reference tone.
+- **Cabinets** (`ge100pro.go`, `ge100ProCabHints`): the editor records no
+  hardware behind a cab, so the reference comes from the manual's own CAB table
+  (MOOER, *GE100 Pro & GE100 Pro Li Owner's Manual* V02 2026.09.09, section 7).
+  Only its facts are kept, in our own words - how many speakers of what size
+  behind the five models whose own name is a model code (`EAGLE P412` is
+  "ENGL Pro XXL 4x12", `AMPOG B118` "Ampeg B18 1x18", `CALI PH810` "Mesa
+  Boogie PowerHouse 8x10") - because a speaker configuration is what a draft
+  travels on. The same table states that positions 68 to 87 are empty slots for
+  GIR or third-party IR files, which is why the catalog names `IR-1` to `IR-20`
+  after the 67 factory cabinets.
 - **Verifying against hardware**: the reader can be checked against a preset
   exported from a device the developer owns, by setting `MOOER_GE100PRO_EXPORT`
   (see `testdata/ATTRIBUTION.md`). No such export is redistributed here.

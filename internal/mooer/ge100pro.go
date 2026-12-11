@@ -35,15 +35,22 @@ func ge100ProAmpItems() []Item {
 	return items
 }
 
-// ge100ProCabItems names the cabinet models. The editor does not record the
-// hardware behind a cab either.
+// ge100ProCabItems names the cabinet models, then the twenty slots the manual
+// keeps behind them for the player's own impulse responses ("68~87 Empty slots
+// for GIR or third-party IR files"). The editor does not record the hardware
+// behind a cab either.
 func ge100ProCabItems() []Item {
-	items := make([]Item, len(ge100ProCabNames))
-	for i, name := range ge100ProCabNames {
-		items[i] = Item{Name: name, InspiredBy: ge100ProCabHints[name]}
+	items := make([]Item, 0, len(ge100ProCabNames)+ge100ProIRSlots)
+	for _, name := range ge100ProCabNames {
+		items = append(items, Item{Name: name, InspiredBy: ge100ProCabHints[name]})
 	}
-	return items
+	return append(items, irSlots(ge100ProIRSlots)...)
 }
+
+// ge100ProIRSlots is how many impulse-response slots the manual puts behind the
+// 67 factory cabinets: positions 68 to 87, empty until a GIR or third-party IR
+// file is imported.
+const ge100ProIRSlots = 20
 
 // ge100ProEffectItems flattens the generated per-module model lists into the
 // catalog items the shared device API uses. The modelled hardware comes from the
@@ -126,4 +133,11 @@ var ge100ProCabHints = map[string]string{
 	"CT-BOG OS 412": "Bogner Oversized 4x12",
 	"CT-VOCS 212":   "Vox 2x12",
 	"CT-FRAM 212":   "Framus 2x12",
+	// The five whose own name is a model code: the manual's cabinet table states
+	// the speaker configuration for each, which is the fact a draft travels on.
+	"EAGLE P412":  "ENGL Pro XXL 4x12",
+	"EAGLE S412":  "ENGL Vintage XXL 4x12",
+	"AMPOG B118":  "Ampeg B18 1x18",
+	"AMPOG SV115": "Ampeg SVT-15E 1x15",
+	"CALI PH810":  "Mesa Boogie PowerHouse 8x10",
 }

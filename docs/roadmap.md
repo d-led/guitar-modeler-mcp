@@ -92,23 +92,21 @@ Still open:
   ("British 4x12"), a GP-200 description (`SUP ZEP` is "Supro® 1x6" cabinet"), a
   Mooer reference ("Fender Deluxe Reverb 1x12") or a Mooer code that is one
   (`CITRUS 412` is a 4x12, while `J-120` is only a model number). Measured with
-  that parser, the cabinets this tool models nearly all state their speakers:
-  Gigboard 15/15, THR 16/16, the Mooer family 26/26 on each of the three GE150
-  models, GP-200 59/59 and the GE100 Pro 62 of its 67. What states nothing is
-  named as a documented exception: the GE100 Pro's five bare model codes its
-  manual never expands (`EAGLE P412`, `AMPOG SV115`), the GP-200's three blanks
+  that parser, the cabinets this tool models state their speakers: Gigboard
+  15/15, THR 16/16, the Mooer family 26/26 on each of the three GE150 models,
+  GP-200 59/59 and the GE100 Pro 67/67 - its five code-named cabinets read from
+  the manual's own CAB table, which states the configuration for each
+  (`EAGLE P412` is an ENGL Pro XXL 4x12, `AMPOG B118` an Ampeg B18 1x18). What
+  states nothing is named as a documented exception: the GP-200's three blanks
   (`US STO`, `Bellman 2`, `Workman 2`, from the community FX list the crate
   already credits) and `Dark Twin`, read from the Gigboard's model of the same
   cabinet (2x12) because the community list describes it as the amp. A model
-  code is not a claim, so none of them is read as one. The ten acoustic
-  instrument simulations and the user-IR slots are not cabinets and carry no
-  class. The slots themselves have names where the manual gives them: ten on the
-  GE200 and on the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic GE150, all
-  behind the factory cabinets. The GE100 Pro's own slots stay unnamed: its manual
-  carries the model lists in a subset font whose letters come out of the PDF as
-  other characters, and its product page says only that the block takes
-  third-party IR files, so a preset on one of those slots reads back as a cabinet
-  nobody can name.
+  code alone is not a claim, which is why `J-120` and `MKBASS212` still state
+  nothing. The ten acoustic instrument simulations and the user-IR slots are not
+  cabinets and carry no class. The slots themselves have names where the manual gives them: ten on the
+  GE200 and on the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic GE150,
+  and twenty on the GE100 Pro (positions 68 to 87), all behind the factory
+  cabinets.
   A test holds this: a named cabinet either states its speakers or is listed as a
   documented exception.
 - **A cabinet that states nothing** is read from a catalog that models the same

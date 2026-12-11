@@ -111,8 +111,8 @@ func TestGE150UsesJSONCodec(t *testing.T) {
 }
 
 // TestGE100ProCatalogIsTheDeviceCatalog pins the GE100 Pro model lists to the
-// tables Mooer Studio For GE100 Pro publishes: 72 amps and 67 cabs, before the
-// user-capture and user-IR slots the device appends. The indices matter - a
+// tables Mooer Studio For GE100 Pro publishes: 72 amps and 67 cabs, then the
+// twenty IR slots the manual puts at positions 68 to 87. The indices matter - a
 // preset stores a model index, so a list that is short or out of order loads
 // the wrong model - which TestGE100ProCatalogMatchesDeviceExport checks against
 // a real export.
@@ -124,8 +124,8 @@ func TestGE100ProCoreCatalog(t *testing.T) {
 	if len(m.Amps) != 72 {
 		t.Fatalf("ge100pro has %d amps, want 72", len(m.Amps))
 	}
-	if len(m.Cabs) != 67 {
-		t.Fatalf("ge100pro has %d cabs, want 67", len(m.Cabs))
+	if len(m.Cabs) != 67+20 {
+		t.Fatalf("ge100pro has %d cabs, want the 67 factory cabinets and 20 IR slots", len(m.Cabs))
 	}
 	if !m.FileExchange {
 		t.Fatal("ge100pro should support file exchange")

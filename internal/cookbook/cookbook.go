@@ -177,7 +177,7 @@ func knownSpeakerCount(speakers int) bool {
 
 // knownCabinetInches is every speaker size either catalog names a cabinet in.
 func knownCabinetInches(inches int) bool {
-	for _, size := range []int{6, 8, 10, 12, 15} {
+	for _, size := range []int{6, 8, 10, 12, 15, 18} {
 		if inches == size {
 			return true
 		}
