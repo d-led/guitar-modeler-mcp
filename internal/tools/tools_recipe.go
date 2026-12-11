@@ -102,9 +102,14 @@ func (r *Registrar) recipeHarvest(args map[string]any) (string, error) {
 
 // recipeEntry answers show and apply, which both need one named entry.
 func (r *Registrar) recipeEntry(ctx context.Context, entries []recipes.Entry, args map[string]any) (string, error) {
-	entry, ok := recipes.Get(entries, argString(args, "name"))
+	name := argString(args, "name")
+	if strings.TrimSpace(name) == "" {
+		return "", fmt.Errorf("name is required on %s: action=list shows the shelf, action=search finds one by an idea",
+			argString(args, "action"))
+	}
+	entry, ok := recipes.Get(entries, name)
 	if !ok {
-		return "", fmt.Errorf("no recipe named %q; list shows the shelf", argString(args, "name"))
+		return "", fmt.Errorf("no recipe named %q: action=search finds one by an idea, and action=list shows the shelf", name)
 	}
 	if strings.EqualFold(argString(args, "action"), "show") {
 		return marshal(entry)

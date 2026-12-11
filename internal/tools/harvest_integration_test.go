@@ -117,3 +117,32 @@ func TestIntegrationHarvestKeepsTheTagsGiven(t *testing.T) {
 	}
 	mustContain(t, strings.Join(entries[0].Tags, " "), "mine", "stage")
 }
+
+// TestIntegrationApplyWithoutANameSaysWhatIsMissing: applying a recipe needs a
+// name, and a bare "" in the answer reads as a recipe called nothing. The tool
+// names the argument and both ways to find one.
+func TestIntegrationApplyWithoutANameSaysWhatIsMissing(t *testing.T) {
+	server := newIntegrationServer(t)
+
+	out := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "recipe", "arguments": map[string]any{"action": "apply"},
+	}))
+	for _, want := range []string{"name is required", "action=search", "action=list"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("answer %q does not mention %q", out, want)
+		}
+	}
+}
+
+// TestIntegrationAMissedRecipePointsAtSearch: a name the shelf does not have is a
+// typo or an idea it has never had, and the tool says where to look.
+func TestIntegrationAMissedRecipePointsAtSearch(t *testing.T) {
+	server := newIntegrationServer(t)
+
+	out := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "recipe", "arguments": map[string]any{"action": "apply", "name": "Classical Crunch"},
+	}))
+	if !strings.Contains(out, "Classical Crunch") || !strings.Contains(out, "action=search") {
+		t.Fatalf("answer %q does not name the miss and the way to find one", out)
+	}
+}
