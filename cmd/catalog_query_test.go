@@ -89,3 +89,21 @@ func TestAnEmptyCatalogAnswerIsAnEmptyList(t *testing.T) {
 		}
 	}
 }
+
+// TestACatalogQueryForAnotherDevicesModelSaysWhereItLives: `catalog` lists the
+// Gigboard's own tables, so a model from another device answered nothing - and an
+// empty list alone reads as "this tool has never heard of it".
+func TestACatalogQueryForAnotherDevicesModelSaysWhereItLives(t *testing.T) {
+	stdout, stderr, err := runCLIStreams("catalog", "amps", "foxy", "30")
+	if err != nil {
+		t.Fatalf("catalog amps: %v", err)
+	}
+	if strings.TrimSpace(stdout) != "[]" {
+		t.Fatalf("stdout = %q, want the empty list the Gigboard catalog gives", stdout)
+	}
+	for _, want := range []string{"Foxy 30N", "models"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr %q does not mention %q", stderr, want)
+		}
+	}
+}

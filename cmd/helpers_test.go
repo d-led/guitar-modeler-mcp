@@ -24,12 +24,12 @@ func TestInferDevice(t *testing.T) {
 	}
 }
 
-func TestFirstArg(t *testing.T) {
-	if got := firstArg([]string{"one", "two"}); got != "one" {
-		t.Fatalf("firstArg = %q, want one", got)
+func TestQueryWords(t *testing.T) {
+	if got := queryWords([]string{"foxy", "30"}); got != "foxy 30" {
+		t.Fatalf("queryWords = %q, want the words joined", got)
 	}
-	if got := firstArg(nil); got != "" {
-		t.Fatalf("firstArg(nil) = %q, want empty", got)
+	if got := queryWords(nil); got != "" {
+		t.Fatalf("queryWords(nil) = %q, want empty", got)
 	}
 }
 

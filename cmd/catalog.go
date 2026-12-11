@@ -11,6 +11,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/devices"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/assets"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/params"
+	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 )
 
 func newCatalogCmd() *cobra.Command {
@@ -32,19 +33,19 @@ func newCatalogCmd() *cobra.Command {
 		&cobra.Command{
 			Use:   "amps [query]",
 			Short: "List amp models",
-			Args:  cobra.MaximumNArgs(1),
+			Args:  cobra.ArbitraryArgs,
 			RunE:  runListAmps,
 		},
 		&cobra.Command{
 			Use:   "cabs [query]",
 			Short: "List cabinet models",
-			Args:  cobra.MaximumNArgs(1),
+			Args:  cobra.ArbitraryArgs,
 			RunE:  runListCabs,
 		},
 		&cobra.Command{
 			Use:   "mics [query]",
 			Short: "List microphone models",
-			Args:  cobra.MaximumNArgs(1),
+			Args:  cobra.ArbitraryArgs,
 			RunE:  runListMics,
 		},
 		fxCmd,
@@ -102,11 +103,11 @@ func runListAmps(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	list := params.AmpListings(a.cat, firstArg(args))
+	list := params.AmpListings(a.cat, queryWords(args))
 	if err := a.printJSON(list); err != nil {
 		return err
 	}
-	hintWrongCatalog(cmd, firstArg(args), len(list))
+	hintWrongCatalog(cmd, queryWords(args), len(list))
 	return nil
 }
 
@@ -115,11 +116,11 @@ func runListCabs(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	list := a.cat.CabsMatching(firstArg(args))
+	list := a.cat.CabsMatching(queryWords(args))
 	if err := a.printJSON(list); err != nil {
 		return err
 	}
-	hintWrongCatalog(cmd, firstArg(args), len(list))
+	hintWrongCatalog(cmd, queryWords(args), len(list))
 	return nil
 }
 
@@ -128,11 +129,11 @@ func runListMics(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	list := a.cat.MicsMatching(firstArg(args))
+	list := a.cat.MicsMatching(queryWords(args))
 	if err := a.printJSON(list); err != nil {
 		return err
 	}
-	hintWrongCatalog(cmd, firstArg(args), len(list))
+	hintWrongCatalog(cmd, queryWords(args), len(list))
 	return nil
 }
 
@@ -145,13 +146,18 @@ func hintWrongCatalog(cmd *cobra.Command, query string, found int) {
 	if found > 0 || strings.TrimSpace(query) == "" {
 		return
 	}
-	if _, _, known := devices.Family(query); !known {
+	if _, _, known := devices.Family(query); known {
+		id := devices.ID(query)
+		_, _ = fmt.Fprintf(cmd.ErrOrStderr(),
+			"nothing in the Gigboard catalog matches %q, because that is a device: catalog lists the HeadRush Gigboard's own tables, and `guitar-modeler-mcp models %s` lists %s's models\n",
+			query, id, devices.Describe(id))
 		return
 	}
-	id := devices.ID(query)
-	_, _ = fmt.Fprintf(cmd.ErrOrStderr(),
-		"nothing in the Gigboard catalog matches %q, because that is a device: catalog lists the HeadRush Gigboard's own tables, and `guitar-modeler-mcp models %s` lists %s's models\n",
-		query, id, devices.Describe(id))
+	if device, model := ingredients.Finding(query); model != "" {
+		_, _ = fmt.Fprintf(cmd.ErrOrStderr(),
+			"nothing in the Gigboard catalog matches %q: %q is a %s model, and `guitar-modeler-mcp models %s` lists them\n",
+			query, model, devices.Describe(device), device)
+	}
 }
 
 func runListFXCategories(cmd *cobra.Command, _ []string) error {
@@ -208,12 +214,10 @@ func runListParams(cmd *cobra.Command, args []string) error {
 	return a.printJSON(spec)
 }
 
-func firstArg(args []string) string {
-	if len(args) > 0 {
-		return args[0]
-	}
-	return ""
-}
+// queryWords is what a person typed as one query: a model name, a piece of
+// hardware or an idea is two words as often as one ("foxy 30", "Fender
+// Bassman"), so the words are joined instead of the last one being refused.
+func queryWords(args []string) string { return strings.Join(args, " ") }
 
 // printJSON writes v as indented JSON, the shape every listing and analysis
 // command answers in.

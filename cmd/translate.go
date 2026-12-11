@@ -24,13 +24,13 @@ func translateSub(use, short string, lookup func(a *app, query string) any) *cob
 	return &cobra.Command{
 		Use:   use,
 		Short: short,
-		Args:  cobra.ExactArgs(1),
+		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := newApp(cmd.OutOrStdout())
 			if err != nil {
 				return err
 			}
-			return a.printJSON(lookup(a, args[0]))
+			return a.printJSON(lookup(a, queryWords(args)))
 		},
 	}
 }

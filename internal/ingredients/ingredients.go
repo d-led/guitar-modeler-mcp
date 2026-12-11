@@ -36,6 +36,30 @@ func Lookup(device string) ([]cookbook.Ingredient, error) {
 		"and its models are `gmm models <device>`", device)
 }
 
+// Finding names a device whose catalogue holds a model matching the query, and the
+// model it found, so a query that answered nothing on one device can say where the
+// model lives instead of leaving a person to think the tool has never heard of it.
+// The first device in the registry order that carries it wins, and an empty query
+// finds nothing.
+func Finding(query string) (device, model string) {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return "", ""
+	}
+	for _, info := range devices.All() {
+		catalog, err := Lookup(info.Name)
+		if err != nil {
+			continue
+		}
+		for _, in := range catalog {
+			if strings.Contains(strings.ToLower(in.Name), q) {
+				return info.Name, in.Name
+			}
+		}
+	}
+	return "", ""
+}
+
 // Character is the gain class the catalogs state for a piece of hardware, and the
 // model that states it. It is this tool's own knowledge base read across devices:
 // a device whose catalog tags nothing still brings the hardware with it, and
