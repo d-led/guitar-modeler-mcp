@@ -250,6 +250,10 @@ are supported:
   block that is rocked by a foot pedal must be wired to EXP1/EXP2 on the unit
   itself — the card lists the block and its knobs, but the controller routing
   is a manual step. Say so when a tone depends on a swept block.
+- **Valeton GP-200** (`gp200`, `gp200lt`) — a `.prst` preset on a fixed
+  chain, a draft's unused blocks written disabled, gain classes from the manual's
+  Type column. `gp200_design` writes it; `gp200_read_prst` and
+  `gp200_setup_card` print it.
 
 Every parameter you pass is validated before a file is written, so an invalid
 preset is never produced. `design_rig` is Gigboard-only; Mooer presets go
