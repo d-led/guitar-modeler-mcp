@@ -140,19 +140,20 @@ Still open:
   cabinet, and a device that carries it under the same name keeps it; when nobody
   states it, the target's first cabinet stands in and the note says so
   (`Uncertain` on the harvested entry).
-- **More of the vocabulary.** One echo per choice, one room per choice. A player
-  who wants "dotted eighth behind a plate, but only on the neck" writes it by
-  hand in the intermediate preset. A panning delay is one *model* that pans its
-  repeats (`PINGPONG`, `Ping Pong`), not two delays placed left and right: every
-  device here has a single delay block.
-- **More than one block per kind.** Neither the library nor the configurator
-  builds a two-amp or dual-delay chain. The devices are not equal here: the
-  Gigboard's eleven chain slots are free and take a second delay (and its reader
-  now reads both copies back with their own values), while every other writer has
-  one slot per block and reports the second as *not placed* rather than dropping
-  it. The registry says which is which (`Info.FixedChain`), and the `one-of-each`
-  rule speaks only for the fixed ones - a second delay on the Gigboard is a rig a
-  player meant.
+- **One echo and one room, one effect of each kind.** Neither the library nor
+  the configurator builds a two-amp or dual-delay chain, because most targets
+  have exactly one block of each, and the build refuses a shipped entry that
+  names two effects of one kind ([how a recipe is added](recipes.md#adding-one)).
+  The configurator asks for one gain, one space and one echo; a panning delay is
+  one *model* that pans its repeats (`PINGPONG`, `Ping Pong`), not two delays
+  placed left and right; and a player who wants "dotted eighth behind a plate,
+  but only on the neck" writes it by hand in the intermediate preset. The
+  devices are not equal here: the Gigboard's eleven chain slots are free and
+  take a second delay (and its reader now reads both copies back with their own
+  values), while every other writer has one slot per block and reports the
+  second as *not placed* rather than dropping it. The registry says which is
+  which (`Info.FixedChain`), and the `one-of-each` rule speaks only for the
+  fixed ones - a second delay on the Gigboard is a rig a player meant.
 - **A gain class per model, where the catalog states none.** Both manuals settle
   it. The GP-200's effect list names every amp's category - Clean, Drive, Hi Gain,
   Bass, Acoustic - so `internal/gp200/amp_types.go` carries that table (64 guitar
