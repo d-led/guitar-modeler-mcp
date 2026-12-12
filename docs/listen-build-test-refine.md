@@ -23,6 +23,35 @@ Before anything else, record one performance and treat it as the control:
   people and to models; `analyze` reports integrated LUFS, true peak and
   loudness range so you can see the difference and remove it.
 
+## Attaching the server to a model
+
+You do not give this tool your model key, and it never asks for one. The model is
+an MCP client; this binary is the server it spawns:
+
+    gmm serve                           # MCP over stdio - what the client runs
+    gmm mcp install                     # write the registration (VS Code profile)
+    gmm mcp install --target workspace  # .vscode/mcp.json in this folder
+    gmm mcp install --print             # show the entry without writing it
+
+The entry a client needs is the same everywhere:
+
+```json
+{
+  "servers": {
+    "guitar-modeler-mcp": {
+      "type": "stdio",
+      "command": "/absolute/path/to/guitar-modeler-mcp",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+A client that can spawn a local process uses that entry as it is. A client that
+attaches over a URL needs the transport its own documentation describes; nothing
+here becomes a hosted service and nothing here holds a credential. The key, the
+account and the billing stay in the model's client, on the user's side.
+
 ## 1. Listen
 
     gmm analyze take.wav --input di        # the profile: numbers, not impressions
@@ -37,11 +66,12 @@ between notes. Effects are measured, never inferred, so an absent reading is
 information: it says the take cannot answer that question, and the next take
 must be played differently to answer it.
 
-If a model is listening too, give it the file blind - no file name, no chain
-description - and ask for structured claims: which categories changed, in which
-direction, how sure it is, and permission to say "cannot tell". The profile is
-the ground truth you score those claims against. The tool does not call the
-model; the comparison is yours, or a script's.
+If a model is listening too, it can call `analyze_audio` itself - but for the
+test, give it the file blind: no file name, no chain description. Ask for
+structured claims: which categories changed, in which direction, how sure it is,
+and permission to say "cannot tell". The profile is the ground truth those claims
+are scored against. The server answers with numbers and files; it never calls a
+model.
 
 **Done when** you can say what the take is, in units, and what it refuses to say.
 
@@ -77,7 +107,9 @@ performance - so it catches a re-capture that drifted, before you blame the
 preset for it.
 
 Then the blind A/B, if a model is in the loop: both files, no names, one fresh
-session per pair, the same structured questions as in step 1. Score five things:
+session per pair, the same structured questions as in step 1. Run the pair
+twice - blind first, then again with the profiles in hand - to see whether the
+numbers improve its answer or merely agree with it. Score five things:
 
 | Dimension | Ground truth | The question |
 | --- | --- | --- |
@@ -129,8 +161,10 @@ The preset is not "wrong"; the recording was asked a question it could not answe
 
 ## What this loop does not do
 
-- It does not call a model's API and it does not score answers. It supplies the
-  ground truth and the blind material; the scoring is the experimenter's.
+- It does not ask for, hold or transmit a model key, and it does not call a
+  model. It is the server the model calls; the key and the account stay in the
+  client. Scoring stays a judgement - the tools supply the readings and the
+  files, and the verdict is checked against them.
 - It does not upload to the Quad Cortex; that unit takes presets through Cortex
   Cloud, not a file.
 - It does not infer an effect the recording did not expose. `fx.unmeasured` is a
@@ -139,5 +173,7 @@ The preset is not "wrong"; the recording was asked a question it could not answe
   a take and a number agree with it.
 
 The same steps are MCP tools - `analyze_audio`, `sketch_preset`, `recipe`,
-`map_preset`, `validate_preset`, `read_preset` - so an agent can drive the loop
-with the same ground truth a person sees.
+`map_preset`, `validate_preset`, `read_preset` - so attach the server to a model
+(`gmm mcp install`) and it can run the loop itself: measure, draft, validate,
+map. What it cannot do is make a claim true; that still takes a take and a
+number.

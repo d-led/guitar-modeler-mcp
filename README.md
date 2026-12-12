@@ -110,7 +110,8 @@ travel, and how to add one. See
 [listen, build, test, refine](docs/listen-build-test-refine.md) for the closed
 loop - measure a take, draft a preset, test it against the take, and write down
 what changed - and for scoring a model's claims about tone against those
-measurements.
+measurements. The model is the client: `gmm mcp install` registers the server,
+and the model's key never leaves its own side.
 
 ## Workflow
 
