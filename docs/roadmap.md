@@ -1,7 +1,9 @@
 # Roadmap
 
-Planned work that is **not yet implemented**. Anything described as implemented
-in the [README](../README.md) or the [Quad Cortex page](quad-cortex.md) is done.
+Where each piece of planned work stands, and the record of what settled it.
+Anything described as implemented in the [README](../README.md) or the
+[Quad Cortex page](quad-cortex.md) is done; a section below states what is
+deliberately not built or still blocked on evidence.
 
 Cross-device mapping is finished: every whole-preset pair of the Gigboard, Mooer,
 GP-200, THR and Waza Air runs through the neutral preset, writing the target's own
