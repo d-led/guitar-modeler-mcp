@@ -107,7 +107,7 @@ cannot show: a repeat window without a note-off, and a room time without a decay
 to fit - so a corpus check asks for a proportion over clips, never one exact
 number.
 
-Still open:
+**Settled:**
 
 - **The dial and the cabinet both travel.** A harvest carries the amp's front
   panel (gain, bass, mid, treble, presence) and the cabinet's speaker
@@ -123,13 +123,13 @@ Still open:
   15/15, THR 16/16, the Mooer family 26/26 on each of the three GE150 models,
   GP-200 59/59 and the GE100 Pro 67/67 - its five code-named cabinets read from
   the manual's own CAB table, which states the configuration for each
-  (`EAGLE P412` is an ENGL Pro XXL 4x12, `AMPOG B118` an Ampeg B18 1x18). What
-  states nothing is named as a documented exception: the GP-200's three blanks
-  (`US STO`, `Bellman 2`, `Workman 2`, from the community FX list the crate
-  already credits) and `Dark Twin`, read from the Gigboard's model of the same
-  cabinet (2x12) because the community list describes it as the amp. A model
-  code alone is not a claim, which is why `J-120` and `MKBASS212` still state
-  nothing. The ten acoustic instrument simulations and the user-IR slots are not
+  (`EAGLE P412` is an ENGL Pro XXL 4x12, `AMPOG B118` an Ampeg B18 1x18). The
+  GP-200's three blank descriptions are filled from the community FX list the
+  crate already credits (`US STO` is a 1x12, `Bellman 2` a 4x10, `Workman 2` a
+  4x10 bass cabinet), so the one documented exception is `Dark Twin`, read from
+  the Gigboard's model of the same cabinet (2x12) because the community list
+  describes it as the amp. A model code alone is not a claim, which is why
+  `J-120` and `MKBASS212` still state nothing. The ten acoustic instrument simulations and the user-IR slots are not
   cabinets and carry no class. The slots themselves have names where the manual gives them: ten on the
   GE200 and on the GE150 Pro / Pro Li (CAB 27 to 36), 26 on the classic GE150,
   and twenty on the GE100 Pro (positions 68 to 87), all behind the factory
@@ -164,10 +164,15 @@ Still open:
   overdrive, crunch, lead, distortion) and its names carry the same markers, so
   `mooer.character.go` now classes 58 of its 72 amps; the rest are one-voice models
   the manual names only, or bass preamps, and stay listed as unread. The GE150 Pro /
-  Pro Li, the GE150 and the GE150 Max print the same 55 amps with the same channels
-  in their manuals, so those three units share one set of tables and the GE150 Pro
-  is classed from its own manual too: 46 of 55, with the nine the manuals place
-  nowhere (single-voice models and the three acoustic simulators) listed as unread.
+  Pro Li, the GE150 and the GE150 Max print the same 55 amps with the same "based
+  on" text, so the three units share one model list - and the GE200 ships that same
+  list, which is where the channels come from: its manual's amp table prints each
+  model's channel and its starting settings group the single-voice models. The
+  class table therefore answers for the family, which is why
+  `TestEveryAmpOfATranscribedManualIsDecided` names only the GE200 and the GE100 Pro
+  as transcribed; with it 45 of the family's 55 are placed, and the ten it places
+  nowhere (seven single-voice models and the three acoustic simulators) stay listed
+  as unread.
   A hardware that arrives as two classed channels stays unread when a query names
   only the amplifier - the Triple Rectifier is a clean and a distortion model - and
   a name that says no channel keeps no class rather than taking the row the catalog
@@ -175,6 +180,16 @@ Still open:
   (six bass preamps on the GE100 Pro), so a bass recipe drafts there instead of
   being refused; the GE150 family lists no bass amplifier at all, and a bass tone
   there stands a guitar amp in and says so.
+
+Still open, and not planned until a corpus exists:
+
+- **A fitted mapping instead of written rules.** Naming an amp, a cabinet and the
+  numbers could be learned from labelled audio+preset pairs - a take and the
+  preset it was played through - rather than from the rules the draft applies.
+  The recordings this project has carry no preset (the EGFxSet corpus supplies
+  gain-class and effect thresholds, not device settings), so the rule-based
+  draft, the harvest and the class tables are the deliberate alternative.
+  Revisit only with a labelled corpus in hand.
 
 ## A bass recipe on a device that does not tag its bass amps
 

@@ -112,8 +112,11 @@ func TestTheBassModelsCarryTheBassAmpKind(t *testing.T) {
 
 // TestEveryAmpOfATranscribedManualIsDecided: character.go is a transcription of
 // the two manuals this package has, so every amp of those models must be decided -
-// a bass amp, a gain class, or the unread list. The other Mooer models carry model
-// names only; their amps borrow a class where another catalog states one.
+// a bass amp, a gain class, or the unread list. The GE150 family is not a third
+// transcription: its manuals print the same 55 names and "based on" text as the
+// GE200's, so the GE200 table answers for those names too. The other Mooer models
+// carry model names their manuals do not class; those borrow a class where
+// another catalog states one.
 func TestEveryAmpOfATranscribedManualIsDecided(t *testing.T) {
 	for _, name := range []string{"ge200", "ge100pro"} {
 		model, ok := ModelByName(name)
