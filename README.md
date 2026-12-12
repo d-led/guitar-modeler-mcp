@@ -106,7 +106,11 @@ character, a space, an echo - in a terminal wizard or from flags, with no model 
 the loop, and `gmm recipe apply` drafts a shelf entry for a device (`gmm recipe
 list` browses the shelf, `gmm recipe search ping pong` finds one by an idea). See
 [recipes](docs/recipes.md) for how the shelf is searched, how a recipe is made to
-travel, and how to add one.
+travel, and how to add one. See
+[listen, build, test, refine](docs/listen-build-test-refine.md) for the closed
+loop - measure a take, draft a preset, test it against the take, and write down
+what changed - and for scoring a model's claims about tone against those
+measurements.
 
 ## Workflow
 
