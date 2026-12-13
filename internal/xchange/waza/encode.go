@@ -60,7 +60,7 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 }
 
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
-	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
+	k, lost := xchange.CarryForWith(block, entry.Carried, e.sharedLists, whyTarget(entry.Target))
 	e.Lost = append(e.Lost, lost...)
 	e.Spec.Amp = entry.Target
 	e.Spec.Gain = intOf(k, "gain")
@@ -71,7 +71,7 @@ func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
 	e.Spec.Middle = intOf(k, "mid")
 	e.Spec.Treble = intOf(k, "treble")
 	e.Spec.Presence = intOf(k, "presence")
-	e.noteKnobs(block, "amp", k)
+	e.noteKnobs(block, entry.Target, "amp", k)
 }
 
 func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[string]bool) error {
@@ -87,10 +87,10 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 		return fmt.Errorf("the Waza Air's %s block is taken", family)
 	}
 	taken[family] = true
-	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
+	k, lost := xchange.CarryForWith(block, entry.Carried, e.sharedLists, whyTarget(entry.Target))
 	e.Lost = append(e.Lost, lost...)
 	e.fillFamily(family, entry.Target, k)
-	e.noteKnobs(block, family, k)
+	e.noteKnobs(block, entry.Target, family, k)
 	return nil
 }
 
@@ -174,15 +174,24 @@ func blockParams(k xchange.Knobs) map[string]float64 {
 // them: the ones it has a knob for are copied at their value, and the rest are
 // named with the reason the knob gave, so a report never calls a value copied by a
 // block that ignored it.
-func (e *Encoded) noteKnobs(block xchange.Block, family string, k xchange.Knobs) {
+// noteKnobs records the values that travelled as they stood and the ones the
+// target block could not take. The reason is looked up on the TARGET model: the
+// source's name is not in the Air's own tables, so asking with it would answer
+// "no knob there takes it" about a knob the block does have.
+func (e *Encoded) noteKnobs(block xchange.Block, target, family string, k xchange.Knobs) {
 	used := usedBy(family, k)
 	verbatim := make(xchange.Knobs, len(used))
 	for _, canonical := range used {
 		verbatim[canonical] = k[canonical]
 	}
 	e.Verbatim = append(e.Verbatim, verbatim.Names(block)...)
-	e.Lost = append(e.Lost, xchange.UnplacedValuesBecause(block.Model, k, used,
-		func(canonical string, value xchange.Knob) (string, bool) {
-			return whyNot(block.Model, canonical, value)
-		})...)
+	e.Lost = append(e.Lost, xchange.UnplacedValuesBecause(block.Model, k, used, whyTarget(target))...)
+}
+
+// whyTarget answers, for a value the target block cannot take, whether the block
+// has a knob that measures the same thing in another unit.
+func whyTarget(target string) func(canonical string, value xchange.Knob) (string, bool) {
+	return func(canonical string, value xchange.Knob) (string, bool) {
+		return whyNot(target, canonical, value)
+	}
 }

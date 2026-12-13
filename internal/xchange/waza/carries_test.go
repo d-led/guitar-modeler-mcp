@@ -65,7 +65,7 @@ func TestABlockNamesWhatItIgnored(t *testing.T) {
 		"decay": {Value: 1.6, Unit: xchange.UnitSecond},
 	}
 
-	e.noteKnobs(block, "delay", k)
+	e.noteKnobs(block, "delay", "delay", k)
 
 	if len(e.Verbatim) != 1 || e.Verbatim[0] != "MODULATE.time" {
 		t.Fatalf("verbatim = %v, want the delay's time and only that", e.Verbatim)
@@ -90,7 +90,7 @@ func TestAReversMeasureIsNamedWithTheUnitItReads(t *testing.T) {
 func TestAnAmpOutputReachesTheVolumeKnob(t *testing.T) {
 	e := &Encoded{}
 	block := xchange.Block{Model: "CRUNCH"}
-	e.noteKnobs(block, "amp", xchange.Knobs{"master": {Value: 70, Unit: xchange.UnitPercent}})
+	e.noteKnobs(block, "amp", "amp", xchange.Knobs{"master": {Value: 70, Unit: xchange.UnitPercent}})
 
 	if len(e.Lost) != 0 {
 		t.Fatalf("lost = %v, want the output level placed on the Volume knob", e.Lost)

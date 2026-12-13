@@ -126,6 +126,51 @@ func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
 	}
 }
 
+// The hint that a knob exists in another unit has to be looked up on the target
+// block: asked with the source's model name, the Air's tables found nothing and
+// the report claimed the device had no such knob at all.
+func TestEncodeNamesTheKnobThatMeasuresTheValueInAnotherUnit(t *testing.T) {
+	// given a delay whose feedback arrives as a rate in hertz
+	amp := device.Default().Amps[0].Name
+	delay := device.Default().Delays[0].Name
+	neutral := xchange.Preset{
+		Source: "wazaair",
+		Graph: xchange.Graph{
+			Input:  "in",
+			Output: "out",
+			Nodes: []xchange.Node{
+				{ID: "in", Kind: xchange.KindInput},
+				{ID: "amp", Kind: xchange.KindBlock, Block: &xchange.Block{Model: amp, Role: xchange.RoleAmp, Enabled: true}},
+				{ID: "delay", Kind: xchange.KindBlock, Block: &xchange.Block{
+					Model: delay, Role: xchange.RoleFX, Enabled: true,
+					Params: []xchange.Param{{
+						Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitHertz, Value: 3,
+					}},
+				}},
+				{ID: "out", Kind: xchange.KindOutput},
+			},
+			Edges: []xchange.Edge{
+				{From: "in", To: "amp"}, {From: "amp", To: "delay"}, {From: "delay", To: "out"},
+			},
+		},
+	}
+	report := plan.Report{Target: "wazaair", Entries: []plan.Entry{
+		{Block: amp, Role: "amp", Target: amp, Matched: true},
+		{Block: delay, Role: "fx", Target: delay, Matched: true, Carried: []string{"feedback"}},
+	}}
+
+	// when it is encoded
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the report names the delay's own knob and the unit it reads
+	if !containsText(encoded.Lost, "its Feedback knob is a percentage") {
+		t.Fatalf("lost = %v, want the Feedback knob's unit named", encoded.Lost)
+	}
+}
+
 func TestEncodeReportsACabinetTheAirCannotTake(t *testing.T) {
 	// given a neutral tone with a cab block and a plan that matched it
 	amp := device.Default().Amps[0].Name
