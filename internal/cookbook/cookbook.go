@@ -360,12 +360,6 @@ func SharedHardware(left, right map[string]bool) int {
 	return count
 }
 
-// HardwareMatch is how strongly two descriptions name the same hardware: the
-// number of distinctive words they share.
-func HardwareMatch(left, right string) int {
-	return SharedHardware(HardwareWords(left), HardwareWords(right))
-}
-
 // gearBrands are the makes our catalogs name. A shared make says the same
 // manufacturer, not the same amp - "Mesa Boogie Lone Star" and "Mesa Boogie Mark
 // IIc+" share only the make - so a claim about what a piece of hardware sounds like
