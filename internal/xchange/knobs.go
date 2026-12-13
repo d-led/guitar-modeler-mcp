@@ -63,6 +63,15 @@ func Carry(block Block, carried []string) (Knobs, []string) {
 // is - an entry in the source's own list - rather than as a knob the target has
 // not got, because it has one and the number in it means another thing.
 func CarryFor(block Block, carried []string, sharedLists bool) (Knobs, []string) {
+	return CarryForWith(block, carried, sharedLists, nil)
+}
+
+// CarryForWith is CarryFor with the device's own answer for a value its block
+// cannot take. A target whose knob measures the same thing in another unit can
+// say so ("its Tone knob is a percentage, not hertz"); without the answer the
+// report falls back to the flat "no knob there takes it", which is wrong when a
+// knob does exist.
+func CarryForWith(block Block, carried []string, sharedLists bool, why func(canonical string, value Knob) (string, bool)) (Knobs, []string) {
 	out := make(Knobs, len(carried))
 	var lost []string
 	for _, canonical := range carried {
@@ -72,6 +81,11 @@ func CarryFor(block Block, carried []string, sharedLists bool) (Knobs, []string)
 		}
 		if knob, ok := placeable(p, sharedLists); ok {
 			out[canonical] = knob
+			continue
+		}
+		value := Knob{Value: p.Value, Unit: p.Unit}
+		if reason, ok := whyOf(why, canonical, value); ok {
+			lost = append(lost, UnplacedBecause(block.Model, canonical, value, reason))
 			continue
 		}
 		lost = append(lost, whyLeft(block.Model, p, sharedLists))

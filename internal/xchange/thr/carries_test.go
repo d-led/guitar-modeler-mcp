@@ -89,4 +89,8 @@ func TestTheReportSaysHowAKnobMeasuresDifferently(t *testing.T) {
 	if _, ok := whyNot("Hall", "feedback", xchange.Knob{Value: 40, Unit: xchange.UnitPercent}); ok {
 		t.Fatal("a reverb has no feedback knob, so the plain sentence stands")
 	}
+	// The spring's length knob is called Reverb, and its tone knob is real too.
+	if reason, ok := whyNot("Spring", "tone", xchange.Knob{Value: 6000, Unit: xchange.UnitHertz}); !ok || !strings.Contains(reason, "Tone") {
+		t.Fatalf("reason = %q, %v; want the spring's Tone knob named", reason, ok)
+	}
 }

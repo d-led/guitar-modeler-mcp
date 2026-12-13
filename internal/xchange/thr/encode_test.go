@@ -150,6 +150,64 @@ func TestEncodeTurnsAUnitlessKnobIntoItsDialPosition(t *testing.T) {
 	}
 }
 
+// The hint that a knob exists in another unit has to be looked up on the target
+// block: asked with the source's model name, the THR table found nothing and the
+// report claimed the device had no such knob at all.
+func TestEncodeNamesTheKnobThatMeasuresTheValueInAnotherUnit(t *testing.T) {
+	// given a spring reverb whose decay arrives in seconds
+	d := device.Default()
+	source := device.NewSpec()
+	source.Name = "Spring"
+	source.Amp = d.Amps[0].Name
+	source.Cab = d.Cabs[0].Name
+	source.Reverb = "Spring"
+	source.ReverbParams.Decay = 30
+	source.ReverbParams.Mix = 20
+
+	neutral, err := Decode(source)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	block := springBlock(t, &neutral)
+	block.Params = replaceParam(block.Params, xchange.Param{
+		Name: "Decay", Canonical: "decay", Unit: xchange.UnitSecond, Value: 1.5,
+	})
+	block.Params = replaceParam(block.Params, xchange.Param{
+		Name: "Tone", Canonical: "tone", Unit: xchange.UnitHertz, Value: 6000,
+	})
+	report, err := plan.Build(neutral, "thr", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+
+	// when it is encoded
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then the report names the spring's own knob and the unit it reads
+	if !containsText(encoded.Lost, "its Reverb knob is a percentage, not seconds") {
+		t.Fatalf("lost = %v, want the Reverb knob's unit named", encoded.Lost)
+	}
+	if !containsText(encoded.Lost, "its Tone knob is a percentage") {
+		t.Fatalf("lost = %v, want the Tone knob's unit named", encoded.Lost)
+	}
+}
+
+// springBlock is the reverb block itself, so a test can change one knob on it.
+func springBlock(t *testing.T, p *xchange.Preset) *xchange.Block {
+	t.Helper()
+	for i := range p.Graph.Nodes {
+		block := p.Graph.Nodes[i].Block
+		if block != nil && block.Model == "Spring" {
+			return block
+		}
+	}
+	t.Fatal("no spring block in the preset")
+	return nil
+}
+
 // ampBlockOf returns the amp block of a neutral preset.
 func ampBlockOf(t *testing.T, p *xchange.Preset) *xchange.Block {
 	t.Helper()

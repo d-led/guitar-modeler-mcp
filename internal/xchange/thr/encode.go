@@ -69,7 +69,7 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 }
 
 func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
-	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
+	k, lost := xchange.CarryForWith(block, entry.Carried, e.sharedLists, e.whyLeft(entry.Target))
 	e.Lost = append(e.Lost, lost...)
 	r := &reader{knobs: k}
 	e.Spec.Amp = entry.Target
@@ -83,7 +83,7 @@ func (e *Encoded) placeAmp(entry plan.Entry, block xchange.Block) {
 	if master, ok := r.ampOutput(); ok {
 		e.Spec.AmpParams.Master = master
 	}
-	e.noteUnplaced(block, r)
+	e.noteUnplaced(block, entry.Target, r)
 	e.noteVerbatim(block, k)
 }
 
@@ -97,11 +97,11 @@ func (e *Encoded) placeFX(entry plan.Entry, block xchange.Block, taken map[strin
 		return fmt.Errorf("the THR's %s block is taken", family)
 	}
 	taken[family] = true
-	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
+	k, lost := xchange.CarryForWith(block, entry.Carried, e.sharedLists, e.whyLeft(entry.Target))
 	e.Lost = append(e.Lost, lost...)
 	r := &reader{knobs: k}
 	e.fillFamily(family, entry.Target, r)
-	e.noteUnplaced(block, r)
+	e.noteUnplaced(block, entry.Target, r)
 	e.noteVerbatim(block, k)
 	return nil
 }
@@ -164,10 +164,23 @@ func familyOf(d device.Device, name string) string {
 
 // noteUnplaced names every carried value the THR had no knob for, and says how
 // its knob measures the value when it has one but reads it differently.
-func (e *Encoded) noteUnplaced(block xchange.Block, r *reader) {
+// whyLeft answers, for a value the THR block cannot take, whether the block has
+// a knob that measures the same thing in another unit. The answer names that
+// knob, which is why it is looked up on the target model.
+func (e *Encoded) whyLeft(target string) func(canonical string, value xchange.Knob) (string, bool) {
+	return func(canonical string, value xchange.Knob) (string, bool) {
+		return whyNot(target, canonical, value)
+	}
+}
+
+// noteUnplaced names the values the THR block has no knob for. The knob that
+// measures the same thing in another unit is looked up on the TARGET block: the
+// source's model name is not in the THR's own table, so asking with it answered
+// "no knob there takes it" about a knob the block does have.
+func (e *Encoded) noteUnplaced(block xchange.Block, target string, r *reader) {
 	e.Lost = append(e.Lost, xchange.UnplacedValuesBecause(block.Model, r.knobs, r.used,
 		func(canonical string, value xchange.Knob) (string, bool) {
-			return whyNot(block.Model, canonical, value)
+			return whyNot(target, canonical, value)
 		})...)
 }
 
