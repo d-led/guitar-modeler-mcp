@@ -4,8 +4,8 @@ package mooer
 // cabs as the GE200, plus the 26 slots its manual offers for the player's own
 // impulse responses, and exchanges presets as JSON .mo files with the "GE150
 // Preset" schema (see ge150json.go) — the format the GE150 Edit app reads and
-// writes. Its effect list differs from the GE200's in two places (see
-// ge150Effects): 19 mod types instead of 20, and 9 delays with a MOD delay.
+// writes. Its effect list differs from the GE200's in one place (see
+// ge150Effects): 19 mod types instead of 20.
 func ge150() Model {
 	return Model{
 		Name:         "ge150",

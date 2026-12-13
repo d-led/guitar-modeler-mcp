@@ -106,9 +106,9 @@ func TestEverySharedModModelIsNamed(t *testing.T) {
 }
 
 // TestEverySharedDelayModelIsNamed: every delay model a device this tool writes
-// lists is named, so no device half-names a delay. The GE100 Pro's extra models are
-// named by its own catalogue, and a .mo record's dual delay is the one documented
-// exception (see delayKnobLabels).
+// lists is named, so no device half-names a delay - except the two-head delay on a
+// device whose record keeps one time, where the model has no second head to name. The
+// GE100 Pro's extra models are named by its own catalogue.
 func TestEverySharedDelayModelIsNamed(t *testing.T) {
 	for _, m := range Models() {
 		for _, item := range m.Effects["delay"] {
@@ -116,8 +116,8 @@ func TestEverySharedDelayModelIsNamed(t *testing.T) {
 				continue
 			}
 			_, named := knobLabelsFor(m.Name, "delay")[modKey(item.Name)]
-			recordKeepsOneTime := modKey(item.Name) == modKey("DUAL DELAY") && m.Name != "ge150"
-			if !named && !recordKeepsOneTime {
+			noSecondHead := modKey(item.Name) == modKey("DUAL DELAY") && !KeepsSecondDelayTime(m.Name)
+			if !named && !noSecondHead {
 				t.Errorf("%s lists %q, which the delay knob table does not name", m.Name, item.Name)
 			}
 		}
