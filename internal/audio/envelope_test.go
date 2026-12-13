@@ -1,6 +1,9 @@
 package audio
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestEstimateAttackOnALinearRamp(t *testing.T) {
 	const sampleRate = 44100
@@ -49,5 +52,19 @@ func TestEstimateLoudnessRangeNeedsSeveralWindows(t *testing.T) {
 	signal := signalAt(44100, sine(440, 0.5, 44100))
 	if spread := EstimateLoudnessRange(signal); spread.Valid() {
 		t.Fatalf("loudness range = %+v, want unmeasured for a half-second signal", spread)
+	}
+}
+
+// A long silent run drives the sliding sum of squares below zero by a round-off
+// hair. The envelope must read silence there: a NaN poisons every later window,
+// and a reverb fit over it reports a room that was never there.
+func TestMovingRMSReadsSilenceAfterALoudNote(t *testing.T) {
+	samples := make([]float64, 44100)
+	copy(samples, sine(220, 0.2, 44100))
+	envelope := movingRMS(samples, 441)
+	for i := len(samples) / 2; i < len(samples); i++ {
+		if math.IsNaN(envelope[i]) || envelope[i] > 1e-9 {
+			t.Fatalf("envelope[%d] = %v, want silence", i, envelope[i])
+		}
 	}
 }

@@ -206,6 +206,11 @@ const (
 // called a decay; a tremolo, a compressor or a swell does not fit a line.
 const decayMinFitR2 = 0.7
 
+// reverbMinRT60 is the shortest decay that can be a room. The envelope runs on a
+// 10 ms window, so a note-off's own step fits inside a couple of windows and
+// reads as a few tens of milliseconds; no room is that short.
+const reverbMinRT60 = 0.1
+
 // EstimateReverbTail measures the decay of the note tail and the direct-to-
 // reverb ratio after an abrupt note-off. The decay is the time to fall 60 dB,
 // extrapolated from the fitted tail slope. A performance has gaps, not a single
@@ -313,6 +318,9 @@ func reverbDecay(envelope []float64, noteOff int, sampleRate int) (slope, fit fl
 	if slope >= 0 || fit < decayMinFitR2 {
 		return 0, 0, false
 	}
+	if -60/slope < reverbMinRT60 {
+		return 0, 0, false
+	}
 	spanDB, spanOK := decaySpanDB(envelope[:end], noteOff, 0)
 	if !spanOK || spanDB < reverbMinSpanDB {
 		return 0, 0, false
@@ -324,6 +332,11 @@ func reverbDecay(envelope []float64, noteOff int, sampleRate int) (slope, fit fl
 // smoothed window that sits within 6 dB of the quietest one after the note-off.
 // A fit that runs into the floor turns a real decay into a shallow line, and a
 // recording never falls the 60 dB a fixed floor would ask for.
+//
+// A floor of exactly zero is not a floor at all: a microphone never hears
+// silence, so a take whose quietest window is zero was faded or gated by the
+// recorder. Extrapolating sixty decibels across that ramp reads the recorder's
+// gain as a long hall, so there is no tail to fit and the caller is told.
 func tailEnd(envelope []float64, noteOff int, sampleRate int) int {
 	step := maxInt(1, int(0.02*float64(sampleRate)))
 	if noteOff < 0 || noteOff+2*step >= len(envelope) {
@@ -334,7 +347,7 @@ func tailEnd(envelope []float64, noteOff int, sampleRate int) int {
 		floor = math.Min(floor, meanRange(envelope, i, i+step))
 	}
 	if floor <= 0 {
-		return len(envelope)
+		return noteOff
 	}
 	for i := noteOff + step; i+step <= len(envelope); i += step {
 		if meanRange(envelope, i, i+step) <= 2*floor {

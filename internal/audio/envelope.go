@@ -154,6 +154,10 @@ func decayWindowEnd(envelope []float64, peakIndex, sampleRate int) int {
 }
 
 // movingRMS is the RMS of a trailing window, one value per sample.
+// movingRMS is the sliding root-mean-square envelope of the samples. The sum
+// is clamped at zero: adding and subtracting the squares of a long silent run
+// leaves a little negative round-off, and the square root of that would turn
+// the rest of the envelope into NaN.
 func movingRMS(samples []float64, window int) []float64 {
 	out := make([]float64, len(samples))
 	sum := 0.0
@@ -162,7 +166,7 @@ func movingRMS(samples []float64, window int) []float64 {
 		if i >= window {
 			sum -= samples[i-window] * samples[i-window]
 		}
-		out[i] = math.Sqrt(sum / float64(minInt(i+1, window)))
+		out[i] = math.Sqrt(math.Max(0, sum) / float64(minInt(i+1, window)))
 	}
 	return out
 }

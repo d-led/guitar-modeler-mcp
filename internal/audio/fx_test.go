@@ -197,6 +197,37 @@ func reverbSignal(sampleRate int, decaySeconds float64) []float64 {
 	return samples
 }
 
+func TestEstimateReverbTailRefusesARecordingsFadeToSilence(t *testing.T) {
+	// A phone recorder that fades the take out reaches exact digital silence,
+	// and no room does. Fitting sixty decibels onto that fade reads the
+	// recorder's gain ramp as a long hall.
+	rt60, drr := EstimateReverbTail(signalAt(testRate, faderSignal(testRate)))
+	if rt60.Valid() || drr.Valid() {
+		t.Fatalf("RT60 = %+v DRR = %+v, want unmeasured for a fade to silence", rt60, drr)
+	}
+}
+
+// faderSignal is a 300 ms note that stops, then a two-second fade into exact
+// zeros: what a recorder leaves at the end of a take.
+func faderSignal(sampleRate int) []float64 {
+	const noteSeconds, fadeSeconds = 0.3, 2.0
+	noteEnd := int(noteSeconds * float64(sampleRate))
+	fade := int(fadeSeconds * float64(sampleRate))
+	silence := sampleRate / 10
+	samples := make([]float64, noteEnd+fade+silence)
+	for i := range samples {
+		level := 1.0
+		if i > noteEnd {
+			remaining := float64(noteEnd+fade-i) / float64(fade)
+			level = 0.3 * math.Max(0, remaining)
+		}
+		t := float64(i) / float64(sampleRate)
+		samples[i] = level * math.Sin(2*math.Pi*220*t)
+	}
+	normalize(samples, 0.8)
+	return samples
+}
+
 // decayingSignal is a tone that decays exponentially from its onset.
 func decayingSignal(sampleRate int, decaySeconds float64) []float64 {
 	samples := make([]float64, sampleRate)
