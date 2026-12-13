@@ -118,7 +118,12 @@ func patchGE200(buf []byte, p Preset) {
 	putGE200Module(buf, "ns", p.NoiseGate.Type, p.NoiseGate.Enabled, p.NoiseGate.Attack, p.NoiseGate.Release, p.NoiseGate.Threshold)
 	putGE200Module(buf, "eq", p.EQ.Type, p.EQ.Enabled, ge200EQBand(p.EQ.Bands[0]), ge200EQBand(p.EQ.Bands[1]), ge200EQBand(p.EQ.Bands[2]), ge200EQBand(p.EQ.Bands[3]), ge200EQBand(p.EQ.Bands[4]), ge200EQBand(p.EQ.Bands[5]))
 	putGE200Module(buf, "mod", p.Mod.Type, p.Mod.Enabled, p.Mod.Rate, p.Mod.Level, p.Mod.Depth, p.Mod.Param4)
-	putGE200Module(buf, "delay", p.Delay.Type, p.Delay.Enabled, p.Delay.Level, p.Delay.Feedback, p.Delay.Param5, p.Delay.Param6, 0, p.Delay.Subdivision)
+	// The delay record after type and switch is level, feedback, a placeholder
+	// (the time is the wide value at 0x35E), the note division, the dynamic
+	// delay's threshold and the two-head delay's second division. Real exports
+	// vary the note-division byte (1/4 in one, 1/8 in another) while the last
+	// byte stays at its default, and the community readers agree.
+	putGE200Module(buf, "delay", p.Delay.Type, p.Delay.Enabled, p.Delay.Level, p.Delay.Feedback, 0, p.Delay.Subdivision, p.Delay.Param5, p.Delay.Param6)
 	putGE200Module(buf, "reverb", p.Reverb.Type, p.Reverb.Enabled, p.Reverb.PreDelay, p.Reverb.Level, p.Reverb.Decay, p.Reverb.Tone)
 
 	// The flag after the checksum: every real export carries 0x01 here, and the
@@ -240,9 +245,9 @@ func unmarshalGE200(data []byte) (Preset, error) {
 		Type:        typ("delay"),
 		Level:       dl[0],
 		Feedback:    dl[1],
-		Param5:      dl[2],
-		Param6:      dl[3],
-		Subdivision: dl[5],
+		Subdivision: dl[3],
+		Param5:      dl[4],
+		Param6:      dl[5],
 		TimeMS:      binary.LittleEndian.Uint16(data[ge200DelayOff:]),
 	}
 	rv := read("reverb")

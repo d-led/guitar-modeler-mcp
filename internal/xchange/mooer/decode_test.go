@@ -186,7 +186,7 @@ func TestTheGE100ProDelayReadsItsFourKnobs(t *testing.T) {
 	for _, param := range block.Params {
 		names = append(names, param.Name)
 	}
-	if want := []string{"Level", "Feedback", "Time", "Subdivision"}; !equalStrings(names, want) {
+	if want := []string{"Level", "Feedback", "Time", "Sub-D"}; !equalStrings(names, want) {
 		t.Fatalf("delay knobs = %v, want %v", names, want)
 	}
 	if time := paramNamed(t, block.Params, "time"); time.Value != 420 {

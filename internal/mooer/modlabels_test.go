@@ -34,8 +34,28 @@ func TestAModelTheTableDoesNotNameKeepsTheSharedKnobs(t *testing.T) {
 	if got, want := ModuleKnobsFor("mod", "MODERN FLANGER"), ModuleKnobs("mod"); !equalLabels(got, want) {
 		t.Fatalf("an unnamed model's knobs = %v, want the shared %v", got, want)
 	}
-	if got, want := ModuleKnobsFor("delay", "TAPE"), ModuleKnobs("delay"); !equalLabels(got, want) {
-		t.Fatalf("a module with no per-model table = %v, want the shared %v", got, want)
+	if got, want := ModuleKnobsFor("delay", "DUAL DELAY"), ModuleKnobs("delay"); !equalLabels(got, want) {
+		t.Fatalf("the dual delay keeps the shared knobs = %v, want %v", got, want)
+	}
+}
+
+// TestTheDelayModuleNamesEachModelsOwnKnobs: a delay shows four knobs, and the
+// fourth slot is the note division - not a fifth knob the device never shows. The
+// dynamic delay's threshold is the fifth, so it is named rather than left as
+// Param5.
+func TestTheDelayModuleNamesEachModelsOwnKnobs(t *testing.T) {
+	for _, tc := range []struct {
+		model string
+		want  []string
+	}{
+		{"TAPE", []string{"Level", "Feedback", "Time", "Sub-D"}},
+		{"PINGPONG", []string{"Level", "Feedback", "Time", "Sub-D"}},
+		{"DYNAMIC", []string{"Level", "Feedback", "Time", "Sub-D", "Thres"}},
+	} {
+		got := ModuleKnobsFor("delay", tc.model)
+		if !equalLabels(got, tc.want) {
+			t.Errorf("%s knobs = %v, want %v", tc.model, got, tc.want)
+		}
 	}
 }
 
@@ -57,6 +77,23 @@ func TestEverySharedModModelIsNamed(t *testing.T) {
 			}
 			if _, ok := modKnobLabels[modKey(item.Name)]; !ok {
 				t.Errorf("%s lists %q, which the knob table does not name", m.Name, item.Name)
+			}
+		}
+	}
+}
+
+// TestEverySharedDelayModelIsNamed: every delay model a device this tool writes
+// lists is named, so no device half-names a delay. The GE100 Pro's extra models
+// are named by its own catalogue, and the dual delay is the one documented
+// exception (see delayKnobLabels).
+func TestEverySharedDelayModelIsNamed(t *testing.T) {
+	for _, m := range Models() {
+		for _, item := range m.Effects["delay"] {
+			if m.Knobs != nil || modKey(item.Name) == modKey("DUAL DELAY") {
+				continue
+			}
+			if _, ok := delayKnobLabels[modKey(item.Name)]; !ok {
+				t.Errorf("%s lists %q, which the delay knob table does not name", m.Name, item.Name)
 			}
 		}
 	}

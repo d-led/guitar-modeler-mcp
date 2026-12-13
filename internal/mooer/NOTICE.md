@@ -64,9 +64,18 @@ firmware.
   eight extra models are left to its own generated table. What the mapping changes
   is which byte a knob is: a flanger's third slot is its feedback, a chorus keeps
   its depth in the fourth, and the slots a model does not use are no longer
-  reported as `Param4` and `Param5`. The delay module is deliberately untouched -
-  the byte order of its first two knobs is not established, and a wrong alias
-  writes the wrong knob.
+  reported as `Param4` and `Param5`.
+- **The delay module's knob names** (`delayKnobLabels`) follow the device's own
+  per-type lists: the GE150 Edit app's `preset.json` carries one knob list per
+  delay type, and the GE100 Pro editor's catalogue states the same names (level,
+  feedback, time and the note division, plus THRES on the dynamic delay). The
+  GE200's firmware groups its delay models into the same families, and its record
+  after type and switch is level, feedback, a placeholder, the note division, the
+  threshold and the second head's division - established from real exports (the
+  division byte varies between them while the last byte keeps its default), a
+  community live-frame capture and the firmware's value handlers, all facts only.
+  The dual delay keeps the shared names because the GE150 family and the GE200
+  store its fifth and sixth knobs differently.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.
 
 ### GE100 Pro (`ge100pro.go`, `ge100procodec.go`, `ge100pro_catalog_data.go`)

@@ -279,11 +279,28 @@ Rate / Mix / Feedback, a chorus keeps its depth in the fourth, a slow gear is Ri
 `Param5`. A measured resonance now reaches the flanger's feedback, and a preset
 reads back with the knobs the device shows.
 
-**The delay module keeps its generic names** on purpose. Its first two slots are
-the editor's Level and Feedback, but the byte positions were derived from value
-handlers rather than seen, and the model numbering differs from ours (the source's
-eighth delay is a Dynamic, ours a Dual Delay). A wrong alias writes the wrong knob
-rather than nothing, so those two stay unnamed until a device confirms them.
+**The delay module names each model's knobs, and reads its slots where the device
+stores them** (2026-12-13). A delay shows level, feedback, time and the note
+division; DYNAMIC adds its threshold as the fifth knob, so the catalogue now says
+`Thres` there instead of `Param5`, and the four-knob models no longer report two
+slots nobody set. The GE200's record after type and switch is level, feedback, a
+placeholder (the time is the wide value at 0x35E), the note division, the threshold
+and the second head's division — the third parameter byte, not the last, which is
+where the converter this code first followed read it. Two real exports carry
+different divisions there (1/4 in one, 1/8 in the other) while their last byte keeps
+the same default, and a community live-frame capture and the firmware's value
+handlers say the same. The DUAL DELAY keeps the generic names: its fifth and sixth
+knobs are the second head's time and division on the GE150 family, while the GE200
+keeps that time outside the module, so one list of names cannot be true on both
+devices until each layout is modelled apart.
+
+Left open: whether the GE200's delay list has nine models or eight. The printed
+manual lists nine (DIGITAL, ANALOG, DYNAMIC, REAL, TAPE, MOD, REVERSE, DUAL DELAY,
+PINGPONG) and one community extractor counts nine, while the vendor editor's table
+this catalogue follows has eight, and the firmware numbers its delay models with
+DYNAMIC and TWO-HEAD eighth and ninth — as if the list included a model the editor
+does not show. A real export whose delay is not DIGITAL settles it; until then the
+labels are keyed by model name, never by index.
 
 ## Legality rules for a chain
 

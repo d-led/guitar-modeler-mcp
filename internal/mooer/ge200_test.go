@@ -1,6 +1,7 @@
 package mooer
 
 import (
+	"bytes"
 	"encoding/binary"
 	"os"
 	"path/filepath"
@@ -56,6 +57,47 @@ func TestGE200ReadsRealExportDelay(t *testing.T) {
 	p := mustReadGE200Clean(t)
 	if !p.Delay.Enabled || p.Delay.TimeMS != 500 || p.Delay.Feedback != 20 {
 		t.Fatalf("delay = %+v, want on, 500 ms, feedback 20", p.Delay)
+	}
+}
+
+// TestGE200ReadsTheNoteDivisionFromTheThirdParameterByte: the delay record is
+// [type, switch, level, feedback, placeholder, note division, threshold, second
+// division]. Two real exports carry different divisions there (1/4 and 1/8) while
+// their last byte keeps the same default - reading the division off the last byte
+// would report 1/4 for both.
+func TestGE200ReadsTheNoteDivisionFromTheThirdParameterByte(t *testing.T) {
+	m, _ := ModelByName("ge200")
+	for _, tc := range []struct {
+		file string
+		want uint8
+	}{
+		{"ge200-clean.mo", 1},
+		{"ge200-lead.mo", 4},
+	} {
+		p, err := UnmarshalMOFor(m, readFixture(t, tc.file))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.file, err)
+		}
+		if p.Delay.Subdivision != tc.want {
+			t.Errorf("%s: note division = %d, want the stored %d", tc.file, p.Delay.Subdivision, tc.want)
+		}
+	}
+}
+
+// TestGE200WritesTheDelayRecordInTheDeviceOrder: writing the model's knobs into
+// the wrong bytes changes a knob nobody asked to change. After type and switch the
+// six bytes are level, feedback, a placeholder, the note division, the dynamic
+// delay's threshold and the two-head delay's second division.
+func TestGE200WritesTheDelayRecordInTheDeviceOrder(t *testing.T) {
+	m, _ := ModelByName("ge200")
+	p := New()
+	p.Delay = Delay{Enabled: true, Type: 6, Level: 51, Feedback: 22, TimeMS: 450, Subdivision: 6, Param5: 33, Param6: 44}
+
+	raw := MarshalMOFor(m, p)
+	off, _ := ge200ModuleOff("delay")
+	want := []uint8{7, 1, 51, 22, 0, 6, 33, 44}
+	if got := raw[off : off+ge200ModuleSize]; !bytes.Equal(got, want) {
+		t.Fatalf("delay record = %v, want %v", got, want)
 	}
 }
 

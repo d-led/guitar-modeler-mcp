@@ -41,6 +41,41 @@ var modKnobLabels = keyedModLabels(map[string][]string{
 	"MONO PITCH":  {"Pitch", "Mix", "Tone"},
 })
 
+// delayKnobLabels names the delay module's slots as each model uses them, in the
+// order the model has them. Every delay but DYNAMIC shows level, feedback, time and
+// the note division; DYNAMIC adds its threshold. Naming these is what keeps the
+// fourth slot from being read as a fifth knob the device never shows.
+//
+// The DUAL DELAY is deliberately absent. Its fifth and sixth knobs are the second
+// head's time and note division on the GE150 family, while the GE200 keeps that
+// time outside the module and leaves the module's fifth byte unused - one list of
+// names cannot be true on both, so it keeps the shared names until each layout is
+// modelled as its own.
+//
+// Provenance: the names are the device's own. The GE150 Edit app's preset.json
+// carries one knob list per delay type, and the GE100 Pro editor's catalogue states
+// the same names for its models; the GE200's firmware groups the delay models into
+// the same families (1-7 plain, DYNAMIC with THRES, TWO-HEAD with SUB B), as
+// documented by the free ge200-editor project (MIT). Only facts were taken, none of
+// that project's code.
+var delayKnobLabels = keyedModLabels(map[string][]string{
+	"DIGITAL":  {"Level", "Feedback", "Time", "Sub-D"},
+	"ANALOG":   {"Level", "Feedback", "Time", "Sub-D"},
+	"REAL":     {"Level", "Feedback", "Time", "Sub-D"},
+	"TAPE":     {"Level", "Feedback", "Time", "Sub-D"},
+	"MOD":      {"Level", "Feedback", "Time", "Sub-D"},
+	"REVERSE":  {"Level", "Feedback", "Time", "Sub-D"},
+	"PINGPONG": {"Level", "Feedback", "Time", "Sub-D"},
+	"DYNAMIC":  {"Level", "Feedback", "Time", "Sub-D", "Thres"},
+})
+
+// perModelKnobLabels holds the modules whose slots the device names by model, so a
+// lookup only consults a table for the modules that have one.
+var perModelKnobLabels = map[string]map[string][]string{
+	"mod":   modKnobLabels,
+	"delay": delayKnobLabels,
+}
+
 // keyedModLabels indexes the table the way a lookup asks for it.
 func keyedModLabels(byName map[string][]string) map[string][]string {
 	out := make(map[string][]string, len(byName))
@@ -57,14 +92,12 @@ func keyedModLabels(byName map[string][]string) map[string][]string {
 // device labels per model nowhere keeps the shared list, and an unknown model keeps
 // it too, so a caller never reads a name the device does not use.
 func ModuleKnobsFor(module, model string) []string {
-	shared := moduleKnobLabels[module]
-	if module != "mod" {
-		return shared
+	if perModel, ok := perModelKnobLabels[module]; ok {
+		if names, ok := perModel[modKey(model)]; ok {
+			return names
+		}
 	}
-	if names, ok := modKnobLabels[modKey(model)]; ok {
-		return names
-	}
-	return shared
+	return moduleKnobLabels[module]
 }
 
 // modKey is how a model name is looked up: upper case, anything that is not a
