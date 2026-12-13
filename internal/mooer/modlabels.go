@@ -82,8 +82,22 @@ func withDualDelay(table map[string][]string) map[string][]string {
 // deviceDelayKnobs is the delay table of a device that names its delay models the
 // way the device does; a device that is not here keeps the shared names.
 var deviceDelayKnobs = map[string]map[string][]string{
-	"ge150": withDualDelay(delayKnobLabels),
-	"ge200": withDualDelay(delayKnobLabels),
+	"ge150":    withDualDelay(delayKnobLabels),
+	"ge200":    withDualDelay(delayKnobLabels),
+	"ge100pro": ge100ProDelayLabels(),
+}
+
+// ge100ProDelayLabels is the GE100 Pro's delay table, taken from its own generated
+// catalogue: the editor names every model's knobs, and a knob's place in that list is
+// its wire order, so the table the catalogue prints is the table a reader needs. That
+// is what names the dynamic delay's threshold and the dual delay's second time and
+// division, which the shared names cannot.
+func ge100ProDelayLabels() map[string][]string {
+	out := make(map[string][]string, len(ge100ProEffects["delay"]))
+	for _, model := range ge100ProEffects["delay"] {
+		out[modKey(model.Name)] = model.Params
+	}
+	return out
 }
 
 // keyedModLabels indexes a table the way a lookup asks for it.
@@ -118,7 +132,7 @@ func knobLabelsFor(device, module string) map[string][]string {
 // would say a value travelled and the write would drop it.
 func KeepsSecondDelayTime(device string) bool {
 	switch device {
-	case "ge200", "ge150":
+	case "ge200", "ge150", "ge100pro":
 		return true
 	default:
 		return false

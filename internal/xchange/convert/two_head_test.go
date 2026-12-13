@@ -27,6 +27,25 @@ func TestTheTwoHeadsSecondTimeTravels(t *testing.T) {
 	}
 }
 
+// TestTheSecondTimeTravelsToTheGE100Pro: that device's own catalogue gives its dual
+// delay six knobs, so the second head's time has a home there too and the report must
+// not name it as lost.
+func TestTheSecondTimeTravelsToTheGE100Pro(t *testing.T) {
+	dir := t.TempDir()
+	source := mooerTwoHeadFixture(t, dir)
+
+	result, err := Convert(DeviceMooer, DeviceMooer, source, dir, "ge100pro", "")
+	if err != nil {
+		t.Fatalf("Convert: %v", err)
+	}
+	if written := readMooerFile(t, "ge100pro", result.Path); written.Delay.TimeBMS != 640 {
+		t.Fatalf("second head's time = %d, want the 640 ms the GE200 held", written.Delay.TimeBMS)
+	}
+	if dropped := droppedFrom(result, "DUAL DELAY"); mentions(dropped, "time b") {
+		t.Fatalf("dropped = %v, want the second head's time to travel", dropped)
+	}
+}
+
 // TestTheSecondTimeIsReportedWhereItCannotLand: the GE150 Pro's record keeps one time
 // and says nothing about a second head, so that value is named among what did not
 // travel rather than vanishing.

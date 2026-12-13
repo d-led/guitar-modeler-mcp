@@ -50,13 +50,46 @@ type ge100ProModule struct {
 // knobsOf returns a module's knobs for one model, in wire order.
 func (m ge100ProModule) knobsOf(model uint8) []ge100ProKnob {
 	if m.knobs != nil {
-		return m.knobs(model)
+		if knobs := m.knobs(model); len(knobs) > 0 {
+			return knobs
+		}
 	}
 	knobs := make([]ge100ProKnob, 0, len(m.params))
 	for i, name := range m.params {
 		knobs = append(knobs, ge100ProKnob{key: name, wire: uint8(i)})
 	}
 	return knobs
+}
+
+// Where the delay models that carry an extra knob sit in the GE100 Pro's list, whose
+// order is the catalogue's. A test holds these to the model names.
+const (
+	ge100ProDynamicDelay uint8 = 7
+	ge100ProDualDelay    uint8 = 8
+	ge100ProSweepDelay   uint8 = 9
+	ge100ProVintageDelay uint8 = 10
+	ge100ProGalaxyDelay  uint8 = 11
+)
+
+// ge100ProDelayKnobs is the delay's knobs per model: the four every model shows, plus
+// the pair the device's own catalogue names for the models that have more - the
+// dynamic delay's threshold, the dual delay's second time and its division, and the
+// extra two on SWEEP, VINTAGE and GALAXY. Each is keyed by what the shared preset calls
+// that slider, in the wire order the catalogue prints.
+func ge100ProDelayKnobs(model uint8) []ge100ProKnob {
+	shared := []ge100ProKnob{
+		{key: "level", wire: 0}, {key: "feedback", wire: 1},
+		{key: "time_ms", wire: 2}, {key: "subdivision", wire: 3},
+	}
+	switch model {
+	case ge100ProDynamicDelay:
+		return append(shared, ge100ProKnob{key: "param5", wire: 4})
+	case ge100ProDualDelay:
+		return append(shared, ge100ProKnob{key: "time_b_ms", wire: 4}, ge100ProKnob{key: "param6", wire: 5})
+	case ge100ProSweepDelay, ge100ProVintageDelay, ge100ProGalaxyDelay:
+		return append(shared, ge100ProKnob{key: "param5", wire: 4}, ge100ProKnob{key: "param6", wire: 5})
+	}
+	return shared
 }
 
 // ge100ProModules is every module the device can hold, keyed by module name.
@@ -108,6 +141,7 @@ var ge100ProModules = map[string]ge100ProModule{
 	"delay": {
 		kind:   ge100ProKindDelay,
 		params: []string{"level", "feedback", "time_ms", "subdivision"},
+		knobs:  ge100ProDelayKnobs,
 		values: delayValues,
 		apply:  applyDelaySlot,
 	},
@@ -443,6 +477,7 @@ func delayValues(p Preset) map[string]uint16 {
 	return map[string]uint16{
 		"level": uint16(p.Delay.Level), "feedback": uint16(p.Delay.Feedback),
 		"time_ms": p.Delay.TimeMS, "subdivision": uint16(p.Delay.Subdivision),
+		"time_b_ms": p.Delay.TimeBMS, "param5": uint16(p.Delay.Param5), "param6": uint16(p.Delay.Param6),
 	}
 }
 
@@ -451,6 +486,7 @@ func applyDelaySlot(p *Preset, slot ge100ProSlot, v map[string]uint16) {
 		Enabled: slot.On, Type: slot.Model,
 		Level: byteValue(v, "level"), Feedback: byteValue(v, "feedback"),
 		TimeMS: v["time_ms"], Subdivision: byteValue(v, "subdivision"),
+		TimeBMS: v["time_b_ms"], Param5: byteValue(v, "param5"), Param6: byteValue(v, "param6"),
 	}
 }
 

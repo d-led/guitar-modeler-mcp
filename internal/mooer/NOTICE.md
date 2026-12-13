@@ -108,6 +108,14 @@ firmware.
   model names, the short knob labels shown on screen, and the hardware reference
   the editor records for each model. Neither the editor's code nor its assets are
   copied.
+- **The delay module's knobs per model** (`ge100ProDelayKnobs`) follow the same
+  table: the editor prints each delay model's knob names in order, so a knob's place
+  in that list is its wire order. Four names are shared by every model; the dynamic
+  delay adds THRES, the dual delay adds TIME B and SUB B, and SWEEP, VINTAGE and
+  GALAXY add their own pair. That is how a preset carries the second head's time on
+  this device. The wire order beyond the four shared knobs is read from the editor's
+  list, not from an export of that model - the optional
+  `MOOER_GE100PRO_EXPORT` test is where to confirm it against a file the unit wrote.
 - **Presets**: the writer synthesises the two-frame dump the device expects from
   the documented layout. It does not embed a vendor, factory or third-party
   preset; the committed fixture is this project's own reference tone.

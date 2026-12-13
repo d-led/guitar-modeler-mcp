@@ -94,8 +94,10 @@ var ge100ProKnobRanges = map[string]ge100ProKnobRange{
 	// The reverb's pre-delay is milliseconds, and its knob stops at 500.
 	"pre_delay": {min: 0, max: 500},
 	// The delay's TIME is milliseconds: the device's knob starts at 40 ms, and
-	// zero leaves the device's own default in place.
-	"time_ms": {min: 40, max: 2500, zeroMeansUnset: true},
+	// zero leaves the device's own default in place. The dual delay's second head
+	// has a time knob of the same kind.
+	"time_ms":   {min: 40, max: 2500, zeroMeansUnset: true},
+	"time_b_ms": {min: 40, max: 2500, zeroMeansUnset: true},
 }
 
 // ge100ProSharedRange is the range of every knob without a narrower one.
