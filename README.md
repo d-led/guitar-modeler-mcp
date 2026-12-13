@@ -363,6 +363,8 @@ mindmap
     serve
     setlist
     sketch
+    thr
+      card
     translate
       amp
       cab

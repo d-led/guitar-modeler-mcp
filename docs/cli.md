@@ -34,6 +34,7 @@ Available Commands:
   serve        Run the MCP server over stdio
   setlist      Write a .setlist binding the given rig files in order
   sketch       Draft a preset for a device from a recording alone
+  thr          Yamaha THR: write the setup card and the .thrl6p
   translate    Translate real-world hardware into device models
   validate     Say whether a preset's chain will play as drawn, and why not
 
@@ -827,6 +828,69 @@ Flags:
   -n, --name string      preset name (default: the recording's file name)
   -o, --out string       output directory (default: the recording's own)
       --start float      skip this many seconds from the beginning
+```
+
+## `guitar-modeler-mcp thr`
+
+```text
+Write a printable setup card for a Yamaha THR tone and, for the THR-II, the .thrl6p preset THR Remote imports. The knobs are the ones the chosen model actually has, so a knob the model lacks is refused rather than written.
+
+Usage:
+  guitar-modeler-mcp thr [command]
+
+Available Commands:
+  card        Write the THR setup card, and the .thrl6p for the THR-II
+
+Flags:
+  -h, --help   help for thr
+
+Use "guitar-modeler-mcp thr [command] --help" for more information about a command.
+```
+
+## `guitar-modeler-mcp thr card`
+
+```text
+Write a printable HTML setup card for a THR tone and, on the THR-II, the .thrl6p preset file THR Remote imports. Selection names are resolved the way the catalog writes them: an amp by its selector position ("CLEAN CLASSIC") or by the real amplifier ("Twin Reverb").
+
+Usage:
+  guitar-modeler-mcp thr card [flags]
+
+Flags:
+      --amp string            amp selector position, e.g. "CLEAN CLASSIC" (accepts "Twin Reverb")
+      --bass int              amp bass (0-100) (default -1)
+      --cab string            THR-II cabinet, e.g. "American 2x12"
+      --comp-level int        compressor level (0-100) (default -1)
+      --comp-sustain int      compressor sustain (0-100) (default -1)
+      --compressor            switch the app compressor on
+      --echo string           ECHO: Tape or "Digital Delay"
+      --echo-bass int         ECHO bass (0-100) (default -1)
+      --echo-feedback int     ECHO feedback (0-100) (default -1)
+      --echo-mix int          ECHO mix (0-100) (default -1)
+      --echo-time int         ECHO time in milliseconds (default -1)
+      --echo-treble int       ECHO treble (0-100) (default -1)
+      --gain int              amp drive (0-100) (default -1)
+      --gate-decay int        noise gate decay (0-100) (default -1)
+      --gate-threshold int    noise gate threshold (0-100) (default -1)
+  -h, --help                  help for card
+      --master int            amp master (0-100) (default -1)
+      --mid int               amp middle (0-100) (default -1)
+      --mod string            EFFECT: CHORUS, FLANGER, PHASER or TREMOLO
+      --mod-depth int         EFFECT depth (0-100) (default -1)
+      --mod-feedback int      EFFECT feedback (0-100) (default -1)
+      --mod-mix int           EFFECT mix (0-100) (default -1)
+      --mod-predelay int      EFFECT pre-delay (0-100) (default -1)
+      --mod-speed int         EFFECT speed (0-100) (default -1)
+      --model string          THR model: thr (THR-II), thr10, thr10c or thr10x (default "thr")
+      --name string           patch name
+      --noise-gate            switch the app noise gate on
+      --note string           prose for the bottom of the card
+      --out string            output directory (default ".")
+      --reverb string         REVERB: Plate, Hall, Spring or Room
+      --reverb-decay int      REVERB length (0-100) (default -1)
+      --reverb-mix int        REVERB mix (0-100); the wet amount (default -1)
+      --reverb-predelay int   REVERB pre-delay in milliseconds (Hall, Plate, Room) (default -1)
+      --reverb-tone int       REVERB tone (0-100) (default -1)
+      --treble int            amp treble (0-100) (default -1)
 ```
 
 ## `guitar-modeler-mcp translate`

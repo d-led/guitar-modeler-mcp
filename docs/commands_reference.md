@@ -52,6 +52,8 @@ mindmap
     serve
     setlist
     sketch
+    thr
+      card
     translate
       amp
       cab
@@ -107,6 +109,8 @@ mindmap
 | `guitar-modeler-mcp serve` | Run the MCP server over stdio |
 | `guitar-modeler-mcp setlist` | Write a .setlist binding the given rig files in order |
 | `guitar-modeler-mcp sketch` | Draft a preset for a device from a recording alone |
+| `guitar-modeler-mcp thr` | Yamaha THR: write the setup card and the .thrl6p |
+| `guitar-modeler-mcp thr card` | Write the THR setup card, and the .thrl6p for the THR-II |
 | `guitar-modeler-mcp translate` | Translate real-world hardware into device models |
 | `guitar-modeler-mcp translate amp` | Translate an amplifier description |
 | `guitar-modeler-mcp translate cab` | Translate a cabinet description |
