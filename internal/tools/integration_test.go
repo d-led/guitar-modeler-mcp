@@ -926,7 +926,6 @@ func TestIntegrationThrSetupCard(t *testing.T) {
 			"echo_time":     380,
 			"echo_feedback": 32,
 			"echo_mix":      24,
-			"reverb_level":  40,
 			"reverb_decay":  55,
 			"compressor":    true,
 			"note":          "Play the **bridge** pickup",
@@ -939,7 +938,7 @@ func TestIntegrationThrSetupCard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read setup card: %v", err)
 	}
-	mustContain(t, string(body), "Gain: 42", "Master: 68", "Time (ms): 380", "Level: 40", "Decay: 55", `<p class="note-text">Play the **bridge** pickup</p>`)
+	mustContain(t, string(body), "Gain: 42", "Master: 68", "Time (ms): 380", "Decay: 55", `<p class="note-text">Play the **bridge** pickup</p>`)
 
 	// The effects catalog now includes cabinets, echo and reverb types.
 	fx := resultText(t, rpc(t, s, 4, "tools/call", map[string]any{
@@ -961,7 +960,7 @@ func TestIntegrationThrPresetRoundTripsThroughTheWritersNames(t *testing.T) {
 		"arguments": map[string]any{
 			"name": "Round Trip", "amp": "LEAD MODERN", "cab": "Brown 4x12",
 			"gain": 68, "master": 55, "bass": 35, "mid": 55, "treble": 44,
-			"echo": "Tape", "echo_time": 340, "reverb": "Hall", "reverb_level": 35,
+			"echo": "Tape", "echo_time": 340, "reverb": "Hall",
 			"noise_gate": true, "output_dir": dir,
 		},
 	}))

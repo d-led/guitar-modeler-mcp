@@ -35,11 +35,10 @@ func thrKnobProps() map[string]any {
 		"echo_bass":       numberSchema("Optional ECHO bass (0-100)."),
 		"echo_treble":     numberSchema("Optional ECHO treble (0-100)."),
 		"echo_mix":        numberSchema("Optional ECHO mix (0-100)."),
-		"reverb_level":    numberSchema("Optional REVERB level (0-100)."),
-		"reverb_decay":    numberSchema("Optional REVERB decay (0-100)."),
-		"reverb_predelay": numberSchema("Optional REVERB pre-delay in milliseconds."),
+		"reverb_decay":    numberSchema("Optional REVERB length (0-100): the spring's Time knob, or Decay on Hall/Plate/Room."),
+		"reverb_predelay": numberSchema("Optional REVERB pre-delay in milliseconds (Hall, Plate and Room only)."),
 		"reverb_tone":     numberSchema("Optional REVERB tone (0-100)."),
-		"reverb_mix":      numberSchema("Optional REVERB mix (0-100)."),
+		"reverb_mix":      numberSchema("Optional REVERB mix (0-100). No THR reverb has a Level: the wet amount is Mix."),
 	}
 }
 
@@ -109,7 +108,6 @@ func (r *Registrar) thrSetupCard(args map[string]any) (string, error) {
 	spec.EchoParams.Bass = argInt(args, "echo_bass", thr.Unset)
 	spec.EchoParams.Treble = argInt(args, "echo_treble", thr.Unset)
 	spec.EchoParams.Mix = argInt(args, "echo_mix", thr.Unset)
-	spec.ReverbParams.Level = argInt(args, "reverb_level", thr.Unset)
 	spec.ReverbParams.Decay = argInt(args, "reverb_decay", thr.Unset)
 	spec.ReverbParams.PreDelay = argInt(args, "reverb_predelay", thr.Unset)
 	spec.ReverbParams.Tone = argInt(args, "reverb_tone", thr.Unset)
@@ -215,7 +213,6 @@ func thrWriteArgs(s thr.Spec) map[string]any {
 		"echo_bass":       s.EchoParams.Bass,
 		"echo_treble":     s.EchoParams.Treble,
 		"echo_mix":        s.EchoParams.Mix,
-		"reverb_level":    s.ReverbParams.Level,
 		"reverb_decay":    s.ReverbParams.Decay,
 		"reverb_predelay": s.ReverbParams.PreDelay,
 		"reverb_tone":     s.ReverbParams.Tone,

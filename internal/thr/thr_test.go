@@ -148,7 +148,6 @@ func TestSetupCardHTML(t *testing.T) {
 	spec.EchoParams.Time = 380
 	spec.EchoParams.Feedback = 32
 	spec.EchoParams.Mix = 24
-	spec.ReverbParams.Level = 40
 	spec.ReverbParams.Decay = 55
 	spec.ReverbParams.Tone = 50
 	spec.Levels = Levels{Guitar: 80, Audio: 75}
@@ -162,7 +161,7 @@ func TestSetupCardHTML(t *testing.T) {
 		"California 1x12", "CHORUS", "Tape", "Hall",
 		"Gain: 42", "Master: 68", "Bass: 50", "Mid: 45", "Treble: 60",
 		"Time (ms): 380", "Feedback: 32", "Mix: 24",
-		"Level: 40", "Decay: 55", "Tone: 50",
+		"Decay: 55", "Tone: 50",
 		"Guitar: 80", "Audio: 75",
 		"OFF",
 	} {
@@ -175,6 +174,86 @@ func TestSetupCardHTML(t *testing.T) {
 		if strings.Contains(html, absent) {
 			t.Fatalf("setup card should not contain %q", absent)
 		}
+	}
+}
+
+// cardFor renders the card for a spec as given: a test that pins a module's
+// knobs must not depend on Resolve choosing a model for it.
+func cardFor(spec Spec) string {
+	if spec.Amp == "" {
+		spec.Amp = "CLEAN CLASSIC"
+	}
+	return Default().SetupCardHTML(spec)
+}
+
+// The spring reverb has one length knob (the app calls it Reverb), Tone and
+// Mix. THR Remote shows no Level and no Pre-Delay on it, and the .thrl6p has no
+// field for either, so the card must not ask for one.
+func TestSetupCardGivesSpringItsThreeKnobs(t *testing.T) {
+	card := cardFor(Spec{Reverb: "Spring", ReverbParams: ReverbParams{Decay: 30, Tone: 55, Mix: 20}})
+	for _, want := range []string{"Reverb: 30", "Tone: 55", "Mix: 20"} {
+		if !strings.Contains(card, want) {
+			t.Fatalf("spring card missing %q:\n%s", want, card)
+		}
+	}
+	for _, absent := range []string{"Pre-Delay", "Level", "Decay"} {
+		if strings.Contains(card, absent) {
+			t.Fatalf("the spring reverb has no %s knob, the card should not show one:\n%s", absent, card)
+		}
+	}
+}
+
+// Hall, plate and room carry Decay and a Pre-Delay in milliseconds, and still
+// no Level.
+func TestSetupCardGivesHallItsFourKnobs(t *testing.T) {
+	card := cardFor(Spec{Reverb: "Hall", ReverbParams: ReverbParams{Decay: 45, PreDelay: 20, Tone: 50, Mix: 35}})
+	for _, want := range []string{"Decay: 45", "Pre-Delay (ms): 20", "Tone: 50", "Mix: 35"} {
+		if !strings.Contains(card, want) {
+			t.Fatalf("hall card missing %q:\n%s", want, card)
+		}
+	}
+	if strings.Contains(card, "Level") {
+		t.Fatalf("no THR reverb has a Level knob:\n%s", card)
+	}
+}
+
+// The EFFECT knob's models do not share a knob set: a flanger has a depth, a
+// phaser has a feedback, and neither has the chorus's Pre-Delay.
+func TestSetupCardGivesEachEffectModelItsOwnKnobs(t *testing.T) {
+	flanger := cardFor(Spec{Mod: "FLANGER", ModParams: ModParams{Speed: 40, Depth: 60, Mix: 30}})
+	for _, want := range []string{"Speed: 40", "Depth: 60", "Mix: 30"} {
+		if !strings.Contains(flanger, want) {
+			t.Fatalf("flanger card missing %q:\n%s", want, flanger)
+		}
+	}
+	for _, absent := range []string{"Feedback", "Pre-Delay"} {
+		if strings.Contains(flanger, absent) {
+			t.Fatalf("a flanger has no %s knob:\n%s", absent, flanger)
+		}
+	}
+
+	phaser := cardFor(Spec{Mod: "PHASER", ModParams: ModParams{Speed: 40, Feedback: 60, Mix: 30}})
+	if strings.Contains(phaser, "Depth") {
+		t.Fatalf("a phaser has no Depth knob:\n%s", phaser)
+	}
+	for _, want := range []string{"Speed: 40", "Feedback: 60", "Mix: 30"} {
+		if !strings.Contains(phaser, want) {
+			t.Fatalf("phaser card missing %q:\n%s", want, phaser)
+		}
+	}
+}
+
+// A module that is switched off has no dial-in values: the card must not ask
+// for the five noon positions of a bypassed echo.
+func TestSetupCardOmitsTheKnobsOfABypassedModule(t *testing.T) {
+	card := cardFor(Spec{})
+	for _, absent := range []string{"Time (ms)", "Feedback", "Speed", "Pre-Delay", "Decay"} {
+		if strings.Contains(card, absent) {
+			t.Fatalf("a bypassed module asked for %q:\n%s", absent, card)
+		}
+	}
+	if !strings.Contains(card, "OFF") {
+		t.Fatalf("the bypassed modules should say OFF:\n%s", card)
 	}
 }
 

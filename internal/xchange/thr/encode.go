@@ -135,9 +135,8 @@ func (e *Encoded) fillFamily(family, target string, r *reader) {
 	case "reverb":
 		e.Spec.Reverb = target
 		e.Spec.ReverbParams = device.ReverbParams{
-			Level: r.percent("level"), Decay: r.percent("decay"),
-			PreDelay: r.millis("predelay"), Tone: r.percent("tone"),
-			Mix: r.percent("mix"),
+			Decay: r.percent("decay"), PreDelay: r.millis("predelay"),
+			Tone: r.percent("tone"), Mix: r.percent("mix"),
 		}
 	}
 }

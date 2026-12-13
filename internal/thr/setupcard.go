@@ -61,7 +61,7 @@ func NewSpec() Spec {
 		AmpParams:    AmpParams{Gain: Unset, Master: Unset, Bass: Unset, Mid: Unset, Treble: Unset},
 		ModParams:    ModParams{Speed: Unset, Depth: Unset, PreDelay: Unset, Feedback: Unset, Mix: Unset},
 		EchoParams:   EchoParams{Time: Unset, Feedback: Unset, Bass: Unset, Treble: Unset, Mix: Unset},
-		ReverbParams: ReverbParams{Level: Unset, Decay: Unset, PreDelay: Unset, Tone: Unset, Mix: Unset},
+		ReverbParams: ReverbParams{Decay: Unset, PreDelay: Unset, Tone: Unset, Mix: Unset},
 		CompParams:   CompressorParams{Sustain: Unset, Level: Unset},
 		GateParams:   GateParams{Threshold: Unset, Decay: Unset},
 		Levels:       Levels{Guitar: Unset, Audio: Unset},
@@ -127,19 +127,19 @@ func (d Device) cards(s Spec) []moduleCard {
 func (d Device) moduleCard(module string, s Spec, slot int) moduleCard {
 	switch module {
 	case "COMPRESSOR":
-		return moduleCard{Module: module, Effect: onOff(s.Compressor), Enabled: s.Compressor, Slot: slot, Knobs: viewKnobs(compressorKnobs(s.CompParams))}
+		return moduleCard{Module: module, Effect: onOff(s.Compressor), Enabled: s.Compressor, Slot: slot, Knobs: viewKnobs(whenOn(s.Compressor, compressorKnobs(s.CompParams)))}
 	case "NOISE GATE":
-		return moduleCard{Module: module, Effect: onOff(s.NoiseGate), Enabled: s.NoiseGate, Slot: slot, Knobs: viewKnobs(gateKnobs(s.GateParams))}
+		return moduleCard{Module: module, Effect: onOff(s.NoiseGate), Enabled: s.NoiseGate, Slot: slot, Knobs: viewKnobs(whenOn(s.NoiseGate, gateKnobs(s.GateParams)))}
 	case "AMP":
 		return d.ampCard(module, s, slot)
 	case "CAB":
 		return moduleCard{Module: module, Effect: effectOrOff(s.Cab), Enabled: true, Slot: slot}
 	case "MOD":
-		return moduleCard{Module: module, Effect: effectOrOff(s.Mod), Enabled: true, Slot: slot, Knobs: viewKnobs(modKnobs(s.ModParams))}
+		return moduleCard{Module: module, Effect: effectOrOff(s.Mod), Enabled: s.Mod != "", Slot: slot, Knobs: viewKnobs(knobsOf(s.Mod, s.ModParams))}
 	case "ECHO":
-		return moduleCard{Module: module, Effect: effectOrOff(s.Echo), Enabled: true, Slot: slot, Knobs: viewKnobs(echoKnobs(s.EchoParams))}
+		return moduleCard{Module: module, Effect: effectOrOff(s.Echo), Enabled: s.Echo != "", Slot: slot, Knobs: viewKnobs(knobsOf(s.Echo, s.EchoParams))}
 	case "REVERB":
-		return moduleCard{Module: module, Effect: effectOrOff(s.Reverb), Enabled: true, Slot: slot, Knobs: viewKnobs(reverbKnobs(s.ReverbParams))}
+		return moduleCard{Module: module, Effect: effectOrOff(s.Reverb), Enabled: s.Reverb != "", Slot: slot, Knobs: viewKnobs(knobsOf(s.Reverb, s.ReverbParams))}
 	}
 	return moduleCard{}
 }
@@ -172,6 +172,16 @@ func onOff(on bool) string {
 		return "ON"
 	}
 	return "OFF"
+}
+
+// whenOn keeps a bypassed module's knobs off the card: a dial-in value for a
+// block that is switched off would ask the player to set something that does
+// nothing.
+func whenOn(on bool, ks []knob) []knob {
+	if !on {
+		return nil
+	}
+	return ks
 }
 
 // chainHint renders the fixed signal chain with each slot's selection.

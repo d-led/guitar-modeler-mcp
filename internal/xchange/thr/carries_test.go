@@ -46,6 +46,38 @@ func TestALevelReachesAPercentageKnob(t *testing.T) {
 	}
 }
 
+// TestTheSecondModelOfAFamilyDecidesItsOwnKnobs: THR Remote's spring reverb has
+// a length, a tone and a mix - no Pre-Delay, and no Level on any reverb. A
+// mapping that offered those would carry a value the preset file cannot store.
+func TestTheSecondModelOfAFamilyDecidesItsOwnKnobs(t *testing.T) {
+	predelay := xchange.Param{Name: "Pre-Delay", Canonical: "predelay", Unit: xchange.UnitMillisecond, Value: 40}
+	level := xchange.Param{Name: "Level", Canonical: "level", Unit: xchange.UnitPercent, Value: 40}
+	for _, model := range []string{"Spring", "Hall", "Plate", "Room"} {
+		if Carries(model, level) {
+			t.Errorf("%s: no THR reverb has a Level knob", model)
+		}
+	}
+	if Carries("Spring", predelay) {
+		t.Error("Spring has no Pre-Delay knob; only Hall, Plate and Room do")
+	}
+	for _, model := range []string{"Hall", "Plate", "Room"} {
+		if !Carries(model, predelay) {
+			t.Errorf("%s keeps a pre-delay in milliseconds", model)
+		}
+	}
+	// The EFFECT models differ the same way: a flanger has no feedback, a
+	// phaser no depth, and only the chorus has a pre-delay.
+	if Carries("FLANGER", xchange.Param{Name: "Feedback", Canonical: "feedback", Unit: xchange.UnitPercent, Value: 40}) {
+		t.Error("a flanger has no Feedback knob")
+	}
+	if Carries("PHASER", xchange.Param{Name: "Depth", Canonical: "depth", Unit: xchange.UnitPercent, Value: 40}) {
+		t.Error("a phaser has no Depth knob")
+	}
+	if !Carries("CHORUS", xchange.Param{Name: "Depth", Canonical: "depth", Unit: xchange.UnitPercent, Value: 40}) {
+		t.Error("a chorus has a Depth knob")
+	}
+}
+
 // TestTheReportSaysHowAKnobMeasuresDifferently: a reverb's decay knob exists, so
 // telling a reader there is no such knob would be wrong - it is measured in
 // per cent where the recording measured seconds.

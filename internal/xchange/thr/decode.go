@@ -40,9 +40,9 @@ func graphOf(spec device.Spec) xchange.Graph {
 	if spec.Cab != "" {
 		last = c.Block(last, xchange.Block{Model: spec.Cab, Role: xchange.RoleCab, Enabled: true})
 	}
-	last = c.Effect(last, spec.Mod, true, modParams(spec.ModParams))
-	last = c.Effect(last, spec.Echo, true, echoParams(spec.EchoParams))
-	last = c.Effect(last, spec.Reverb, true, reverbParams(spec.ReverbParams))
+	last = c.Effect(last, spec.Mod, true, effectParams(spec.Mod, spec.ModParams))
+	last = c.Effect(last, spec.Echo, true, effectParams(spec.Echo, spec.EchoParams))
+	last = c.Effect(last, spec.Reverb, true, effectParams(spec.Reverb, spec.ReverbParams))
 	return c.Graph(last)
 }
 
@@ -77,25 +77,46 @@ func gateBlock(p device.GateParams) xchange.Block {
 	}
 }
 
-func modParams(p device.ModParams) []xchange.Param {
-	return []xchange.Param{
-		percent("Speed", p.Speed), percent("Depth", p.Depth), percent("PreDelay", p.PreDelay),
-		percent("Feedback", p.Feedback), percent("Mix", p.Mix),
+// effectParams lists a model's own knobs with the values it was given, in THR
+// Remote's order. The model decides which exist: a Hall carries a Pre-Delay and
+// a Spring does not, a flanger has no feedback, and no THR effect has a Level.
+func effectParams(model string, v device.Values) []xchange.Param {
+	spec, ok := device.ModelKnobs(model)
+	if !ok {
+		return nil
 	}
+	out := make([]xchange.Param, 0, len(spec))
+	for _, k := range spec {
+		if k.Millis {
+			out = append(out, millis(irName(k.Canonical), v.ValueOf(k.Canonical)))
+			continue
+		}
+		out = append(out, percent(irName(k.Canonical), v.ValueOf(k.Canonical)))
+	}
+	return out
 }
 
-func echoParams(p device.EchoParams) []xchange.Param {
-	return []xchange.Param{
-		millis("Time", p.Time), percent("Feedback", p.Feedback),
-		percent("Bass", p.Bass), percent("Treble", p.Treble), percent("Mix", p.Mix),
-	}
+// irNames are the names each knob has carried in the neutral form, so a preset
+// keeps reading the same after the knob table moved to the device.
+var irNames = map[string]string{
+	"speed":    "Speed",
+	"depth":    "Depth",
+	"predelay": "PreDelay",
+	"feedback": "Feedback",
+	"mix":      "Mix",
+	"time":     "Time",
+	"bass":     "Bass",
+	"treble":   "Treble",
+	"decay":    "Decay",
+	"tone":     "Tone",
 }
 
-func reverbParams(p device.ReverbParams) []xchange.Param {
-	return []xchange.Param{
-		percent("Level", p.Level), percent("Decay", p.Decay),
-		millis("PreDelay", p.PreDelay), percent("Tone", p.Tone), percent("Mix", p.Mix),
+// irName is the name a knob carries in the neutral form.
+func irName(canonical string) string {
+	if name, ok := irNames[canonical]; ok {
+		return name
 	}
+	return canonical
 }
 
 // isBassCell reports whether the amp selector position belongs to the BASS
