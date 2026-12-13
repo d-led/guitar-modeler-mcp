@@ -125,7 +125,7 @@ func ID(name string) string {
 }
 
 // Family resolves any name this tool lists - a family ("mooer") or a model that
-// `gmm device list` offers ("ge100pro") - into the family its file is written as
+// `guitar-modeler-mcp device list` offers ("ge100pro") - into the family its file is written as
 // and the model within it, which is "" for a family that has one unit. Drafting
 // accepts either, so writing must too, or a draft promises a file it then refuses
 // to make.

@@ -12,14 +12,14 @@ cannot be taken.
 
 ## Finding one by an idea
 
-    gmm recipe search ping pong
-    gmm recipe search slapback
-    gmm recipe search swell
+    guitar-modeler-mcp recipe search ping pong
+    guitar-modeler-mcp recipe search slapback
+    guitar-modeler-mcp recipe search swell
 
 The search answers the words a player types when they do not know what the shelf
 calls it. The best match comes first and says which of the words it answered; a
 word no recipe knows is named on the error stream, so an idea the shelf has never
-had is said out loud rather than answered with an empty list. `gmm recipe list`
+had is said out loud rather than answered with an empty list. `guitar-modeler-mcp recipe list`
 shows the whole shelf, and narrows it when given words every entry has to match.
 
 Words are matched at their start, so `slap` finds *Rockabilly Slapback* and `ping`
@@ -27,8 +27,8 @@ does not find a note about damping.
 
 ## Applying one
 
-    gmm recipe apply "Panning Delays" --device ge150pro
-    gmm recipe apply "Ambient Swell" --device gp200 --from take.wav
+    guitar-modeler-mcp recipe apply "Panning Delays" --device ge150pro
+    guitar-modeler-mcp recipe apply "Ambient Swell" --device gp200 --from take.wav
 
 `--from` sets the front-panel knobs from a recording, so the recipe supplies the
 chain and the take supplies the amp's settings; without it the device's own
@@ -111,7 +111,7 @@ Model tags choose what is left: `clean`, `edge`, `crunch`, `highgain`, `drive`,
 
 ## Your own tones
 
-`gmm recipe harvest <preset>` reads a preset you already play into an entry: every
+`guitar-modeler-mcp recipe harvest <preset>` reads a preset you already play into an entry: every
 block keeps the model it came from and the hardware that model stands for, so it
 crosses to any device. With `--library shelf.json` it adds the entry to your own
 file, and `--library` on `list`, `search`, `show` and `apply` searches your shelf

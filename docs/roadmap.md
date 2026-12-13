@@ -30,8 +30,9 @@ Two things are deliberately not done, and are not roadmap items:
 
 **Done** — an own, versioned library of starting points
 (`internal/recipes`, ten entries, each with where its numbers come from), reached
-as `gmm recipe list|search|show|apply` and one MCP tool with five actions; and
-`gmm configure`, which asks for a gain character, a space and an echo in the
+as `guitar-modeler-mcp recipe list|search|show|apply` and one MCP tool with five
+actions; and `guitar-modeler-mcp configure`, which asks for a gain character, a
+space and an echo in the
 words a player uses and calculates the milliseconds and seconds itself. Inside a
 terminal the questions are gum menus when gum is installed; without gum the same
 questions come from a built-in wizard — arrow keys, enter, or the number beside
@@ -289,7 +290,7 @@ rather than nothing, so those two stay unnamed until a device confirms them.
 **Started, deterministically.** `internal/chain` holds the rules a device plays
 by as plain code - one amp, its cab after it, one of each model on a device whose
 chain has one slot per block - and answers with a named rule, the block and the
-reason. Reachable as `gmm validate <preset>` and the `validate_preset` tool, for
+reason. Reachable as `guitar-modeler-mcp validate <preset>` and the `validate_preset` tool, for
 any format the tool reads.
 
 **The shape of a device is a rule's input, not the chain's.** "One of each model"

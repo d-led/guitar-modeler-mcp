@@ -98,20 +98,21 @@ and [THR loudness](docs/thr-loudness.md) for why a THR tone ends up loud or
 quiet; planned work lives in [docs/roadmap.md](docs/roadmap.md).
 
 **Recipes, and crossing between devices.** A preset you already play can be
-harvested into a device-neutral recipe (`gmm recipe harvest`): every block keeps
-the model it came from and the hardware that model stands for, so the entry can
-be drafted onto any other supported modeler, and the draft says which model stood
-in and why. `gmm configure` builds a chain from words a player uses - a gain
-character, a space, an echo - in a terminal wizard or from flags, with no model in
-the loop, and `gmm recipe apply` drafts a shelf entry for a device (`gmm recipe
-list` browses the shelf, `gmm recipe search ping pong` finds one by an idea). See
+harvested into a device-neutral recipe (`guitar-modeler-mcp recipe harvest`):
+every block keeps the model it came from and the hardware that model stands for,
+so the entry can be drafted onto any other supported modeler, and the draft says
+which model stood in and why. `guitar-modeler-mcp configure` builds a chain from
+words a player uses - a gain character, a space, an echo - in a terminal wizard or
+from flags, with no model in the loop, and `guitar-modeler-mcp recipe apply`
+drafts a shelf entry for a device (`guitar-modeler-mcp recipe list` browses the
+shelf, `guitar-modeler-mcp recipe search ping pong` finds one by an idea). See
 [recipes](docs/recipes.md) for how the shelf is searched, how a recipe is made to
 travel, and how to add one. See
 [listen, build, test, refine](docs/listen-build-test-refine.md) for the closed
 loop - measure a take, draft a preset, test it against the take, and write down
 what changed - and for scoring a model's claims about tone against those
-measurements. The model is the client: `gmm mcp install` registers the server,
-and the model's key never leaves its own side.
+measurements. The model is the client: `guitar-modeler-mcp mcp install` registers
+the server, and the model's key never leaves its own side.
 
 ## Workflow
 

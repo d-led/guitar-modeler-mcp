@@ -860,12 +860,12 @@ at 0%) is refused, with a hint on what to lower or raise. `design_rig`'s
 `output_level` (and the `input_gain`, amp `Master` and cab `OutGain`) are all
 capped, so an accidental `output_level: 100` is rejected rather than written.
 
-Every format reads back the same way: `read_preset` (CLI `gmm read`) prints a
+Every format reads back the same way: `read_preset` (CLI `guitar-modeler-mcp read`) prints a
 preset in the neutral form, and a value the target had no knob for is named in
 `not_carried` ("Plate: decay = 1.6 s stays where the device has it").
 
 Whether a chain will *play* is a separate question, and `validate_preset` (CLI
-`gmm validate <preset>`) answers it for any format this tool reads: one amp, its
+`guitar-modeler-mcp validate <preset>`) answers it for any format this tool reads: one amp, its
 cab after it, one of each model in a serial chain. Each finding names the rule,
 the block and the reason, so "the cab stands before the amp: a cabinet takes the
 amp's output and cannot feed it" is the report rather than a reading of the
@@ -1349,7 +1349,7 @@ from the hints without re-analysing the audio, and `map_preset` can take the
 
 ### Naming a tone in words, with no units asked for
 
-`configure` (CLI `gmm configure`) asks for a gain character, an instrument, a
+`configure` (CLI `guitar-modeler-mcp configure`) asks for a gain character, an instrument, a
 space and an echo - never a millisecond, never a decibel - and writes the neutral
 preset and the device file. A space carries its own tail and a slapback its own
 spacing; an echo measured against the beat is calculated from a tempo and a note
@@ -1368,7 +1368,7 @@ its first amp; `amp` and `cab` (`--amp`, `--cab`) name the model for taste, and
 
 ### Harvesting a tone you already play
 
-`recipe` `action=harvest` (CLI `gmm recipe harvest <preset> --out mine.json`) reads
+`recipe` `action=harvest` (CLI `guitar-modeler-mcp recipe harvest <preset> --out mine.json`) reads
 any preset this tool decodes into an entry - chain, effects, the amp's front panel,
 the cabinet's speakers - keeping each block with the model it came from and the
 hardware that model stands for, so the entry crosses to any device, and refusing a
@@ -1379,8 +1379,8 @@ shelf, a same-named entry winning. A recording outranks a stored dial.
 
 When there is no recording, the library holds starting points written down: a
 gain class, the ingredients a tone is built from, the numbers between them and a
-note on where those numbers came from. `recipe` (CLI `gmm recipe`) lists them, and
-`action=search` (CLI `gmm recipe search ping pong`) answers an idea: the words a
+note on where those numbers came from. `recipe` (CLI `guitar-modeler-mcp recipe`) lists them, and
+`action=search` (CLI `guitar-modeler-mcp recipe search ping pong`) answers an idea: the words a
 player types when they do not know what the shelf calls it, best match first, with
 the words no recipe knows named in `missed`. Each entry also carries `keywords`
 (what a search answers) and `when` (one sentence on reaching for it), so the shelf

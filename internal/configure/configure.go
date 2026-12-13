@@ -106,7 +106,7 @@ type Answers struct {
 // tempo, and the reason beside each one says which.
 func Build(a Answers) (recipe.Recipe, error) {
 	if normalise(a.Device) == "" {
-		return recipe.Recipe{}, fmt.Errorf("no device chosen to write the preset for; --device takes one of the targets `gmm device` lists")
+		return recipe.Recipe{}, fmt.Errorf("no device chosen to write the preset for; --device takes one of the targets `guitar-modeler-mcp device` lists")
 	}
 	gain, err := gainOf(a)
 	if err != nil {

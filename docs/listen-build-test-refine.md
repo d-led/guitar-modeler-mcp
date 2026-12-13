@@ -28,10 +28,10 @@ Before anything else, record one performance and treat it as the control:
 You do not give this tool your model key, and it never asks for one. The model is
 an MCP client; this binary is the server it spawns:
 
-    gmm serve                           # MCP over stdio - what the client runs
-    gmm mcp install                     # write the registration (VS Code profile)
-    gmm mcp install --target workspace  # .vscode/mcp.json in this folder
-    gmm mcp install --print             # show the entry without writing it
+    guitar-modeler-mcp serve                           # MCP over stdio - what the client runs
+    guitar-modeler-mcp mcp install                     # write the registration (VS Code profile)
+    guitar-modeler-mcp mcp install --target workspace  # .vscode/mcp.json in this folder
+    guitar-modeler-mcp mcp install --print             # show the entry without writing it
 
 The entry a client needs is the same everywhere:
 
@@ -54,10 +54,10 @@ account and the billing stay in the model's client, on the user's side.
 
 ## 1. Listen
 
-    gmm analyze take.wav --input di        # the profile: numbers, not impressions
-    gmm analyze take.wav --describe        # the recording's shape: timeline, stops
-    gmm analyze take.wav --suggest         # the front-panel knobs it implies
-    gmm analyze take.wav --recipe          # the same reading as a recipe
+    guitar-modeler-mcp analyze take.wav --input di        # the profile: numbers, not impressions
+    guitar-modeler-mcp analyze take.wav --describe        # the recording's shape: timeline, stops
+    guitar-modeler-mcp analyze take.wav --suggest         # the front-panel knobs it implies
+    guitar-modeler-mcp analyze take.wav --recipe          # the same reading as a recipe
 
 Read the profile as claims with units: a gain class from the harmonic slope, a
 delay time in milliseconds or `fx.unmeasured` saying the recording did not expose
@@ -77,19 +77,19 @@ model.
 
 ## 2. Build
 
-    gmm sketch take.wav --device gp200 --name "Riff A"
-    gmm configure --gain edge --room "small room" --echo slapback --device ge150pro
-    gmm recipe search slapback
-    gmm recipe apply "Rockabilly Slapback" --device ge150pro
-    gmm recipe harvest my-preset.rig --library shelf.json
+    guitar-modeler-mcp sketch take.wav --device gp200 --name "Riff A"
+    guitar-modeler-mcp configure --gain edge --room "small room" --echo slapback --device ge150pro
+    guitar-modeler-mcp recipe search slapback
+    guitar-modeler-mcp recipe apply "Rockabilly Slapback" --device ge150pro
+    guitar-modeler-mcp recipe harvest my-preset.rig --library shelf.json
 
 Each draft writes the neutral preset (`.ir.json`) and, for a device this tool
 writes, that device's own file. The notes say what stood in and why: a cabinet
 nobody measured, a catalog that does not tag its amps by gain, a knob the device
 lacks. Those notes are the assumptions your test is about to check.
 
-**Done when** `gmm validate "Riff A.ir.json"` says the chain plays as drawn, and
-(for a Gigboard rig) `gmm level <file>.rig` finds the output sane.
+**Done when** `guitar-modeler-mcp validate "Riff A.ir.json"` says the chain plays as drawn, and
+(for a Gigboard rig) `guitar-modeler-mcp level <file>.rig` finds the output sane.
 
 ## 3. Test
 
@@ -98,9 +98,9 @@ same interface gain, and normalize to the same loudness as the control.
 
 Offline checks first, because they are cheaper than a microphone:
 
-    gmm read "Riff A.mo"                  # the file as the neutral chain, block by block
-    gmm diff old.rig new.rig              # field by field, keyed by JSON path
-    gmm compare take-a.wav take-b.wav     # is this the same take with only the level moved?
+    guitar-modeler-mcp read "Riff A.mo"                  # the file as the neutral chain, block by block
+    guitar-modeler-mcp diff old.rig new.rig              # field by field, keyed by JSON path
+    guitar-modeler-mcp compare take-a.wav take-b.wav     # is this the same take with only the level moved?
 
 `compare` answers one question only - whether two recordings are the same
 performance - so it catches a re-capture that drifted, before you blame the
@@ -130,9 +130,9 @@ you changed, and you can name which of the model's claims the audio supports.
 Change one thing - drive before the delay rather than after, a different
 microphone, less presence - then run steps 1 to 3 again on the same control.
 
-    gmm recipe harvest "Riff A.rig" --library shelf.json   # write down what worked
-    gmm map "Riff A.rig" --to gp200 --out ./gp200          # carry it to another device
-    gmm report --rig "Riff A.rig" --out ./reports          # a card a person can read
+    guitar-modeler-mcp recipe harvest "Riff A.rig" --library shelf.json   # write down what worked
+    guitar-modeler-mcp map "Riff A.rig" --to gp200 --out ./gp200          # carry it to another device
+    guitar-modeler-mcp report --rig "Riff A.rig" --out ./reports          # a card a person can read
 
 Keep the notebook in the same shape as the loop: take, profile, preset,
 recording, verdict, next change. A verdict that cites its numbers can be checked
@@ -145,15 +145,15 @@ disagreement is written down with the take that shows it.
 
 A player records a phrase through an amp and wants it on a GE150 Pro:
 
-    gmm analyze riff-take.wav --input mic
+    guitar-modeler-mcp analyze riff-take.wav --input mic
     #   gain: edge (harmonic slope), delay: 375 ms, room: 1.6 s, gap_level_db: -9
 
-    gmm sketch riff-take.wav --device ge150pro --name "Riff A"
+    guitar-modeler-mcp sketch riff-take.wav --device ge150pro --name "Riff A"
     #   Riff A.ir.json + Riff A.mo, and a note: the catalog's first cabinet
     #   stood in because the recording does not say which one was played
 
-    gmm validate "Riff A.ir.json"          # the chain plays as drawn
-    gmm read "Riff A.mo"                   # 375 ms landed on the delay; reverb decay?
+    guitar-modeler-mcp validate "Riff A.ir.json"          # the chain plays as drawn
+    guitar-modeler-mcp read "Riff A.mo"                   # 375 ms landed on the delay; reverb decay?
 
 The take answered two questions and left one open, so the next take is played
 with an exposed note-off - a chord that stops - which is what a room time needs.
@@ -174,6 +174,6 @@ The preset is not "wrong"; the recording was asked a question it could not answe
 
 The same steps are MCP tools - `analyze_audio`, `sketch_preset`, `recipe`,
 `map_preset`, `validate_preset`, `read_preset` - so attach the server to a model
-(`gmm mcp install`) and it can run the loop itself: measure, draft, validate,
-map. What it cannot do is make a claim true; that still takes a take and a
-number.
+(`guitar-modeler-mcp mcp install`) and it can run the loop itself: measure, draft,
+validate, map. What it cannot do is make a claim true; that still takes a take and
+a number.

@@ -82,7 +82,7 @@ func listed(all []Info, name string) bool {
 	return false
 }
 
-// TestAModelIdResolvesToItsWriteFamily: `gmm device list` offers model ids, and
+// TestAModelIdResolvesToItsWriteFamily: `guitar-modeler-mcp device list` offers model ids, and
 // every surface that names a target - the sketch, the map command, map_preset -
 // must resolve one to the family the writer speaks, or a draft promises a file
 // the writer refuses.

@@ -19,7 +19,7 @@ catalog than this release knows:
 
     python3 scripts/extract-qc-catalog.py "/path/to/Model Repo/ModelRepo[3.1.0].xml" \
         > internal/qc/catalog_data.go
-    QC_MODEL_REPO="/path/to/Model Repo/ModelRepo[3.1.0].xml" gmm device
+    QC_MODEL_REPO="/path/to/Model Repo/ModelRepo[3.1.0].xml" guitar-modeler-mcp device
 
 Facts about a file format are not creative expression; the vendor's file is.
 

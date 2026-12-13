@@ -124,7 +124,7 @@ func draftFromWords(flags configureFlags, choices map[string]string, device stri
 	answers.Device = device
 	rec, err := configure.Build(answers)
 	if err != nil {
-		return sketch.Result{}, fmt.Errorf("%w\nnothing can ask the questions here, so the answers have to be flags: `gmm configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
+		return sketch.Result{}, fmt.Errorf("%w\nnothing can ask the questions here, so the answers have to be flags: `guitar-modeler-mcp configure --device gigboard --gain crunch --room hall --echo 'in tempo'`", err)
 	}
 	catalogDevice, err := sketch.Device(device, flags.model)
 	if err != nil {

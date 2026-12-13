@@ -166,7 +166,7 @@ func decodeRig(t *testing.T, path string) rig.Summary {
 	return summary
 }
 
-// TestWritingToAModelIdWritesItsFamily (2026-12-10): `gmm device list` offers
+// TestWritingToAModelIdWritesItsFamily (2026-12-10): `guitar-modeler-mcp device list` offers
 // models, not only families, so a draft for "ge100pro" must write the file the
 // writer speaks for the Mooer family instead of being refused after the draft
 // said it could.

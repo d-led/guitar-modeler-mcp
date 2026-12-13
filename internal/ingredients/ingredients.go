@@ -32,8 +32,8 @@ func Lookup(device string) ([]cookbook.Ingredient, error) {
 	if catalog, ok := modelCatalog(named); ok {
 		return catalog, nil
 	}
-	return nil, fmt.Errorf("unknown device %q: `gmm device list` names every device this tool knows, "+
-		"and its models are `gmm models <device>`", device)
+	return nil, fmt.Errorf("unknown device %q: `guitar-modeler-mcp device list` names every device this tool knows, "+
+		"and its models are `guitar-modeler-mcp models <device>`", device)
 }
 
 // Finding names a device whose catalogue holds a model matching the query, and the

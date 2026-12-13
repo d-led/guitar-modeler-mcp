@@ -178,7 +178,7 @@ func TestNoDeviceSaysWhereTheTargetsAre(t *testing.T) {
 	if err == nil {
 		t.Fatal("a preset needs a device to be written for")
 	}
-	if !strings.Contains(err.Error(), "gmm device") {
+	if !strings.Contains(err.Error(), "guitar-modeler-mcp device") {
 		t.Errorf("the error should say where the targets are listed, got %q", err)
 	}
 }
