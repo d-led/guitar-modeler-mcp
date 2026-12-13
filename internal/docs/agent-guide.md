@@ -161,29 +161,12 @@ are supported:
   own patches (a level-eating compressor, a Drive below noon, a dropped source
   block) and the verified bass recipe are in `docs/thr-loudness.md`.
 
-  Nothing here estimates a THR preset's output level — `estimate_rig_level`
-  reads a `.rig`, not a `.thrl6p` — so a statement that a THR knob change raises
-  or lowers the level is a mechanism, not a measurement. Master 100 and the
-  compressor's Level 100 are the file's ceiling; with both there, the only
-  lever left is Drive, at the price of a grittier clean.
-
-  **A THR effect's knobs belong to the model, not to the family**, and the list
-  is the one THR Remote itself ships (`effect.models`, `echo.models`,
-  `reverb.models` in the app bundle): CHORUS carries Speed/Depth/Pre-Delay/
-  Feedback/Mix, FLANGER Speed/Depth/Mix, PHASER Speed/Feedback/Mix, TREMOLO
-  Speed/Depth/Mix; both echoes Time/Feedback/Bass/Treble/Mix; SPRING one length
-  knob (the app calls it Reverb, the file stores it as `Time`) plus Tone and
-  Mix; HALL, PLATE and ROOM carry Decay, a Pre-Delay in milliseconds, Tone and
-  Mix. **No THR effect has a Level** — the wet amount is Mix. A knob the model
-  does not have is refused rather than printed, a module that is switched off
-  prints no knobs at all, and the card is the truth to dial in: it matches the
-  app, not a search result.
-
-  Knob values are 0-100. A figure quoted in clock positions — the way guitar
-  guides and forum posts quote them — is not a unit: the convention is 7:00 = 0,
-  12:00 = 50, 5:00 = 100, so 9:30 is 25, 2:30 is 75, and "1:00-1:30" is 60-65.
-  Convert it once, say that you converted it, and never write a clock position
-  into a preset.
+  Nothing here estimates a THR preset's level (`estimate_rig_level` reads a
+  `.rig`), so a claim that a THR knob change raises the level is a mechanism.
+  **A THR effect's knobs belong to the model, not the family**: a model without
+  a knob refuses it, a bypassed module prints none, and **no THR effect has a
+  Level** — the wet amount is Mix. Table, clock convention (7:00 = 0, 12:00 =
+  50, 5:00 = 100) and traps: `docs/thr-knobs.md`.
 
   `thr_setup_card` prints the relevant caveats with every tone it writes
   (FLAT/FRFR, a modelling amp with no cabinet, the absent output level, a
@@ -1126,16 +1109,10 @@ design tool.
   for a bright plate or hall, well below 1 when the top end dies first, as in a
   spring tank or a dark room.
 
-  Two limits of a tail fit are worth saying out loud. A take whose quietest
-  window is **exactly zero** is not a room measurement: a microphone never
-  hears silence, so that ramp is the recorder's fade-out or its noise gate, and
-  the fit now refuses it rather than extrapolating sixty decibels of gain ramp
-  as a hall. And a take that simply *ends* in a decay has that last decay
-  fitted like any other stop — trimming the recording to before the fade and
-  re-analysing is the cross-check that tells the two apart. On our phone take
-  the whole file claimed a 3.4 s room and the trimmed file 0.9 s, which is the
-  honest reading: the last decay of a take is the one figure a tail fit cannot
-  check itself.
+  A quietest window of **exactly zero** is the recorder's fade or gate, not a
+  room, and it is refused. A take that *ends* in a decay has that last decay
+  fitted like any other stop — re-analyse a window before the fade to
+  cross-check it. Our phone take: 3.4 s whole, 0.9 s trimmed.
   `gap_level_db` is the level in the gaps between notes relative to the notes,
   and it is the one effect reading a wall of notes still allows: no note-off is
   exposed for a tail and no repeat separates out, but the room still stands in
@@ -1196,16 +1173,11 @@ design tool.
   40 ms, the stereo correlation fell, the upper band dropped and the reflection
   comb behind `mic_distance_m` vanished — read that list as the format, not as
   the amp.
-- **Two performances are not a null test.** Re-recording the same riff on the
-  same amp and comparing the two files is a different measurement: the median
-  note moves with the phrase, the room moves with the phone's position, and the
-  recorder's own gain moves with everything. `compare_audio` says so in its
-  answer, `same: false` with most fields differing. Only the gain-invariant
-  readings compare across takes — the level between notes (`gap_level_db`), the
-  playing range, and each take's own repeatability — and a loudness difference
-  across two such files is not a level change in the preset. To test a preset
-  change, measure inside one take (before/after a phrase) or accept that the
-  question is open; say which one you did.
+- **Two performances are not a null test.** Re-recording the same riff moves the
+  phrase, the phone's position and the recorder's gain, and `compare_audio` says
+  so (`same: false`). Across takes only the gain-invariant readings compare —
+  `gap_level_db`, the playing range, each take's own repeatability — and a
+  loudness difference is not a level change.
 
 - Two players can hide behind one stereo file. `stereo.part_split_cents` is how
   far the two channels' median pitches are apart: past a semitone the sides
