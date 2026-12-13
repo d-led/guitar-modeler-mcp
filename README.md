@@ -259,6 +259,19 @@ ready: say `write` to make the preset
 write
 ```
 
+Typing `help` lists every word it hears beside the answer it fills - the devices by the
+name printed on them as well as by their id:
+
+```
+the words it hears, by what they fill:
+  device     gigboard (HeadRush Gigboard), ge200 (Mooer GE200), quad-cortex (Neural DSP Quad Cortex), …
+  gain       clean, edge, crunch, highgain, bass
+  space      no room, small room, plate, hall, big hall
+  echo       no echo, slapback, in tempo, wash
+  note value quarter note, dotted eighth, eighth note, eighth triplet, sixteenth note
+  instrument guitar, bass
+```
+
 What the console then says is where the files went and the chain they play - the
 written device file read back, so a `.mo` that keeps its own order shows that order:
 

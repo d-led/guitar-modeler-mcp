@@ -200,7 +200,7 @@ Flags:
 ```text
 Say what the tone should be, in the words a player uses, and the chat fills the configurator's answers from it: a gain character, a space, an echo, a note value, an instrument, a device. Whatever the sentence leaves out is asked for, a later sentence changes an earlier answer, and `write` turns the conversation into the same report `configure` writes.
 
-A word the vocabulary does not know is named, with the nearest answer offered beside it, rather than guessed at. Matching is local: character n-grams and the vocabulary's own words, weighted by how rare they are in it.
+A word the vocabulary does not know is named, with the nearest answer offered beside it, rather than guessed at. Matching is local: character n-grams and the vocabulary's own words, weighted by how rare they are in it. In the console, `help` lists every word it hears beside the answer it fills, `write` makes the preset and `quit` stops.
 
 Usage:
   guitar-modeler-mcp chat [flags]

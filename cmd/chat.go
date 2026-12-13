@@ -30,7 +30,9 @@ func newChatCmd() *cobra.Command {
 			"conversation into the same report `configure` writes.\n\n" +
 			"A word the vocabulary does not know is named, with the nearest answer " +
 			"offered beside it, rather than guessed at. Matching is local: character " +
-			"n-grams and the vocabulary's own words, weighted by how rare they are in it.",
+			"n-grams and the vocabulary's own words, weighted by how rare they are in it. " +
+			"In the console, `help` lists every word it hears beside the answer it fills, " +
+			"`write` makes the preset and `quit` stops.",
 		Example: `  # one sentence, then the preset it describes
   guitar-modeler-mcp chat --say "a warm clean with a hall and a slapback for a ge200"
 

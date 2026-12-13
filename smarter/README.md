@@ -33,6 +33,9 @@ heard: echo wash
 what gain character? clean, edge, crunch, highgain, bass
 ```
 
+`help` lists every word it hears beside the answer it fills, so the vocabulary is one
+keystroke away instead of a page to find.
+
 `-download` is the encoder's fetch on its own: it loads (and so converts) the model,
 prints where the directory is, and exits without a preset.
 

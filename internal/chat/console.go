@@ -73,7 +73,38 @@ func Greeting() []string {
 	for _, example := range examples {
 		lines = append(lines, "  "+example)
 	}
-	return append(lines, "`write` when it sounds right, `quit` to stop")
+	return append(lines, "`help` lists every word it hears, `write` makes the preset, `quit` stops")
+}
+
+// Help is what `help` says: every answer a sentence can name, grouped by the thing
+// it fills, and the words that end the conversation. The vocabulary is the whole
+// feature, so a chat that will not list it is a chat that asks people to guess.
+func Help(values []Value) []string {
+	lines := []string{"the words it hears, by what they fill:"}
+	for _, slot := range slotOrder {
+		lines = append(lines, fmt.Sprintf("  %-10s %s", slot, strings.Join(helpWords(slot, values), ", ")))
+	}
+	return append(lines,
+		"every answer also answers to its own words - \"warm clean\", \"huge hall\", \"in time\", \"slap back\"",
+		"`write` when it sounds right, `quit` to stop, `help` to see this again")
+}
+
+// helpWords is what a person can say for one slot. A device is offered by the name
+// printed on it, which is what a player repeats, and by its id, which is what a script
+// passes; the id alone would read as a string nobody has seen.
+func helpWords(slot Slot, values []Value) []string {
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		if v.Slot != slot {
+			continue
+		}
+		if slot == SlotDevice && len(v.Phrases) > 1 && v.Phrases[1] != v.Name {
+			out = append(out, v.Name+" ("+v.Phrases[1]+")")
+			continue
+		}
+		out = append(out, v.Name)
+	}
+	return out
 }
 
 // RunConsole is the console front end both binaries share: read sentences, print
@@ -116,6 +147,8 @@ func consoleLine(conversation *Conversation, out io.Writer, line string) (consol
 	switch line {
 	case "":
 		return consoleAction{}, WriteLines(out, conversation.State().Lines())
+	case "help", "?":
+		return consoleAction{}, WriteLines(out, Help(conversation.Values()))
 	case "quit", "exit":
 		return consoleAction{stop: true}, nil
 	case "write", "go", "done":

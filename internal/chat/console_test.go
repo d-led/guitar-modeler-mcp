@@ -26,8 +26,33 @@ func TestTheConsoleOpensWithExampleSentences(t *testing.T) {
 			t.Errorf("the greeting does not show %q:\n%s", example, out.String())
 		}
 	}
-	if last := lines[len(lines)-1]; !strings.Contains(last, "`write`") || !strings.Contains(last, "`quit`") {
-		t.Errorf("last line = %q, want the two words that end it", last)
+	if last := lines[len(lines)-1]; !strings.Contains(last, "`write`") || !strings.Contains(last, "`quit`") || !strings.Contains(last, "`help`") {
+		t.Errorf("last line = %q, want the words that end it and the one that lists them", last)
+	}
+}
+
+// TestHelpListsEveryWordTheChatHears: `help` is the vocabulary - each answer named
+// beside the thing it fills - so a person who does not know what to type is never left
+// guessing. A device is offered by the name printed on it as well as by its id.
+func TestHelpListsEveryWordTheChatHears(t *testing.T) {
+	var out bytes.Buffer
+	if _, _, err := RunConsole(newConsoleTestConversation(), strings.NewReader("help\nquit\n"), &out); err != nil {
+		t.Fatalf("console: %v", err)
+	}
+
+	printed := out.String()
+	for _, slot := range Slots() {
+		if !strings.Contains(printed, string(slot)) {
+			t.Errorf("help does not name the %s slot:\n%s", slot, printed)
+		}
+	}
+	for _, answer := range []string{"clean", "highgain", "big hall", "slapback", "in tempo", "eighth triplet", "bass", "Mooer GE200"} {
+		if !strings.Contains(printed, answer) {
+			t.Errorf("help does not offer %q:\n%s", answer, printed)
+		}
+	}
+	if !strings.Contains(printed, "`write`") || !strings.Contains(printed, "`quit`") {
+		t.Errorf("help does not say how to end the conversation:\n%s", printed)
 	}
 }
 

@@ -98,6 +98,10 @@ func (c *Conversation) setGain(gain string) {
 	}
 }
 
+// Values is the vocabulary this conversation hears, so a front end can list it
+// without keeping its own copy of what the chat knows.
+func (c *Conversation) Values() []Value { return append([]Value(nil), c.values...) }
+
 // State is the conversation as it stands, with the next question open.
 func (c *Conversation) State() Turn {
 	turn := Turn{Answers: c.answers}
