@@ -598,7 +598,11 @@ var paramAliases = map[string]string{
 	"REGENERATION":  "feedback",
 	"TIME":          "time",
 	"DELAY TIME":    "time",
-	"DELAY":         "time", // a knob called Delay is the time, never the block
+	"DELAY":         "time",   // a knob called Delay is the time, never the block
+	"TIME A":        "time",   // a dual delay's first head is the delay's own time
+	"TIME B":        "time b", // ... and its second head is a knob of its own
+	"SUB A":         "sub-d",  // the first head's division, the knob a single-head delay calls Sub-D
+	"SUB B":         "sub b",
 	"RATE":          "rate",
 	"SPEED":         "rate",
 	"FREQUENCY":     "rate",

@@ -165,6 +165,45 @@ func paramNames(params []xchange.Param) []string {
 	return names
 }
 
+// TestTheClassicGE150ReadsTheDualDelaysTwoHeads: its JSON record gives the dual
+// delay six knobs - both heads, each with a time and a division - so the second
+// head's 200 ms is Time B, not a fifth parameter of a record this device has not
+// got.
+func TestTheClassicGE150ReadsTheDualDelaysTwoHeads(t *testing.T) {
+	// given the classic GE150 with a dual delay whose heads differ
+	model, ok := device.ModelByName("ge150")
+	if !ok {
+		t.Fatal("the classic GE150 should be in the model list")
+	}
+	effect, ok := model.EffectIndex("delay", "DUAL DELAY")
+	if !ok {
+		t.Fatal("the classic GE150 should list a dual delay")
+	}
+	p := device.New()
+	p.Delay = device.Delay{
+		Enabled: true, Type: effect, Level: 50, Feedback: 30,
+		TimeMS: 600, Subdivision: 1, Param5: 200, Param6: 2,
+	}
+
+	// when its delay block is read
+	block, ok := blockOf(model, p, "delay")
+	if !ok {
+		t.Fatal("the delay module should carry a block")
+	}
+
+	// then both heads have their own knobs, with the stored numbers on them
+	want := []string{"Level", "Feedback", "Time A", "Sub A", "Time B", "Sub B"}
+	if names := paramNames(block.Params); !equalStrings(names, want) {
+		t.Fatalf("delay knobs = %v, want %v", names, want)
+	}
+	if time := paramNamed(t, block.Params, "time b"); time.Value != 200 {
+		t.Errorf("second head's time = %v, want the stored 200 ms", time.Value)
+	}
+	if sub := paramNamed(t, block.Params, "sub b"); sub.Value != 2 {
+		t.Errorf("second head's division = %v, want the stored 2", sub.Value)
+	}
+}
+
 // TestTheGE100ProDelayReadsItsFourKnobs: its delay stores four knobs, and the
 // shared record has six fields, so the two extras were read as Param5 and Param6 -
 // numbers the device never showed, and which its writer then refused.

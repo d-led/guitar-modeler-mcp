@@ -22,7 +22,7 @@ func TestTheModModuleNamesEachModelsOwnKnobs(t *testing.T) {
 		{"SLOW GEAR", []string{"Rise", "Level"}},
 		{"MONO PITCH", []string{"Pitch", "Mix", "Tone"}},
 	} {
-		got := ModuleKnobsFor("mod", tc.model)
+		got := ModuleKnobsFor("ge200", "mod", tc.model)
 		if !equalLabels(got, tc.want) {
 			t.Errorf("%s knobs = %v, want %v", tc.model, got, tc.want)
 		}
@@ -31,11 +31,11 @@ func TestTheModModuleNamesEachModelsOwnKnobs(t *testing.T) {
 
 // TestAModelTheTableDoesNotNameKeepsTheSharedKnobs: no invented names.
 func TestAModelTheTableDoesNotNameKeepsTheSharedKnobs(t *testing.T) {
-	if got, want := ModuleKnobsFor("mod", "MODERN FLANGER"), ModuleKnobs("mod"); !equalLabels(got, want) {
+	if got, want := ModuleKnobsFor("ge200", "mod", "MODERN FLANGER"), ModuleKnobs("mod"); !equalLabels(got, want) {
 		t.Fatalf("an unnamed model's knobs = %v, want the shared %v", got, want)
 	}
-	if got, want := ModuleKnobsFor("delay", "DUAL DELAY"), ModuleKnobs("delay"); !equalLabels(got, want) {
-		t.Fatalf("the dual delay keeps the shared knobs = %v, want %v", got, want)
+	if got, want := ModuleKnobsFor("ge200", "delay", "DUAL DELAY"), ModuleKnobs("delay"); !equalLabels(got, want) {
+		t.Fatalf("the .mo record's dual delay = %v, want the shared %v", got, want)
 	}
 }
 
@@ -52,9 +52,31 @@ func TestTheDelayModuleNamesEachModelsOwnKnobs(t *testing.T) {
 		{"PINGPONG", []string{"Level", "Feedback", "Time", "Sub-D"}},
 		{"DYNAMIC", []string{"Level", "Feedback", "Time", "Sub-D", "Thres"}},
 	} {
-		got := ModuleKnobsFor("delay", tc.model)
+		got := ModuleKnobsFor("ge200", "delay", tc.model)
 		if !equalLabels(got, tc.want) {
 			t.Errorf("%s knobs = %v, want %v", tc.model, got, tc.want)
+		}
+	}
+}
+
+// TestTheClassicGE150NamesTheDualDelaysTwoHeads: the .mo record keeps one time
+// field, but the classic GE150 writes JSON, and its own app gives the dual delay two
+// heads - TIME A / SUB A / TIME B / SUB B. Reading them as "Time" and two params
+// nobody set named the second head's time after a slot.
+func TestTheClassicGE150NamesTheDualDelaysTwoHeads(t *testing.T) {
+	want := []string{"Level", "Feedback", "Time A", "Sub A", "Time B", "Sub B"}
+	if got := ModuleKnobsFor("ge150", "delay", "DUAL DELAY"); !equalLabels(got, want) {
+		t.Fatalf("the classic GE150's dual delay = %v, want %v", got, want)
+	}
+}
+
+// TestADeviceThatNamesNoDelayKeepsTheGERecordNames: a device whose record the .mo
+// layout describes names the same knobs, so the JSON device's dual delay is the only
+// difference between the two tables.
+func TestADeviceThatNamesNoDelayKeepsTheGERecordNames(t *testing.T) {
+	for _, device := range []string{"ge150pro", "ge100pro"} {
+		if got, want := ModuleKnobsFor(device, "delay", "TAPE"), []string{"Level", "Feedback", "Time", "Sub-D"}; !equalLabels(got, want) {
+			t.Errorf("%s tape delay = %v, want %v", device, got, want)
 		}
 	}
 }
@@ -83,16 +105,18 @@ func TestEverySharedModModelIsNamed(t *testing.T) {
 }
 
 // TestEverySharedDelayModelIsNamed: every delay model a device this tool writes
-// lists is named, so no device half-names a delay. The GE100 Pro's extra models
-// are named by its own catalogue, and the dual delay is the one documented
+// lists is named, so no device half-names a delay. The GE100 Pro's extra models are
+// named by its own catalogue, and a .mo record's dual delay is the one documented
 // exception (see delayKnobLabels).
 func TestEverySharedDelayModelIsNamed(t *testing.T) {
 	for _, m := range Models() {
 		for _, item := range m.Effects["delay"] {
-			if m.Knobs != nil || modKey(item.Name) == modKey("DUAL DELAY") {
+			if m.Knobs != nil {
 				continue
 			}
-			if _, ok := delayKnobLabels[modKey(item.Name)]; !ok {
+			_, named := knobLabelsFor(m.Name, "delay")[modKey(item.Name)]
+			recordKeepsOneTime := modKey(item.Name) == modKey("DUAL DELAY") && m.Name != "ge150"
+			if !named && !recordKeepsOneTime {
 				t.Errorf("%s lists %q, which the delay knob table does not name", m.Name, item.Name)
 			}
 		}

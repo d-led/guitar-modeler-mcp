@@ -4,13 +4,15 @@ Open work only: what is still to be built and can be built now. What is already
 built is described in the [README](../README.md), [recipes](recipes.md),
 [Quad Cortex](quad-cortex.md) and [CLI reference](cli.md).
 
-## The Mooer delay module, per layout
+## What a .mo record holds for a dual delay
 
-The GE150 family stores DUAL DELAY's second head as the module's fifth and sixth
-slots - its time and its division - while the GE200 keeps that time outside the
-module, at its own address, and carries only the second division. One list of knob
-names cannot be true on both devices. Model the delay module once per layout, so
-each device names its own slots and no device reports a slot it does not have.
+The classic GE150 names both heads of its dual delay - Time A, Sub A, Time B, Sub B -
+because its own app's `preset.json` says so, and the six slots it stores are enough
+for them. A `.mo` record (GE150 Pro / Pro Li, GE200) keeps one time field outside the
+module at 0x35E and names nothing for the model's fifth slot, so its dual delay
+reads `Param5`/`Param6` and a second head's time has nowhere to land. A `.mo` preset
+whose dual delay has two different times settles which slot holds the second one;
+until then that slot stays unnamed.
 
 ## The GE200's delay list: eight models or nine
 

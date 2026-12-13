@@ -48,7 +48,7 @@ func canonicalOf(f field) string { return cookbook.Canonical(f.label) }
 func knobFields(model device.Model, module string, effect uint8) []field {
 	shared := moduleKnobs[module]
 	if model.Knobs == nil {
-		return named(shared, device.ModuleKnobsFor(module, model.EffectName(module, effect)))
+		return named(shared, device.ModuleKnobsFor(model.Name, module, model.EffectName(module, effect)))
 	}
 	names := model.Knobs(module, effect)
 	out := make([]field, 0, len(names))
@@ -60,7 +60,7 @@ func knobFields(model device.Model, module string, effect uint8) []field {
 			}
 		}
 	}
-	return named(out, device.ModuleKnobsFor(module, model.EffectName(module, effect)))
+	return named(out, device.ModuleKnobsFor(model.Name, module, model.EffectName(module, effect)))
 }
 
 // named gives each field the name the device's own table uses for its slot, so a

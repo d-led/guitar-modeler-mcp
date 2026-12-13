@@ -46,11 +46,11 @@ var modKnobLabels = keyedModLabels(map[string][]string{
 // the note division; DYNAMIC adds its threshold. Naming these is what keeps the
 // fourth slot from being read as a fifth knob the device never shows.
 //
-// The DUAL DELAY is deliberately absent. Its fifth and sixth knobs are the second
-// head's time and note division on the GE150 family, while the GE200 keeps that
-// time outside the module and leaves the module's fifth byte unused - one list of
-// names cannot be true on both, so it keeps the shared names until each layout is
-// modelled as its own.
+// The DUAL DELAY is absent here because the .mo record has no room for it: that
+// record keeps one time field outside the module and nothing says what its fifth
+// slot holds for a dual delay. The classic GE150 writes JSON instead and its own
+// app names both heads (see ge150DelayKnobs), so the device decides which table
+// applies.
 //
 // Provenance: the names are the device's own. The GE150 Edit app's preset.json
 // carries one knob list per delay type, and the GE100 Pro editor's catalogue states
@@ -69,14 +69,13 @@ var delayKnobLabels = keyedModLabels(map[string][]string{
 	"DYNAMIC":  {"Level", "Feedback", "Time", "Sub-D", "Thres"},
 })
 
-// perModelKnobLabels holds the modules whose slots the device names by model, so a
-// lookup only consults a table for the modules that have one.
-var perModelKnobLabels = map[string]map[string][]string{
-	"mod":   modKnobLabels,
-	"delay": delayKnobLabels,
-}
+// ge150DelayLabels is the classic GE150's delay table: the shared names, plus the
+// dual delay its own app's preset.json describes - both heads, each with its own
+// time and note division, in the six slots the record has.
+var ge150DelayLabels = withDualDelay(delayKnobLabels,
+	[]string{"Level", "Feedback", "Time A", "Sub A", "Time B", "Sub B"})
 
-// keyedModLabels indexes the table the way a lookup asks for it.
+// keyedModLabels indexes a table the way a lookup asks for it.
 func keyedModLabels(byName map[string][]string) map[string][]string {
 	out := make(map[string][]string, len(byName))
 	for name, labels := range byName {
@@ -85,15 +84,48 @@ func keyedModLabels(byName map[string][]string) map[string][]string {
 	return out
 }
 
-// ModuleKnobsFor returns a module's knob labels for one model: the shared list,
-// with the model's own names where the device gives them. A model that uses fewer
-// slots than the record holds gets only the knobs it has - a flanger shows three,
-// and the fourth and fifth bytes keep a default the player never set. A module this
-// device labels per model nowhere keeps the shared list, and an unknown model keeps
-// it too, so a caller never reads a name the device does not use.
-func ModuleKnobsFor(module, model string) []string {
-	if perModel, ok := perModelKnobLabels[module]; ok {
-		if names, ok := perModel[modKey(model)]; ok {
+// withDualDelay adds the dual delay to a delay table.
+func withDualDelay(table map[string][]string, knobs []string) map[string][]string {
+	out := make(map[string][]string, len(table)+1)
+	for model, names := range table {
+		out[model] = names
+	}
+	out[modKey("DUAL DELAY")] = knobs
+	return out
+}
+
+// deviceDelayKnobs is the delay table of a device that names its slots differently
+// from the .mo record. The classic GE150 is the one: both heads of its dual delay
+// are JSON knobs, where the .mo record has a single time field.
+var deviceDelayKnobs = map[string]map[string][]string{
+	"ge150": ge150DelayLabels,
+}
+
+// knobLabelsFor is the table a device names a module by, nil for a module no device
+// names per model.
+func knobLabelsFor(device, module string) map[string][]string {
+	switch module {
+	case "mod":
+		return modKnobLabels
+	case "delay":
+		if table, ok := deviceDelayKnobs[device]; ok {
+			return table
+		}
+		return delayKnobLabels
+	default:
+		return nil
+	}
+}
+
+// ModuleKnobsFor returns a module's knob labels for one model on one device: the
+// shared list, with the model's own names where the device gives them. A model that
+// uses fewer slots than the record holds gets only the knobs it has - a flanger
+// shows three, and the fourth and fifth bytes keep a default the player never set. A
+// module this device labels per model nowhere keeps the shared list, and an unknown
+// model keeps it too, so a caller never reads a name the device does not use.
+func ModuleKnobsFor(device, module, model string) []string {
+	if table := knobLabelsFor(device, module); table != nil {
+		if names, ok := table[modKey(model)]; ok {
 			return names
 		}
 	}

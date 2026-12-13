@@ -486,7 +486,7 @@ func fromMooer(m mooer.Model, sources [][]cookbook.Ingredient) []cookbook.Ingred
 	for module, items := range m.Effects {
 		for _, f := range items {
 			in := cookbook.NewIngredient(m.Name, cookbook.KindFX, f.Name, f.InspiredBy, cookbook.PrimaryFX(module), "", f.Name)
-			in.Params = mooer.ModuleKnobsFor(module, f.Name)
+			in.Params = mooer.ModuleKnobsFor(m.Name, module, f.Name)
 			out = append(out, in)
 		}
 	}
