@@ -105,6 +105,10 @@ func deviceValues(taken []Value) []Value {
 // way a player thinks: what plays it, how hard, in what space, with what echo.
 var slotOrder = []Slot{SlotDevice, SlotInstrument, SlotGain, SlotRoom, SlotEcho, SlotDivision}
 
+// Slots is the order the conversation fills the answers in, for a matcher that
+// reports one answer per slot in a stable order.
+func Slots() []Slot { return append([]Slot(nil), slotOrder...) }
+
 // optionWords lists the answers a slot takes, for the question the chat asks
 // when the sentence did not name one.
 func optionWords(slot Slot, values []Value) []string {

@@ -207,7 +207,7 @@ Usage:
 
 Flags:
       --amp string          amp model to use instead of the one the gain class picks
-      --bpm float           the song's tempo in beats per minute
+      --bpm float           the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
       --cab string          cabinet model to use instead of the catalog's first
   -d, --device string       target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
       --division string     note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note

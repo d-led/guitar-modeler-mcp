@@ -63,7 +63,7 @@ func (e exemplar) sharesWord(window string) bool {
 type NgramScorer struct {
 	exemplars []exemplar
 	idf       map[string]float64 // learned rarity of each feature
-	known     map[string]bool    // stems of the content words the vocabulary knows
+	values    []Value
 }
 
 // trainingPhrase is one vocabulary phrase before the corpus statistics are known.
@@ -78,7 +78,7 @@ type trainingPhrase struct {
 func NewNgramScorer(values []Value) *NgramScorer {
 	phrases := trainingPhrases(values)
 	idf := inverseDocumentFrequencies(phrases)
-	s := &NgramScorer{idf: idf, known: knownWords(values)}
+	s := &NgramScorer{idf: idf, values: values}
 	for _, phrase := range phrases {
 		s.exemplars = append(s.exemplars, phrase.exemplar(idf))
 	}
@@ -182,10 +182,18 @@ func (s *NgramScorer) Suggest(sentence string, slot Slot) (string, float64, bool
 // Missed lists the content words no phrase in the vocabulary contains, so a
 // person hears which of their words did not land.
 func (s *NgramScorer) Missed(sentence string) []string {
+	return MissedWords(sentence, s.values)
+}
+
+// MissedWords lists the content words the vocabulary does not know, in the order
+// said. Both matchers share it: what the vocabulary contains does not depend on
+// how two phrases are compared.
+func MissedWords(sentence string, values []Value) []string {
+	known := knownWords(values)
 	seen := make(map[string]bool)
 	var missed []string
 	for _, token := range tokensOf(sentence) {
-		if stopwords[token] || seen[token] || isNumber(token) || s.known[stem(token)] {
+		if stopwords[token] || seen[token] || isNumber(token) || known[stem(token)] {
 			continue
 		}
 		seen[token] = true
