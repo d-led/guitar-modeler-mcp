@@ -1065,6 +1065,8 @@ func TestIntegrationThrReadPresetRoundTrip(t *testing.T) {
 		"arguments": map[string]any{"preset_file": preset},
 	}))
 	mustContain(t, decoded, `"name": "Brown Sound"`, `"amp": "SPECIAL CLASSIC"`, `"cab": "Vintage 4x12"`, `"noise_gate": true`)
+	// The level report answers "why is this quieter than my other presets".
+	mustContain(t, decoded, `"level"`, `"drive": 80`, `"note"`)
 }
 
 func TestIntegrationDesignDecodeReportRoundTrip(t *testing.T) {

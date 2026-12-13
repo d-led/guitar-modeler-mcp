@@ -43,7 +43,9 @@ not a clock position and must not be converted as one.
 ## Level is inside the tone, and no tool measures it
 
 The `.thrl6p` carries no output level: loudness is the amp's **Drive** and
-**Master** plus the compressor's **Level**. Nothing in this repository estimates
+**Master** plus the compressor's **Level**. `thr_read_preset` reports those
+three with what sits at the file's ceiling and what is starving the model —
+read it before reaching for a knob. Nothing in this repository estimates
 a THR preset's level (`estimate_rig_level` reads a `.rig`), so a claim that a
 THR knob change raises or lowers the level is a mechanism, not a measurement.
 Master 100 and the compressor's Level 100 are the file's ceiling; after that the

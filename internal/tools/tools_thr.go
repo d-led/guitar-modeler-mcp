@@ -173,6 +173,10 @@ func (r *Registrar) thrReadPreset(args map[string]any) (string, error) {
 		"reverb":     s.Reverb,
 		"compressor": s.Compressor,
 		"noise_gate": s.NoiseGate,
+		// level says where the preset's loudness sits: the .thrl6p has no
+		// output level, so Drive, Master and the compressor's Level are all
+		// there is, and a preset at their ceiling has nothing left to give.
+		"level": thr.LevelBudgetOf(s),
 		// parameters is the same preset in the writer's own argument names, so a
 		// preset that was read can be handed straight back to thr_setup_card.
 		"parameters": thrWriteArgs(s),
