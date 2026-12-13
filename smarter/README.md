@@ -16,6 +16,9 @@ go build -o guitar-modeler-smarter .
 ./guitar-modeler-smarter -say "a warm clean with a big hall and a slapback, for a gigboard" -out ./out
 ```
 
+A release archive carries both binaries: `guitar-modeler-smarter` sits beside
+`guitar-modeler-mcp`, and the `latest-binaries` CI artifacts carry it too.
+
 Without `-say` it is the same console as `chat`:
 
 ```
@@ -74,4 +77,7 @@ The embedding tests need the model and skip without it:
 SMARTER_MODEL_DIR=~/Library/Caches/guitar-modeler-mcp/models go test ./...
 ```
 
-CI builds the module, vets it and runs the tests with the skipping set.
+CI builds the module, vets it and runs these tests for real: it points
+`SMARTER_MODEL_DIR` at `.models` and caches that directory under the key
+`smarter-minilm-l6-v2-v1`, so the encoder is downloaded once and every later run
+restores it. Bump the key when the model changes.

@@ -39,7 +39,7 @@ jobs:
           cache: true
           cache-dependency-path: smarter/go.sum
       - name: Cache the encoder
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: .models
           key: smarter-minilm-l6-v2-v1
