@@ -163,14 +163,11 @@ func UnplacedBecause(model, canonical string, knob Knob, because string) string 
 // UnplacedValues names every carried value that is not in used, in a stable
 // order so a report never depends on map iteration. The model is the block's,
 // so the sentences read like the ones Carry writes.
-func UnplacedValues(model string, k Knobs, used []string) []string {
-	return UnplacedValuesBecause(model, k, used, nil)
-}
-
-// UnplacedValuesBecause is UnplacedValues with the device's own reason: reason
-// answers for a knob the target has but that measures the value in another unit,
-// and answers false when the target has no such knob - a knob that exists is not
-// the same news as one that does not.
+// UnplacedValuesBecause names the values a target block left behind, and asks
+// the device why: reason answers for a knob the target has but that measures
+// the value in another unit, and answers false when the target has no such
+// knob - a knob that exists is not the same news as one that does not. A nil
+// reason is the same as no answer, so the plain sentence stands.
 func UnplacedValuesBecause(model string, k Knobs, used []string, reason func(canonical string, knob Knob) (string, bool)) []string {
 	taken := make(map[string]bool, len(used))
 	for _, name := range used {
