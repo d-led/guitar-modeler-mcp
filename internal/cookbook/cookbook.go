@@ -603,6 +603,7 @@ var paramAliases = map[string]string{
 	"TIME B":        "time b", // ... and its second head is a knob of its own
 	"SUB A":         "sub-d",  // the first head's division, the knob a single-head delay calls Sub-D
 	"SUB B":         "sub b",
+	"SUBDIVISION":   "sub-d", // the label the shared delay record uses for the same knob
 	"RATE":          "rate",
 	"SPEED":         "rate",
 	"FREQUENCY":     "rate",

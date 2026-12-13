@@ -47,6 +47,9 @@ func canonicalOf(f field) string { return cookbook.Canonical(f.label) }
 // mix on the next, and the name is what a plan is matched against.
 func knobFields(model device.Model, module string, effect uint8) []field {
 	shared := moduleKnobs[module]
+	if module == "delay" && !device.KeepsSecondDelayTime(model.Name) {
+		shared = withoutSecondTime(shared)
+	}
 	if model.Knobs == nil {
 		return named(shared, device.ModuleKnobSlots(model.Name, module, model.EffectName(module, effect)))
 	}
@@ -61,6 +64,18 @@ func knobFields(model device.Model, module string, effect uint8) []field {
 		}
 	}
 	return named(out, device.ModuleKnobSlots(model.Name, module, model.EffectName(module, effect)))
+}
+
+// withoutSecondTime drops the two-head delay's second time from a module's fields: a
+// device whose record keeps one time has nowhere to put it.
+func withoutSecondTime(fields []field) []field {
+	out := make([]field, 0, len(fields))
+	for _, f := range fields {
+		if f.key != "time_b_ms" {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // named gives each field the name the device's own table uses for its slot, so a

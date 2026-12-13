@@ -111,15 +111,47 @@ func knobLabelsFor(device, module string) map[string][]string {
 	}
 }
 
+// KeepsSecondDelayTime reports whether a device's record has a slot for the two-head
+// delay's second time: the GE200 keeps it in the wide field at 0x360 and the classic
+// GE150 as a JSON knob, while the GE150 Pro's record keeps one time and says nothing
+// about a second head. A device that cannot keep it must not claim it can, or a plan
+// would say a value travelled and the write would drop it.
+func KeepsSecondDelayTime(device string) bool {
+	switch device {
+	case "ge200", "ge150":
+		return true
+	default:
+		return false
+	}
+}
+
+// secondTimeSlot is the delay record's fifth slot, the two-head delay's second time.
+// A device whose record has no such slot names the slots after it one place earlier.
+const secondTimeSlot = 4
+
+// withoutSecondTime drops the second time's slot from a delay row.
+func withoutSecondTime(slots []string) []string {
+	if len(slots) <= secondTimeSlot {
+		return slots
+	}
+	out := make([]string, 0, len(slots)-1)
+	out = append(out, slots[:secondTimeSlot]...)
+	return append(out, slots[secondTimeSlot+1:]...)
+}
+
 // ModuleKnobSlots returns one name per slot of a module's record, "" where the model
 // has no knob there - what a decoder needs, because it reads the slots in order.
 func ModuleKnobSlots(device, module, model string) []string {
+	slots := moduleKnobLabels[module]
 	if table := knobLabelsFor(device, module); table != nil {
 		if names, ok := table[modKey(model)]; ok {
-			return names
+			slots = names
 		}
 	}
-	return moduleKnobLabels[module]
+	if module == "delay" && !KeepsSecondDelayTime(device) {
+		return withoutSecondTime(slots)
+	}
+	return slots
 }
 
 // ModuleKnobsFor returns the knobs a model really shows: the slots it has, in the
