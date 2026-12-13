@@ -56,7 +56,7 @@ func (c *Conversation) Say(sentence string) Turn {
 	turn.Heard = matches
 	turn.Missed = c.scorer.Missed(sentence)
 	if len(turn.Missed) > 0 {
-		turn.Suggestion = c.suggest(sentence)
+		turn.Suggestion = c.suggest(turn.Missed)
 	}
 	return turn
 }
@@ -120,18 +120,24 @@ func (c *Conversation) State() Turn {
 	return turn
 }
 
-// suggest is the nearest answer to a word the vocabulary does not know, so the
-// reply can offer it instead of only saying the word was missed. A word already
-// close to a filled slot is not offered again.
-func (c *Conversation) suggest(sentence string) string {
+// suggest is the nearest answer to the words the vocabulary does not know, so the
+// reply can offer one instead of only saying the words were missed. Each unknown
+// word is compared on its own: the sentence around it already landed, so scoring
+// the whole sentence would only offer that sentence's own answers back.
+func (c *Conversation) suggest(missed []string) string {
 	best, bestScore := "", 0.0
-	for _, slot := range slotOrder {
-		if slot == SlotDivision && c.answers.Echo != "in tempo" {
-			continue
-		}
-		value, score, ok := c.scorer.Suggest(sentence, slot)
-		if ok && score > bestScore && score < minScore {
-			best, bestScore = value, score
+	for _, word := range missed {
+		for _, slot := range slotOrder {
+			if slot == SlotDivision && c.answers.Echo != "in tempo" {
+				continue
+			}
+			if slot == SlotDevice || slot == SlotInstrument {
+				continue
+			}
+			value, score, ok := c.scorer.Suggest(word, slot)
+			if ok && score > bestScore {
+				best, bestScore = value, score
+			}
 		}
 	}
 	return best

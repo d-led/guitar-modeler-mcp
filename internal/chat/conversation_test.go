@@ -134,6 +134,31 @@ func TestTheUnknownWordIsReportedAndAnAnswerIsOffered(t *testing.T) {
 	}
 }
 
+// TestATypoIsOfferedThePhraseItNearlyWas: "slapbackk" is one key off a word the
+// vocabulary knows, so the answer offers that word instead of stopping at
+// "unknown".
+func TestATypoIsOfferedThePhraseItNearlyWas(t *testing.T) {
+	turn := NewConversation(DefaultScorer(), Values(), configure.Answers{Device: "ge200"}).
+		Say("a warm clean with a slapbackk")
+	if turn.Suggestion != "slapback" {
+		t.Fatalf("suggestion = %q, want slapback for slapbackk", turn.Suggestion)
+	}
+}
+
+// TestAnUnknownWordIsOfferedAToneAnswer: an unknown word describes the tone, so
+// the answer offered is a gain, a space or an echo - never the instrument the
+// sentence is played on, whose short words sit closest to every "-ing" adjective.
+func TestAnUnknownWordIsOfferedAToneAnswer(t *testing.T) {
+	turn := NewConversation(DefaultScorer(), Values(), configure.Answers{Device: "ge200"}).
+		Say("a shimmering clean")
+	if turn.Suggestion == "" {
+		t.Fatalf("no answer offered for an unknown word")
+	}
+	if contains([]string{"guitar", "bass", "six string", "ge200"}, turn.Suggestion) {
+		t.Fatalf("suggestion = %q, want a gain, a space or an echo", turn.Suggestion)
+	}
+}
+
 func contains(words []string, word string) bool {
 	for _, w := range words {
 		if w == word {

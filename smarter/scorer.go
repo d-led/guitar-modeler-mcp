@@ -43,13 +43,9 @@ type EmbeddingScorer struct {
 // embeds every vocabulary phrase. The first run downloads the model from
 // Hugging Face into that directory; nothing of it is committed.
 func NewEmbeddingScorer(values []chat.Value, modelsDir string) (*EmbeddingScorer, error) {
-	model, err := tasks.LoadModelForTextEncoding(&tasks.Config{
-		ModelsDir: modelsDir,
-		ModelName: textencoding.DefaultModel, // sentence-transformers/all-MiniLM-L6-v2
-	})
+	model, err := LoadEncoder(modelsDir)
 	if err != nil {
-		return nil, fmt.Errorf("load %s into %s (the first run downloads and converts it): %w",
-			textencoding.DefaultModel, modelsDir, err)
+		return nil, err
 	}
 	s := &EmbeddingScorer{model: model, values: values}
 	ctx := context.Background()
@@ -63,6 +59,22 @@ func NewEmbeddingScorer(values []chat.Value, modelsDir string) (*EmbeddingScorer
 		}
 	}
 	return s, nil
+}
+
+// LoadEncoder puts the encoder on disk and loads it: the first run downloads the
+// weights from Hugging Face and converts them, later runs reuse the conversion. It
+// is separate from NewEmbeddingScorer so a build script can fetch the model
+// without holding a conversation.
+func LoadEncoder(modelsDir string) (textencoding.Interface, error) {
+	model, err := tasks.LoadModelForTextEncoding(&tasks.Config{
+		ModelsDir: modelsDir,
+		ModelName: textencoding.DefaultModel, // sentence-transformers/all-MiniLM-L6-v2
+	})
+	if err != nil {
+		return nil, fmt.Errorf("load %s into %s (the first run downloads and converts it): %w",
+			textencoding.DefaultModel, modelsDir, err)
+	}
+	return model, nil
 }
 
 // DefaultModelsDir is where the converted encoder lives: the user's cache

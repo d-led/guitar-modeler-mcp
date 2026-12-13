@@ -19,13 +19,22 @@ go build -o guitar-modeler-smarter .
 A release archive carries both binaries: `guitar-modeler-smarter` sits beside
 `guitar-modeler-mcp`, and the `latest-binaries` CI artifacts carry it too.
 
-Without `-say` it is the same console as `chat`:
+Without `-say` it is the same console as `chat`, and it opens with the same
+example sentences:
 
 ```
+say what it should sound like, for example:
+  a warm clean with a hall and a slapback, for the Mooer GE200
+  tight djent into the Gigboard
+  edge of breakup with a plate and an eighth note delay at 140, on the Quad Cortex
+`write` when it sounds right, `quit` to stop
 > a tone like early Gilmour with soft repeats
 heard: echo wash
 what gain character? clean, edge, crunch, highgain, bass
 ```
+
+`-download` is the encoder's fetch on its own: it loads (and so converts) the model,
+prints where the directory is, and exits without a preset.
 
 ## What a conversation leaves on the console
 

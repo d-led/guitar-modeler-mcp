@@ -38,7 +38,7 @@ type options struct {
 	gain, room, echo, division         string
 	instrument                         string
 	bpm                                float64
-	irOnly                             bool
+	irOnly, download                   bool
 	say                                string
 	models                             string
 }
@@ -61,6 +61,7 @@ func parseFlags(args []string, out io.Writer) (options, error) {
 	flags.Float64Var(&o.bpm, "bpm", 0, "the song's tempo in beats per minute")
 	flags.BoolVar(&o.irOnly, "ir-only", false, "write only the neutral preset, no device file")
 	flags.StringVar(&o.say, "say", "", "understand one sentence, then write the preset")
+	flags.BoolVar(&o.download, "download", false, "fetch and convert the encoder, then exit")
 	flags.StringVar(&o.models, "models", DefaultModelsDir(), "directory for the encoder (downloaded on first run)")
 	if err := flags.Parse(args); err != nil {
 		return options{}, err
@@ -85,6 +86,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if o.download {
+		return downloadEncoder(o.models, stderr)
+	}
 	scorer, err := NewEmbeddingScorer(chat.Values(), o.models)
 	if err != nil {
 		return err
@@ -107,6 +111,18 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return err
 	}
 	return writePreset(o, answers, stdout, stderr)
+}
+
+// downloadEncoder is the encoder's load without a conversation: the model is
+// fetched and converted if the directory does not hold it yet, and a directory
+// that already does costs no network work. The build script calls it, so a
+// checked-out tree is ready to chat offline.
+func downloadEncoder(modelsDir string, stderr io.Writer) error {
+	if _, err := LoadEncoder(modelsDir); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintf(stderr, "encoder ready in %s\n", modelsDir)
+	return err
 }
 
 // writePreset is the configurator's path, fed from the conversation: build the

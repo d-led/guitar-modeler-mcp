@@ -14,10 +14,7 @@ import (
 // tone: the sentences a person types, `write`, and the console naming the device,
 // both files and the chain they hold. It needs the encoder, so it skips in CI.
 func TestATightDjentConversation(t *testing.T) {
-	models := os.Getenv("SMARTER_MODEL_DIR")
-	if models == "" {
-		t.Skip("set SMARTER_MODEL_DIR to a filled models directory to run the smarter integration test")
-	}
+	models := modelDir(t)
 	dir := t.TempDir()
 
 	var stdout, stderr bytes.Buffer
@@ -47,4 +44,37 @@ func TestATightDjentConversation(t *testing.T) {
 			t.Errorf("the console did not say %q:\n%s", want, stderr.String())
 		}
 	}
+}
+
+// TestTheDownloadFlagFetchesTheEncoderAndStops is what scripts/build-smarter.sh
+// leans on: the flag leaves the encoder in place, says where it is and writes no
+// preset, and a second run reuses the conversion instead of downloading again.
+func TestTheDownloadFlagFetchesTheEncoderAndStops(t *testing.T) {
+	models := modelDir(t)
+
+	for attempt := 1; attempt <= 2; attempt++ {
+		var stdout, stderr bytes.Buffer
+		err := run([]string{"-download", "-models", models}, strings.NewReader(""), &stdout, &stderr)
+		if err != nil {
+			t.Fatalf("download, attempt %d: %v", attempt, err)
+		}
+		if stdout.Len() != 0 {
+			t.Errorf("attempt %d wrote a report: %s", attempt, stdout.String())
+		}
+		if !strings.Contains(stderr.String(), models) {
+			t.Errorf("attempt %d did not say where the encoder is: %q", attempt, stderr.String())
+		}
+	}
+}
+
+// modelDir is the encoder these tests need. They ask for it explicitly rather than
+// reading the user's cache, so a test cannot quietly pass on a directory it did not
+// ask for.
+func modelDir(t *testing.T) string {
+	t.Helper()
+	dir := os.Getenv("SMARTER_MODEL_DIR")
+	if dir == "" {
+		t.Skip("set SMARTER_MODEL_DIR to a filled models directory to run the smarter integration test")
+	}
+	return dir
 }

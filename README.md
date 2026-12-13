@@ -114,6 +114,17 @@ what changed - and for scoring a model's claims about tone against those
 measurements. The model is the client: `guitar-modeler-mcp mcp install` registers
 the server, and the model's key never leaves its own side.
 
+**Talking to it.** `guitar-modeler-mcp chat` is the configurator as a
+conversation: a sentence names the gain, the space and the echo, the chat asks for
+whatever the sentence left out, a later sentence changes an earlier answer, and
+`write` produces the same preset and report `configure` writes. Nothing is
+downloaded and no model runs - the words are matched against the configurator's
+own vocabulary, so a word it does not know is named instead of guessed at. A
+second binary, `guitar-modeler-smarter`, runs the same conversation through a
+small sentence-embedding model and a ~90 MB encoder; see
+[smarter](smarter/README.md), and `scripts/build-smarter.sh` to build it with the
+encoder ready.
+
 ## Workflow
 
 Give it a song and a tone description, and it will:
@@ -229,6 +240,63 @@ guitar-modeler-mcp level "001 HOW DOES IT FEEL.rig"
 # Install the MCP server in a client
 guitar-modeler-mcp mcp install
 ```
+
+### Talking a preset into being
+
+`chat` takes sentences in the words a player uses instead of flags. Run it without
+arguments for the console, or with `--say` for one sentence and a preset:
+
+```console
+$ guitar-modeler-mcp chat --out ./out
+say what it should sound like, for example:
+  a warm clean with a hall and a slapback, for the Mooer GE200
+  tight djent into the Gigboard
+  edge of breakup with a plate and an eighth note delay at 140, on the Quad Cortex
+`write` when it sounds right, `quit` to stop
+a warm clean with a hall and a slapback, for a mooer ge200
+heard: echo slapback, space hall, device ge200, gain clean
+ready: say `write` to make the preset
+write
+```
+
+What the console then says is where the files went and the chain they play - the
+written device file read back, so a `.mo` that keeps its own order shows that order:
+
+```
+wrote "Clean hall" for Mooer GE200
+  neutral: out/Clean hall.ir.json
+  preset:  out/Clean hall.mo
+chain:
+┌────┐    ┌─────────┐    ┌──────┐    ┌──────────┐    ┌────────────┐    ┌─────┐
+│    │    │         │    │      │    │          │    │            │    │     │
+│ IN ├───►│ DIGITAL ├───►│ HALL ├───►│ 65 US TW ├───►│ US DLX 112 ├───►│ OUT │
+│    │    │         │    │      │    │          │    │            │    │     │
+└────┘    └─────────┘    └──────┘    └──────────┘    └────────────┘    └─────┘
+```
+
+stdout stays the machine-readable report, so `chat --say "..." | jq` works, and a
+word the vocabulary does not know is named, with the nearest answer offered beside
+it, instead of being guessed at:
+
+```console
+$ guitar-modeler-mcp chat --say "a warm clean for a ge200 with a slapbackk" --out ./out
+heard: device ge200, gain clean, echo slapback
+unknown: slapbackk - did you mean slapback?
+ready: say `write` to make the preset
+```
+
+A sentence that leaves an answer out is asked about, and the run stops with a
+non-zero status so a script can pass the missing answers as flags and try again:
+
+```console
+$ guitar-modeler-mcp chat --say "a crystal clean"
+heard: gain clean
+which device should it be written for? (guitar-modeler-mcp device list)
+```
+
+`guitar-modeler-smarter` (see [smarter](smarter/README.md)) runs the same console
+with the embedding matcher; `scripts/build-smarter.sh` builds it and fetches its
+encoder.
 
 The complete `--help` output for every command is in [docs/cli.md](docs/cli.md),
 regenerated with `bash scripts/gen-cli-help.sh`.

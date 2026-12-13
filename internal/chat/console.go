@@ -54,11 +54,33 @@ func missedLine(turn Turn) string {
 	return line
 }
 
+// examples are the sentences the console offers before anyone types: one for a
+// clean, one for a gain character, one that names a note value and its tempo. Each
+// of them fills enough answers to be written as it stands.
+var examples = []string{
+	"a warm clean with a hall and a slapback, for the Mooer GE200",
+	"tight djent into the Gigboard",
+	"edge of breakup with a plate and an eighth note delay at 140, on the Quad Cortex",
+}
+
+// Examples lists the sentences the console offers before the first turn.
+func Examples() []string { return append([]string(nil), examples...) }
+
+// Greeting is what a person hears first: how to talk to the chat, and what a
+// sentence can say, because a player who is offered only a prompt types flags.
+func Greeting() []string {
+	lines := []string{"say what it should sound like, for example:"}
+	for _, example := range examples {
+		lines = append(lines, "  "+example)
+	}
+	return append(lines, "`write` when it sounds right, `quit` to stop")
+}
+
 // RunConsole is the console front end both binaries share: read sentences, print
 // what each one did, and return the answers when the preset is whole. done is
 // false when the person left without one.
 func RunConsole(conversation *Conversation, in io.Reader, out io.Writer) (answers configure.Answers, done bool, err error) {
-	if err := WriteLines(out, []string{"say what you want; `write` when it sounds right, `quit` to stop"}); err != nil {
+	if err := WriteLines(out, Greeting()); err != nil {
 		return configure.Answers{}, false, err
 	}
 	scanner := bufio.NewScanner(in)
