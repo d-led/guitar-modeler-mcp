@@ -19,6 +19,7 @@ mindmap
       params
       presets
       variants
+    chat
     compare
     completion
       bash
@@ -73,6 +74,7 @@ mindmap
 | `guitar-modeler-mcp catalog params` | Describe a module's parameters: kinds, ranges, units and options |
 | `guitar-modeler-mcp catalog presets` | List factory presets for an effect module |
 | `guitar-modeler-mcp catalog variants` | List the other models in the same family as an effect |
+| `guitar-modeler-mcp chat` | Talk a preset into being, sentence by sentence |
 | `guitar-modeler-mcp compare` | Null-test two recordings: is this the same take with only the level moved? |
 | `guitar-modeler-mcp completion` | Generate the autocompletion script for the specified shell |
 | `guitar-modeler-mcp completion bash` | Generate the autocompletion script for bash |

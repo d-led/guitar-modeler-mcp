@@ -249,6 +249,7 @@ mindmap
       params
       presets
       variants
+    chat
     compare
     completion
       bash

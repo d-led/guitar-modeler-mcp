@@ -13,6 +13,7 @@ Usage:
 Available Commands:
   analyze      Analyze a guitar or bass sample into a device-independent tone profile
   catalog      List the models available on the device
+  chat         Talk a preset into being, sentence by sentence
   compare      Null-test two recordings: is this the same take with only the level moved?
   completion   Generate the autocompletion script for the specified shell
   configure    Build a preset from words: a gain character, a space, an echo
@@ -192,6 +193,34 @@ Usage:
 
 Flags:
   -h, --help   help for variants
+```
+
+## `guitar-modeler-mcp chat`
+
+```text
+Say what the tone should be, in the words a player uses, and the chat fills the configurator's answers from it: a gain character, a space, an echo, a note value, an instrument, a device. Whatever the sentence leaves out is asked for, a later sentence changes an earlier answer, and `write` turns the conversation into the same report `configure` writes.
+
+A word the vocabulary does not know is named, with the nearest answer offered beside it, rather than guessed at. Matching is local: character n-grams and the vocabulary's own words, weighted by how rare they are in it.
+
+Usage:
+  guitar-modeler-mcp chat [flags]
+
+Flags:
+      --amp string          amp model to use instead of the one the gain class picks
+      --bpm float           the song's tempo in beats per minute
+      --cab string          cabinet model to use instead of the catalog's first
+  -d, --device string       target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
+      --division string     note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
+      --echo string         echo: no echo, slapback, in tempo or wash
+  -g, --gain string         gain character: clean, edge, crunch, highgain or bass
+  -h, --help                help for chat
+      --instrument string   instrument: guitar or bass
+      --ir-only             write only the neutral preset, no device file
+  -m, --model string        device model, where the device has more than one (mooer: GE150)
+  -n, --name string         preset name (default: the gain and the space)
+  -o, --out string          output directory (default: the current directory)
+      --room string         space: no room, small room, plate, hall or big hall
+      --say string          understand one sentence, then write the preset it describes
 ```
 
 ## `guitar-modeler-mcp compare`
