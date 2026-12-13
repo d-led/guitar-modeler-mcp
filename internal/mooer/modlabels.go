@@ -79,6 +79,24 @@ func withDualDelay(table map[string][]string) map[string][]string {
 	return out
 }
 
+// fxKnobLabels names the fx module's slots as each model of the GE200 family uses them,
+// all four of which are real knobs: a wah is a Q, a position, a peak and a level, an
+// auto wah is a rate and a range, and the compressors are an attack, a threshold, a
+// ratio and a level. The shared names called every one of them Q and Position.
+//
+// Provenance: the firmware's own label table for the fx models, as documented by the
+// free ge200-editor project (MIT, `ge200/params.py`, models 1 to 8); facts only.
+var fxKnobLabels = keyedModLabels(map[string][]string{
+	"CRY WAH":     {"Q", "Position", "Peak", "Level"},
+	"535 WAH":     {"Q", "Position", "Peak", "Level"},
+	"AUTO WAH":    {"Rate", "Range", "Peak", "Level"},
+	"TALK WAH AH": {"Rate", "Range", "Peak", "Level"},
+	"TALK WAH OH": {"Rate", "Range", "Peak", "Level"},
+	"TOUCH WAH":   {"Attack", "Sens", "Peak", "Level"},
+	"YELLOW COMP": {"Attack", "Thres", "Ratio", "Level"},
+	"BLUE COMP":   {"Attack", "Thres", "Ratio", "Level"},
+})
+
 // deviceModKnobs is the modulation table of a device that names its models' knobs
 // itself; every other device keeps the shared one.
 var deviceModKnobs = map[string]map[string][]string{
@@ -153,7 +171,7 @@ func knobLabelsFor(device, module string) map[string][]string {
 		if table, ok := deviceFXKnobs[device]; ok {
 			return table
 		}
-		return nil
+		return fxKnobLabels
 	case "mod":
 		if table, ok := deviceModKnobs[device]; ok {
 			return table

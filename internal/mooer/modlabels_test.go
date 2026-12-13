@@ -124,6 +124,40 @@ func TestEverySharedDelayModelIsNamed(t *testing.T) {
 	}
 }
 
+// TestTheFamilyFXModelsAreNamedByTheirOwnKnobs: the firmware names a wah's sliders and
+// a compressor's sliders differently from one another, so an auto wah's second knob is
+// its Range and a compressor's first is its Attack - not the shared Q and Position.
+func TestTheFamilyFXModelsAreNamedByTheirOwnKnobs(t *testing.T) {
+	for _, tc := range []struct {
+		model string
+		want  []string
+	}{
+		{"CRY WAH", []string{"Q", "Position", "Peak", "Level"}},
+		{"AUTO WAH", []string{"Rate", "Range", "Peak", "Level"}},
+		{"TOUCH WAH", []string{"Attack", "Sens", "Peak", "Level"}},
+		{"YELLOW COMP", []string{"Attack", "Thres", "Ratio", "Level"}},
+	} {
+		if got := ModuleKnobsFor("ge200", "fx", tc.model); !equalLabels(got, tc.want) {
+			t.Errorf("%s knobs = %v, want %v", tc.model, got, tc.want)
+		}
+	}
+}
+
+// TestEveryFamilyFXModelIsNamed: every fx model the family lists has its own row, so no
+// device reports the shared names for a model whose knobs are its own.
+func TestEveryFamilyFXModelIsNamed(t *testing.T) {
+	for _, m := range Models() {
+		if m.Knobs != nil {
+			continue
+		}
+		for _, item := range m.Effects["fx"] {
+			if _, ok := fxKnobLabels[modKey(item.Name)]; !ok {
+				t.Errorf("%s lists %q, which the fx knob table does not name", m.Name, item.Name)
+			}
+		}
+	}
+}
+
 func equalLabels(got, want []string) bool {
 	if len(got) != len(want) {
 		return false
