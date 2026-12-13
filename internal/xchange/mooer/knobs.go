@@ -48,7 +48,7 @@ func canonicalOf(f field) string { return cookbook.Canonical(f.label) }
 func knobFields(model device.Model, module string, effect uint8) []field {
 	shared := moduleKnobs[module]
 	if model.Knobs == nil {
-		return named(shared, device.ModuleKnobsFor(model.Name, module, model.EffectName(module, effect)))
+		return named(shared, device.ModuleKnobSlots(model.Name, module, model.EffectName(module, effect)))
 	}
 	names := model.Knobs(module, effect)
 	out := make([]field, 0, len(names))
@@ -60,23 +60,26 @@ func knobFields(model device.Model, module string, effect uint8) []field {
 			}
 		}
 	}
-	return named(out, device.ModuleKnobsFor(model.Name, module, model.EffectName(module, effect)))
+	return named(out, device.ModuleKnobSlots(model.Name, module, model.EffectName(module, effect)))
 }
 
 // named gives each field the name the device's own table uses for its slot, so a
 // flanger's third slot is its Feedback rather than a Depth, and drops the slots the
 // model does not have - a flanger shows three knobs and its record's last two bytes
-// keep a default nobody set. A slot the table does not name keeps the shared name,
-// and the fields are copied either way: the shared list is not a scratch pad.
+// keep a default nobody set. A slot the table names with an empty string is one the
+// model has no knob for, so it goes too; a slot the table does not reach keeps the
+// shared name. The fields are copied either way: the shared list is not a scratch pad.
 func named(fields []field, labels []string) []field {
 	out := make([]field, 0, len(fields))
 	for i, f := range fields {
 		if i >= len(labels) {
 			break
 		}
-		if strings.TrimSpace(labels[i]) != "" {
-			f.label = labels[i]
+		name := strings.TrimSpace(labels[i])
+		if name == "" {
+			continue
 		}
+		f.label = name
 		out = append(out, f)
 	}
 	return out
@@ -157,6 +160,7 @@ var moduleKnobs = map[string][]field{
 		amount("Feedback", "feedback", func(p device.Preset) float64 { return float64(p.Delay.Feedback) }),
 		millis("Time", "time_ms", func(p device.Preset) float64 { return float64(p.Delay.TimeMS) }),
 		option("Subdivision", "subdivision", func(p device.Preset) float64 { return float64(p.Delay.Subdivision) }),
+		millis("Time B", "time_b_ms", func(p device.Preset) float64 { return float64(p.Delay.TimeBMS) }),
 		amount("Param5", "param5", func(p device.Preset) float64 { return float64(p.Delay.Param5) }),
 		amount("Param6", "param6", func(p device.Preset) float64 { return float64(p.Delay.Param6) }),
 	},

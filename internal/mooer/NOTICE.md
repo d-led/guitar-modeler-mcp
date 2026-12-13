@@ -88,9 +88,9 @@ firmware.
 - **The two-head delay's second time** is a wide field of its own, not a module
   byte: the editor's `ge200/preset.py` puts `delay_time` at record offset 350
   (file 0x35E) and `delay_time_b` at 352 (file 0x360), and its `params.py` says
-  the firmware copies the second one into the model's TIME B. This record keeps the
-  field at its default: our preset carries one delay time, so a two-head delay
-  written here plays both heads at the first one's time.
+  the firmware copies the second one into the model's TIME B. Both are written and
+  read; a model without a second head leaves the second field at zero, which is
+  what the editor leaves in a field a preset does not use.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.
 
 ### GE100 Pro (`ge100pro.go`, `ge100procodec.go`, `ge100pro_catalog_data.go`)

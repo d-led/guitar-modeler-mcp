@@ -119,7 +119,7 @@ func TestGE150JSONWritesPerEffectKnobs(t *testing.T) {
 	p := New()
 	p.Mod = Mod{Enabled: true, Type: 3, Rate: 40, Level: 60, Depth: 70} // FLANGER
 	p.NoiseGate = NoiseGate{Enabled: true, Type: 0, Attack: 10, Release: 20, Threshold: 30}
-	p.Delay = Delay{Enabled: true, Type: 8, Level: 50, Feedback: 30, TimeMS: 600, Subdivision: 1, Param5: 200, Param6: 2} // DUAL DELAY
+	p.Delay = Delay{Enabled: true, Type: 8, Level: 50, Feedback: 30, TimeMS: 600, TimeBMS: 900, Subdivision: 1, Param6: 2} // DUAL DELAY
 
 	doc := ge150Doc(t, MarshalMOFor(m, p))
 
@@ -140,7 +140,7 @@ func TestGE150JSONWritesPerEffectKnobs(t *testing.T) {
 	}
 
 	delayData := doc.EffectModule[ge150ModDelay].Data
-	for key, want := range map[string]int{"TIME A": 600, "SUB A": 1, "TIME B": 200, "SUB B": 2} {
+	for key, want := range map[string]int{"TIME A": 600, "SUB A": 1, "TIME B": 900, "SUB B": 2} {
 		if delayData[key] != want {
 			t.Fatalf("dual delay %s = %d, want %d", key, delayData[key], want)
 		}

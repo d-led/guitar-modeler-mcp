@@ -159,13 +159,16 @@ type Mod struct {
 	Reserved [7]byte // 15-byte module
 }
 
-// Delay is the delay module. TimeMS is a 16-bit little-endian value.
+// Delay is the delay module. TimeMS is a 16-bit little-endian value, and TimeBMS is
+// the two-head delay's second head - a field of its own, because the devices that
+// have that model store it away from the module's bytes.
 type Delay struct {
 	Enabled     bool
 	Type        uint8
 	Level       uint8
 	Feedback    uint8
 	TimeMS      uint16
+	TimeBMS     uint16
 	Subdivision uint8
 	Param5      uint8
 	Param6      uint8

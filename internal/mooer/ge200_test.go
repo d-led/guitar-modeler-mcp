@@ -91,13 +91,38 @@ func TestGE200ReadsTheNoteDivisionNotTheTwoHeadDivision(t *testing.T) {
 func TestGE200WritesTheDelayRecordInTheDeviceOrder(t *testing.T) {
 	m, _ := ModelByName("ge200")
 	p := New()
-	p.Delay = Delay{Enabled: true, Type: 6, Level: 51, Feedback: 22, TimeMS: 450, Subdivision: 6, Param5: 33, Param6: 44}
+	p.Delay = Delay{Enabled: true, Type: delayDynamic, Level: 51, Feedback: 22, TimeMS: 450, Subdivision: 6, Param5: 33, Param6: 44}
 
 	raw := MarshalMOFor(m, p)
 	off, _ := ge200ModuleOff("delay")
-	want := []uint8{7, 1, 51, 22, 0, 6, 33, 44}
+	want := []uint8{delayDynamic + 1, 1, 51, 22, 0, 6, 33, 44}
 	if got := raw[off : off+ge200ModuleSize]; !bytes.Equal(got, want) {
 		t.Fatalf("delay record = %v, want %v", got, want)
+	}
+	if got := binary.LittleEndian.Uint16(raw[ge200DelayBOff:]); got != 0 {
+		t.Fatalf("a model without a second head leaves 0x360 at %d, want 0", got)
+	}
+}
+
+// TestGE200WritesTheTwoHeadsSecondTime: the second head's time is no module byte - the
+// device keeps it in the wide field at 0x360 - so a preset written for the two-head
+// delay carries it there, and a preset read back has both times.
+func TestGE200WritesTheTwoHeadsSecondTime(t *testing.T) {
+	m, _ := ModelByName("ge200")
+	p := New()
+	p.Delay = Delay{Enabled: true, Type: delayTwoHead, Level: 50, Feedback: 20,
+		TimeMS: 350, TimeBMS: 640, Subdivision: 1, Param6: 2}
+
+	raw := MarshalMOFor(m, p)
+	if got := binary.LittleEndian.Uint16(raw[ge200DelayBOff:]); got != 640 {
+		t.Fatalf("second head's time = %d at 0x360, want 640", got)
+	}
+	back, err := UnmarshalMOFor(m, raw)
+	if err != nil {
+		t.Fatalf("UnmarshalMOFor: %v", err)
+	}
+	if back.Delay.TimeMS != 350 || back.Delay.TimeBMS != 640 {
+		t.Fatalf("times = %d and %d, want 350 and 640", back.Delay.TimeMS, back.Delay.TimeBMS)
 	}
 }
 
@@ -266,9 +291,13 @@ func TestGE200DelayOrderMatchesTheDevice(t *testing.T) {
 	if got := len(m.Effects["delay"]); got != 9 {
 		t.Fatalf("delay has %d models, want the device's 9", got)
 	}
-	if index, ok := m.EffectIndex("delay", "DUAL DELAY"); !ok || index != ge200TwoHeadDelay {
+	if index, ok := m.EffectIndex("delay", "DUAL DELAY"); !ok || index != delayTwoHead {
 		t.Fatalf("the two-head delay sits at %d, but the record writes its second time at %d",
-			index, ge200TwoHeadDelay)
+			index, delayTwoHead)
+	}
+	if index, ok := m.EffectIndex("delay", "DYNAMIC"); !ok || index != delayDynamic {
+		t.Fatalf("the dynamic delay sits at %d, but its threshold byte is written for %d",
+			index, delayDynamic)
 	}
 }
 

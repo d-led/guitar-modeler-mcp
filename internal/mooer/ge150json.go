@@ -202,11 +202,26 @@ func ge150Fields(p Preset, module string) []int {
 	case ge150ModMod:
 		return []int{int(p.Mod.Rate), int(p.Mod.Level), int(p.Mod.Depth), int(p.Mod.Param4), int(p.Mod.Param5)}
 	case ge150ModDelay:
-		return []int{int(p.Delay.Level), int(p.Delay.Feedback), int(p.Delay.TimeMS), int(p.Delay.Subdivision), int(p.Delay.Param5), int(p.Delay.Param6)}
+		return ge150DelayFields(p.Delay)
 	case ge150ModReverb:
 		return []int{int(p.Reverb.PreDelay), int(p.Reverb.Level), int(p.Reverb.Decay), int(p.Reverb.Tone)}
 	}
 	return nil
+}
+
+// ge150DelayFields returns a delay's knobs in the order the model shows them. The
+// shared four come first; the dynamic delay adds its threshold, and the two-head
+// delay adds a time and a division for its second head - in that order, because that
+// is the order its rows of knobs are in.
+func ge150DelayFields(d Delay) []int {
+	fields := []int{int(d.Level), int(d.Feedback), int(d.TimeMS), int(d.Subdivision)}
+	switch d.Type {
+	case delayTwoHead:
+		return append(fields, int(d.TimeBMS), int(d.Param6))
+	case delayDynamic:
+		return append(fields, int(d.Param5))
+	}
+	return fields
 }
 
 // ge150NSFields returns the noise gate's knob values: NOISE KILLER and INTEL
@@ -240,10 +255,23 @@ func ge150SetFields(p *Preset, module string, v ge150Module, values []int) {
 	case ge150ModDelay:
 		p.Delay = Delay{
 			Enabled: enabled, Type: typ, Level: ge150U8At(values, 0), Feedback: ge150U8At(values, 1),
-			TimeMS: ge150Time(intValue(values, 2)), Subdivision: ge150U8At(values, 3), Param5: ge150U8At(values, 4), Param6: ge150U8At(values, 5),
+			TimeMS: ge150Time(intValue(values, 2)), Subdivision: ge150U8At(values, 3),
 		}
+		ge150SetDelayExtra(&p.Delay, values)
 	case ge150ModReverb:
 		p.Reverb = Reverb{Enabled: enabled, Type: typ, PreDelay: ge150U8At(values, 0), Level: ge150U8At(values, 1), Decay: ge150U8At(values, 2), Tone: ge150U8At(values, 3)}
+	}
+}
+
+// ge150SetDelayExtra folds the knobs only some delay models have: the dynamic
+// delay's threshold, and the two-head delay's second time and division.
+func ge150SetDelayExtra(d *Delay, values []int) {
+	switch d.Type {
+	case delayTwoHead:
+		d.TimeBMS = ge150Time(intValue(values, 4))
+		d.Param6 = ge150U8At(values, 5)
+	case delayDynamic:
+		d.Param5 = ge150U8At(values, 4)
 	}
 }
 

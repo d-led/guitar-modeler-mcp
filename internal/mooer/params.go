@@ -106,11 +106,15 @@ func applyDelayParams(d *Delay, p Params) {
 	applyByte(p, "subdivision", &d.Subdivision)
 	applyByte(p, "param5", &d.Param5)
 	applyByte(p, "param6", &d.Param6)
-	// Time accepts "time" or "time_ms"; it is a 16-bit millisecond value.
+	// Time accepts "time" or "time_ms"; it is a 16-bit millisecond value. The
+	// two-head delay's second head is its own knob, in the same unit.
 	if v, ok := p["time_ms"]; ok {
 		d.TimeMS = clampUint16(v)
 	} else if v, ok := p["time"]; ok {
 		d.TimeMS = clampUint16(v)
+	}
+	if v, ok := p["time_b_ms"]; ok {
+		d.TimeBMS = clampUint16(v)
 	}
 }
 

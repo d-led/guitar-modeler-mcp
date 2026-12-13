@@ -12,7 +12,7 @@ var moduleKnobLabels = map[string][]string{
 	"ns":     {"Attack", "Release", "Threshold"},
 	"eq":     {"Band 1", "Band 2", "Band 3", "Band 4", "Band 5", "Band 6", "Band 7", "Band 8", "Band 9", "Band 10", "Band 11", "Band 12"},
 	"mod":    {"Rate", "Level", "Depth", "Param4", "Param5"},
-	"delay":  {"Level", "Feedback", "Time", "Subdivision", "Param5", "Param6"},
+	"delay":  {"Level", "Feedback", "Time", "Subdivision", "Time B", "Param5", "Param6"},
 	"reverb": {"Pre Delay", "Level", "Decay", "Tone"},
 }
 

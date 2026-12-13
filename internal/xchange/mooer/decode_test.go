@@ -182,7 +182,7 @@ func TestTheClassicGE150ReadsTheDualDelaysTwoHeads(t *testing.T) {
 	p := device.New()
 	p.Delay = device.Delay{
 		Enabled: true, Type: effect, Level: 50, Feedback: 30,
-		TimeMS: 600, Subdivision: 1, Param5: 200, Param6: 2,
+		TimeMS: 600, TimeBMS: 200, Subdivision: 1, Param6: 2,
 	}
 
 	// when its delay block is read
@@ -201,6 +201,35 @@ func TestTheClassicGE150ReadsTheDualDelaysTwoHeads(t *testing.T) {
 	}
 	if sub := paramNamed(t, block.Params, "sub b"); sub.Value != 2 {
 		t.Errorf("second head's division = %v, want the stored 2", sub.Value)
+	}
+}
+
+// TestTheGE200NamesTheTwoHeadsSecondTime: the GE200 keeps that time in its own wide
+// field, and still shows the same six knobs - the second head's time and division are
+// knobs of the device, not of the record shape.
+func TestTheGE200NamesTheTwoHeadsSecondTime(t *testing.T) {
+	model, ok := device.ModelByName("ge200")
+	if !ok {
+		t.Fatal("the GE200 should be in the model list")
+	}
+	effect, ok := model.EffectIndex("delay", "DUAL DELAY")
+	if !ok {
+		t.Fatal("the GE200 should list a dual delay")
+	}
+	p := device.New()
+	p.Delay = device.Delay{Enabled: true, Type: effect, TimeMS: 350, TimeBMS: 640, Subdivision: 1, Param6: 2}
+
+	block, ok := blockOf(model, p, "delay")
+	if !ok {
+		t.Fatal("the delay module should carry a block")
+	}
+
+	want := []string{"Level", "Feedback", "Time A", "Sub A", "Time B", "Sub B"}
+	if names := paramNames(block.Params); !equalStrings(names, want) {
+		t.Fatalf("delay knobs = %v, want %v", names, want)
+	}
+	if time := paramNamed(t, block.Params, "time b"); time.Value != 640 {
+		t.Errorf("second head's time = %v, want the stored 640 ms", time.Value)
 	}
 }
 

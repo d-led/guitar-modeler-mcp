@@ -34,8 +34,8 @@ func TestAModelTheTableDoesNotNameKeepsTheSharedKnobs(t *testing.T) {
 	if got, want := ModuleKnobsFor("ge200", "mod", "MODERN FLANGER"), ModuleKnobs("mod"); !equalLabels(got, want) {
 		t.Fatalf("an unnamed model's knobs = %v, want the shared %v", got, want)
 	}
-	if got, want := ModuleKnobsFor("ge200", "delay", "DUAL DELAY"), ModuleKnobs("delay"); !equalLabels(got, want) {
-		t.Fatalf("the .mo record's dual delay = %v, want the shared %v", got, want)
+	if got, want := ModuleKnobsFor("ge150pro", "delay", "DUAL DELAY"), ModuleKnobs("delay"); !equalLabels(got, want) {
+		t.Fatalf("the GE150 Pro's record holds no second time, so its dual delay = %v, want the shared %v", got, want)
 	}
 }
 
