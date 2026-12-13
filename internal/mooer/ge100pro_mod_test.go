@@ -1,0 +1,64 @@
+package mooer
+
+import "testing"
+
+// TestEveryGE100ProModelHasTheKnobsItsCatalogueNames: the module tables are keyed by
+// model index and the catalogue prints each model's knobs, so for every model of every
+// module that names its own knobs, the table has to carry exactly that many - one short
+// and a knob the device shows can never be read or written.
+func TestEveryGE100ProModelHasTheKnobsItsCatalogueNames(t *testing.T) {
+	for _, module := range []string{"mod", "delay"} {
+		for model := range ge100ProEffects[module] {
+			knobs := ge100ProModules[module].knobsOf(uint8(model))
+			if want := ge100ProKnobCount(module, uint8(model)); len(knobs) != want {
+				t.Errorf("%s model %d (%s) has %d knobs, the catalogue names %d",
+					module, model, ge100ProEffects[module][model].Name, len(knobs), want)
+			}
+		}
+	}
+}
+
+// TestTheGE100ProNamesTheModulationModelsOwnKnobs: its catalogue names the sliders, so a
+// tremolo's second knob is its Intensity and a slow gear has no depth at all - the
+// shared table would have called them Level and Depth.
+func TestTheGE100ProNamesTheModulationModelsOwnKnobs(t *testing.T) {
+	for _, tc := range []struct {
+		model string
+		want  []string
+	}{
+		{"OPTICAL TREMOLO", []string{"Speed", "Intensity", "Tone"}},
+		{"SLOW GEAR", []string{"Rise", "Level"}},
+		{"ANA CHORUS", []string{"Rate", "Mix", "Tone", "Depth"}},
+		{"MODERN FLANGER", []string{"Rate", "Feedback", "Delay", "Tone", "Mix"}},
+	} {
+		if got := ModuleKnobsFor("ge100pro", "mod", tc.model); !equalLabels(got, tc.want) {
+			t.Errorf("%s knobs = %v, want %v", tc.model, got, tc.want)
+		}
+	}
+}
+
+// TestGE100ProModRoundTripKeepsTheExtraKnobs: a five-knob model stores two sliders past
+// the shared three, and they have to survive a write and a read.
+func TestGE100ProModRoundTripKeepsTheExtraKnobs(t *testing.T) {
+	m, ok := ModelByName("ge100pro")
+	if !ok {
+		t.Fatal("the GE100 Pro should be in the model list")
+	}
+	model, ok := m.EffectIndex("mod", "MODERN FLANGER")
+	if !ok {
+		t.Fatal("the GE100 Pro should list a modern flanger")
+	}
+	p := New()
+	p.Mod = Mod{Enabled: true, Type: model, Rate: 12, Level: 34, Depth: 56, Param4: 78, Param5: 90}
+
+	back, err := UnmarshalMOFor(m, MarshalMOFor(m, p))
+	if err != nil {
+		t.Fatalf("UnmarshalMOFor: %v", err)
+	}
+	if back.Mod.Param4 != 78 || back.Mod.Param5 != 90 {
+		t.Fatalf("fourth and fifth knobs = %d and %d, want 78 and 90", back.Mod.Param4, back.Mod.Param5)
+	}
+	if back.Mod.Rate != 12 || back.Mod.Depth != 56 {
+		t.Fatalf("rate and depth = %d and %d, want 12 and 56", back.Mod.Rate, back.Mod.Depth)
+	}
+}

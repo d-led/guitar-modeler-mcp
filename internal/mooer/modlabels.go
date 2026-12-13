@@ -79,12 +79,30 @@ func withDualDelay(table map[string][]string) map[string][]string {
 	return out
 }
 
+// deviceModKnobs is the modulation table of a device that names its models' knobs
+// itself; every other device keeps the shared one.
+var deviceModKnobs = map[string]map[string][]string{
+	"ge100pro": ge100ProModLabels(),
+}
+
 // deviceDelayKnobs is the delay table of a device that names its delay models the
 // way the device does; a device that is not here keeps the shared names.
 var deviceDelayKnobs = map[string]map[string][]string{
 	"ge150":    withDualDelay(delayKnobLabels),
 	"ge200":    withDualDelay(delayKnobLabels),
 	"ge100pro": ge100ProDelayLabels(),
+}
+
+// ge100ProModLabels is the GE100 Pro's modulation table, taken from its own generated
+// catalogue: its editor names each model's knobs, and a knob's place in that list is its
+// wire order. The names are the device's own, so a tremolo's second slider is its
+// Intensity rather than the shared table's Level.
+func ge100ProModLabels() map[string][]string {
+	out := make(map[string][]string, len(ge100ProEffects["mod"]))
+	for _, model := range ge100ProEffects["mod"] {
+		out[modKey(model.Name)] = model.Params
+	}
+	return out
 }
 
 // ge100ProDelayLabels is the GE100 Pro's delay table, taken from its own generated
@@ -114,6 +132,9 @@ func keyedModLabels(byName map[string][]string) map[string][]string {
 func knobLabelsFor(device, module string) map[string][]string {
 	switch module {
 	case "mod":
+		if table, ok := deviceModKnobs[device]; ok {
+			return table
+		}
 		return modKnobLabels
 	case "delay":
 		if table, ok := deviceDelayKnobs[device]; ok {

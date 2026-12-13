@@ -116,6 +116,12 @@ firmware.
   this device. The wire order beyond the four shared knobs is read from the editor's
   list, not from an export of that model - the optional
   `MOOER_GE100PRO_EXPORT` test is where to confirm it against a file the unit wrote.
+- **The modulation module's knobs per model** work the same way and from the same
+  table (`ge100ProModKnobs`, `ge100ProModLabels`): the catalogue's count decides how
+  many sliders a model has - three for most, four for a chorus, five for a modern
+  flanger, an octave or a panner - and its names decide what each slider is called,
+  so a tremolo's second knob reads as its Intensity and not as the shared table's
+  Level. A test holds every model of both modules to the count its catalogue names.
 - **Presets**: the writer synthesises the two-frame dump the device expects from
   the documented layout. It does not embed a vendor, factory or third-party
   preset; the committed fixture is this project's own reference tone.

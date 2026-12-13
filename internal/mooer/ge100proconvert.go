@@ -61,6 +61,32 @@ func (m ge100ProModule) knobsOf(model uint8) []ge100ProKnob {
 	return knobs
 }
 
+// ge100ProKnobCount is how many knobs the device's own catalogue gives a model. The
+// catalogue is generated from the editor's tables, which print each model's knobs in
+// wire order, so the count is the number of sliders the device stores.
+func ge100ProKnobCount(module string, model uint8) int {
+	models := ge100ProEffects[module]
+	if int(model) >= len(models) {
+		return 0
+	}
+	return len(models[model].Params)
+}
+
+// ge100ProModKnobs is the modulation module's knobs for one model: the catalogue says
+// how many the model shows, and the device stores them in wire order, so the first
+// three are rate, level and depth and the two beyond them are the shared preset's
+// fourth and fifth slots - the extra knob a chorus keeps its depth in, or the pair a
+// modern flanger, an octave or a panner shows.
+func ge100ProModKnobs(model uint8) []ge100ProKnob {
+	keys := []string{"rate", "level", "depth", "param4", "param5"}
+	count := ge100ProKnobCount("mod", model)
+	knobs := make([]ge100ProKnob, 0, count)
+	for i := 0; i < count && i < len(keys); i++ {
+		knobs = append(knobs, ge100ProKnob{key: keys[i], wire: uint8(i)})
+	}
+	return knobs
+}
+
 // Where the delay models that carry an extra knob sit in the GE100 Pro's list, whose
 // order is the catalogue's. A test holds these to the model names.
 const (
@@ -135,6 +161,7 @@ var ge100ProModules = map[string]ge100ProModule{
 	"mod": {
 		kind:   ge100ProKindMod,
 		params: []string{"rate", "level", "depth"},
+		knobs:  ge100ProModKnobs,
 		values: modValues,
 		apply:  applyModSlot,
 	},
@@ -463,6 +490,7 @@ func applyEQSlot(p *Preset, slot ge100ProSlot, v map[string]uint16) {
 func modValues(p Preset) map[string]uint16 {
 	return map[string]uint16{
 		"rate": uint16(p.Mod.Rate), "level": uint16(p.Mod.Level), "depth": uint16(p.Mod.Depth),
+		"param4": uint16(p.Mod.Param4), "param5": uint16(p.Mod.Param5),
 	}
 }
 
@@ -470,6 +498,7 @@ func applyModSlot(p *Preset, slot ge100ProSlot, v map[string]uint16) {
 	p.Mod = Mod{
 		Enabled: slot.On, Type: slot.Model,
 		Rate: byteValue(v, "rate"), Level: byteValue(v, "level"), Depth: byteValue(v, "depth"),
+		Param4: byteValue(v, "param4"), Param5: byteValue(v, "param5"),
 	}
 }
 
