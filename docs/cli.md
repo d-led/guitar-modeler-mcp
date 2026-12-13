@@ -205,6 +205,13 @@ A word the vocabulary does not know is named, with the nearest answer offered be
 Usage:
   guitar-modeler-mcp chat [flags]
 
+Examples:
+  # one sentence, then the preset it describes
+  guitar-modeler-mcp chat --say "a warm clean with a hall and a slapback for a ge200"
+
+  # the console: a sentence per turn, examples first, then `write`
+  guitar-modeler-mcp chat --out ./out
+
 Flags:
       --amp string          amp model to use instead of the one the gain class picks
       --bpm float           the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it

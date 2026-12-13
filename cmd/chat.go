@@ -31,6 +31,11 @@ func newChatCmd() *cobra.Command {
 			"A word the vocabulary does not know is named, with the nearest answer " +
 			"offered beside it, rather than guessed at. Matching is local: character " +
 			"n-grams and the vocabulary's own words, weighted by how rare they are in it.",
+		Example: `  # one sentence, then the preset it describes
+  guitar-modeler-mcp chat --say "a warm clean with a hall and a slapback for a ge200"
+
+  # the console: a sentence per turn, examples first, then ` + "`write`" + `
+  guitar-modeler-mcp chat --out ./out`,
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return runChat(cmd, flags, say) },
 	}
