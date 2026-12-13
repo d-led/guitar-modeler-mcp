@@ -51,37 +51,21 @@ const matchThreshold = 0.45
 func Map(source []Ingredient, target []Ingredient, targetDevice string, blocks []string) (Plan, error) {
 	byName := indexByName(source)
 	plan := Plan{Source: deviceOf(source), Target: targetDevice, ByKind: map[string]float64{}}
-	kindTotal := map[string]int{}
-	kindMatched := map[string]int{}
+	// A cabinet inherits the amp's make only when it came from another device's
+	// catalog. A preset made for the target itself carries choices already made
+	// for it - a person named that cabinet - and the plan must not second-guess
+	// them.
+	followAmp := !strings.EqualFold(deviceOf(source), targetDevice)
+	plan.Matches = matchBlocks(blocks, byName, target, followAmp)
 
-	for _, block := range blocks {
-		src, ok := byName[strings.ToLower(strings.TrimSpace(block))]
-		if !ok {
-			plan.Matches = append(plan.Matches, Match{Source: block, Matched: false, Reason: "unknown source block"})
+	matched, kindTotal, kindMatched := 0, map[string]int{}, map[string]int{}
+	for _, m := range plan.Matches {
+		kindTotal[m.Kind]++
+		if !m.Matched {
 			continue
 		}
-		best, score, found := bestMatch(src, target)
-		m := Match{Kind: src.Kind, Source: src.Name, Tags: src.Tags, Hints: hintsFor(src, target, found)}
-		kindTotal[src.Kind]++
-		if found {
-			m.Target = best.Name
-			m.Score = score
-			m.Matched = true
-			m.Reason = describe(src, best)
-			m.Note = whatMoved(src, best)
-			m.Params = linkParams(src, best)
-			kindMatched[src.Kind]++
-		} else {
-			m.Reason = "no target block close enough"
-		}
-		plan.Matches = append(plan.Matches, m)
-	}
-
-	matched := 0
-	for _, m := range plan.Matches {
-		if m.Matched {
-			matched++
-		}
+		matched++
+		kindMatched[m.Kind]++
 	}
 	if len(blocks) > 0 {
 		plan.Coverage = float64(matched) / float64(len(blocks))
@@ -90,6 +74,46 @@ func Map(source []Ingredient, target []Ingredient, targetDevice string, blocks [
 		plan.ByKind[kind] = float64(kindMatched[kind]) / float64(n)
 	}
 	return plan, nil
+}
+
+// matchBlocks plans every block in the order the preset runs them, so a cabinet
+// standing behind an amp can see which amp that is.
+func matchBlocks(blocks []string, byName map[string]Ingredient, target []Ingredient, followAmp bool) []Match {
+	out := make([]Match, 0, len(blocks))
+	var amp Ingredient
+	for _, block := range blocks {
+		src, ok := byName[strings.ToLower(strings.TrimSpace(block))]
+		if !ok {
+			out = append(out, Match{Source: block, Matched: false, Reason: "unknown source block"})
+			continue
+		}
+		m, chosen := matchOne(src, target, amp, followAmp)
+		if m.Matched && (src.Kind == KindAmp || src.Kind == KindBassAmp) {
+			amp = chosen
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// matchOne plans a single block and answers the target model it landed on.
+func matchOne(src Ingredient, target []Ingredient, amp Ingredient, followAmp bool) (Match, Ingredient) {
+	best, score, found := bestMatch(src, target)
+	if found && followAmp && src.Kind == KindCab {
+		best = cabBesideItsAmp(src, best, amp, target)
+	}
+	m := Match{Kind: src.Kind, Source: src.Name, Tags: src.Tags, Hints: hintsFor(src, target, found)}
+	if !found {
+		m.Reason = "no target block close enough"
+		return m, Ingredient{}
+	}
+	m.Target = best.Name
+	m.Score = score
+	m.Matched = true
+	m.Reason = describe(src, best)
+	m.Note = whatMoved(src, best)
+	m.Params = linkParams(src, best)
+	return m, best
 }
 
 // hintRule is a static caveat about a source block whose on-device role does
@@ -336,9 +360,68 @@ func splitCabClass(class string) (speakers, size int, ok bool) {
 	return speakers, size, errSpeakers == nil && errSize == nil
 }
 
+// cabBesideItsAmp picks the cabinet the preset's own amp implies. A catalog can
+// name a cabinet only by its count - "American 2x12" against one that calls
+// every 2x12 a 2x12 - and then the shared count makes any of them the same
+// hardware. In that case the amp behind it decides the make: a Fender-modeled
+// amp takes the cabinet modeled after a Fender, not the first 2x12 in the list.
+func cabBesideItsAmp(src, chosen, amp Ingredient, target []Ingredient) Ingredient {
+	if amp.Kind == "" || sharesMake(src, chosen) {
+		return chosen
+	}
+	class := CabClass(src.Name, src.Ref)
+	best, bestShared := chosen, 0
+	for _, t := range target {
+		if t.Kind != KindCab || CabClass(t.Name, t.Ref) != class {
+			continue
+		}
+		if n := countShared(makeWords(amp.Name+" "+amp.Ref), makeWords(t.Name+" "+t.Ref)); n > bestShared {
+			best, bestShared = t, n
+		}
+	}
+	return best
+}
+
+// sharesMake reports whether a cabinet and the model it matched state a common
+// make, which means the match already knows whose speaker it is.
+func sharesMake(src, chosen Ingredient) bool {
+	return countShared(cabMakeWords(src), cabMakeWords(chosen)) > 0
+}
+
+// cabMakeWords is an ingredient's hardware words with the speaker configuration
+// left out, because every cabinet of a size shares that and it says nothing
+// about who made the speaker.
+func cabMakeWords(ing Ingredient) map[string]bool {
+	return makeWords(ing.Name + " " + ing.Ref)
+}
+
+// makeWords keeps the hardware words that are not a speaker configuration.
+func makeWords(text string) map[string]bool {
+	out := map[string]bool{}
+	for word := range HardwareWords(text) {
+		if _, _, isConfig := splitCabClass(strings.ToLower(word)); isConfig {
+			continue
+		}
+		out[word] = true
+	}
+	return out
+}
+
+// countShared counts the words two sets have in common.
+func countShared(a, b map[string]bool) int {
+	shared := 0
+	for word := range a {
+		if b[word] {
+			shared++
+		}
+	}
+	return shared
+}
+
 // whatMoved says what a matched block changed besides its model. A cabinet that
 // travelled as another speaker configuration is one: a tone played through a 1x8
-// and one played through a 1x12 are not the same tone.
+// and one played through a 1x12 are not the same tone. It is not a finding; it
+// is the trade the conversion made.
 func whatMoved(src, tgt Ingredient) string {
 	if src.Kind != KindCab {
 		return ""

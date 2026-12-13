@@ -90,3 +90,61 @@ func TestAPedalsVolumeDoesNotBecomeAnAmpsMaster(t *testing.T) {
 		t.Fatalf("an amp master linked into a pedal: %+v", links)
 	}
 }
+
+// The amp decides the cabinet when a catalog names a cabinet only by its speaker
+// count: "American 2x12" against a catalog of 2x12s shares the count with every
+// one of them, so the amp modeled after a Fender must take the cabinet modeled
+// after a Fender rather than whichever 2x12 comes first.
+func TestACabinetThatSharesNoMakeWithItsMatchFollowsItsAmp(t *testing.T) {
+	source := []Ingredient{
+		NewIngredient("thr", KindAmp, "CLEAN CLASSIC", "Fender Twin Reverb / Deluxe Reverb", "clean", "clean", ""),
+		NewIngredient("thr", KindCab, "American 2x12", "", "", "", "American-style 2x12"),
+	}
+	target := []Ingredient{
+		NewIngredient("gigboard", KindAmp, "67 Black Duo", "Fender 67 Blackface Deluxe", "clean", "clean", ""),
+		NewIngredient("gigboard", KindCab, "2x12 AC Blue", "Vox 66 AC30", "", "", "Vox AC30 style 2x12"),
+		NewIngredient("gigboard", KindCab, "2x12 Black Panel Duo", "Fender 67 Blackface Twin Reverb", "", "", "Fender Twin style 2x12"),
+	}
+
+	plan, err := Map(source, target, "gigboard", []string{"CLEAN CLASSIC", "American 2x12"})
+	if err != nil {
+		t.Fatalf("Map: %v", err)
+	}
+	if cab := targetOf(t, plan, "American 2x12"); cab != "2x12 Black Panel Duo" {
+		t.Fatalf("cab = %q, want the Fender cabinet the amp implies", cab)
+	}
+}
+
+// A cabinet that names its own make keeps the match it found: the amp does not
+// override a speaker the source already named.
+func TestACabinetThatNamesItsMakeKeepsItsMatch(t *testing.T) {
+	source := []Ingredient{
+		NewIngredient("thr", KindAmp, "CLEAN CLASSIC", "Fender Twin Reverb / Deluxe Reverb", "clean", "clean", ""),
+		NewIngredient("thr", KindCab, "Marshall 4x12", "", "", "", "Marshall-style 4x12"),
+	}
+	target := []Ingredient{
+		NewIngredient("gigboard", KindAmp, "67 Black Duo", "Fender 67 Blackface Deluxe", "clean", "clean", ""),
+		NewIngredient("gigboard", KindCab, "4x12 65W", "Marshall", "", "", "Marshall style 4x12"),
+		NewIngredient("gigboard", KindCab, "4x12 Black Panel", "Fender 67 Blackface Twin Reverb", "", "", "Fender Twin style 4x12"),
+	}
+
+	plan, err := Map(source, target, "gigboard", []string{"CLEAN CLASSIC", "Marshall 4x12"})
+	if err != nil {
+		t.Fatalf("Map: %v", err)
+	}
+	if cab := targetOf(t, plan, "Marshall 4x12"); cab != "4x12 65W" {
+		t.Fatalf("cab = %q, want the Marshall cabinet the source named", cab)
+	}
+}
+
+// targetOf is a planned block's target model.
+func targetOf(t *testing.T, plan Plan, source string) string {
+	t.Helper()
+	for _, m := range plan.Matches {
+		if m.Source == source {
+			return m.Target
+		}
+	}
+	t.Fatalf("no match recorded for %q in %+v", source, plan.Matches)
+	return ""
+}
