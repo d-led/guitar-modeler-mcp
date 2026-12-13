@@ -120,16 +120,80 @@ func TestTwoOfOneModelOnAFreeSlotDeviceIsARig(t *testing.T) {
 	}
 }
 
-// TestAParallelChainIsLeftAlone: two amps in parallel is a rig somebody meant,
-// and no rule here knows better.
-func TestAParallelChainIsLeftAlone(t *testing.T) {
-	preset := chainOf(
-		xchange.Block{Model: "Amp A", Role: xchange.RoleAmp},
-		xchange.Block{Model: "Amp B", Role: xchange.RoleAmp},
+// parallelOf builds a chain that splits into the given lanes and merges them into
+// the output: input, split, one lane each, mix, output.
+func parallelOf(lanes ...[]xchange.Block) xchange.Preset {
+	nodes := []xchange.Node{
+		{ID: "in", Kind: xchange.KindInput},
+		{ID: "split", Kind: xchange.KindSplit},
+		{ID: "mix", Kind: xchange.KindMix},
+		{ID: "out", Kind: xchange.KindOutput},
+	}
+	edges := []xchange.Edge{{From: "in", To: "split"}, {From: "mix", To: "out"}}
+	for laneIndex, lane := range lanes {
+		from := "split"
+		for blockIndex := range lane {
+			id := fmt.Sprintf("l%d-%d", laneIndex, blockIndex)
+			nodes = append(nodes, xchange.Node{ID: id, Kind: xchange.KindBlock, Block: &lane[blockIndex]})
+			edges = append(edges, xchange.Edge{From: from, To: id})
+			from = id
+		}
+		edges = append(edges, xchange.Edge{From: from, To: "mix"})
+	}
+	return xchange.Preset{Graph: xchange.Graph{Input: "in", Output: "out", Nodes: nodes, Edges: edges}}
+}
+
+// TestTwoAmpsInParallelAreNotReported: a split is how a player runs two amps, so no
+// rule counts them.
+func TestTwoAmpsInParallelAreNotReported(t *testing.T) {
+	preset := parallelOf(
+		[]xchange.Block{{Model: "Amp A", Role: xchange.RoleAmp}, {Model: "Cab A", Role: xchange.RoleCab}},
+		[]xchange.Block{{Model: "Amp B", Role: xchange.RoleAmp}, {Model: "Cab B", Role: xchange.RoleCab}},
 	)
-	preset.Graph.Nodes = append(preset.Graph.Nodes, xchange.Node{ID: "mix", Kind: xchange.KindMix})
 
 	if findings := Validate(preset); len(findings) != 0 {
-		t.Fatalf("a parallel chain should not be judged, got %+v", findings)
+		t.Fatalf("two amps in parallel are a rig somebody meant, got %+v", findings)
 	}
+}
+
+// TestACabInALaneWithoutAnAmpIsReported: each lane is a signal path of its own, so
+// the cab in the dry lane has nothing to take.
+func TestACabInALaneWithoutAnAmpIsReported(t *testing.T) {
+	preset := parallelOf(
+		[]xchange.Block{{Model: "Amp", Role: xchange.RoleAmp}},
+		[]xchange.Block{{Model: "Cab", Role: xchange.RoleCab}},
+	)
+
+	findings := Validate(preset)
+	if len(findings) != 1 || findings[0].Rule != "cab-after-amp" || findings[0].Block != "Cab" {
+		t.Fatalf("the cab in the amp-less lane should be reported, got %+v", findings)
+	}
+}
+
+// TestALaneThatNeverRejoinsIsReported: a split whose lane stops without merging
+// carries its signal nowhere, whatever the rest of the chain does.
+func TestALaneThatNeverRejoinsIsReported(t *testing.T) {
+	preset := parallelOf(
+		[]xchange.Block{{Model: "Amp", Role: xchange.RoleAmp}, {Model: "Cab", Role: xchange.RoleCab}},
+		[]xchange.Block{{Model: "Dyn Delay", Role: xchange.RoleFX}},
+	)
+	// take the second lane's merge away: it dangles after the delay
+	preset.Graph.Edges = withoutEdge(preset.Graph.Edges, "l1-0", "mix")
+
+	findings := Validate(preset)
+	if len(findings) != 1 || findings[0].Rule != "reaches-output" || findings[0].Block != "Dyn Delay" {
+		t.Fatalf("the dangling lane should be reported, got %+v", findings)
+	}
+}
+
+// withoutEdge drops one edge, so a test can break a chain on purpose.
+func withoutEdge(edges []xchange.Edge, from, to string) []xchange.Edge {
+	out := make([]xchange.Edge, 0, len(edges))
+	for _, edge := range edges {
+		if edge.From == from && edge.To == to {
+			continue
+		}
+		out = append(out, edge)
+	}
+	return out
 }

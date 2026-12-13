@@ -38,9 +38,9 @@ type Options struct {
 	FixedChain bool
 }
 
-// Validate reports what is wrong with the chain's order. A parallel chain is
-// left alone: two amps or two cabs in parallel is a rig somebody meant, and
-// nothing here knows better.
+// Validate reports what is wrong with the chain's order. A serial chain is held to
+// one amp and its cab; a parallel one is judged by the paths it carries, because two
+// amps in parallel is a rig somebody meant.
 func Validate(p xchange.Preset) []Finding { return Check(p, Options{}) }
 
 // Check reports what is wrong with the chain, for a device whose chain the
@@ -50,16 +50,100 @@ func Check(p xchange.Preset, opts Options) []Finding {
 	if len(blocks) == 0 {
 		return nil
 	}
-	var findings []Finding
 	if !isSerial(p) {
-		return findings
+		return pathFindings(p)
 	}
+	var findings []Finding
 	findings = append(findings, ampFindings(blocks)...)
 	findings = append(findings, cabFindings(blocks)...)
 	if opts.FixedChain {
 		findings = append(findings, duplicateFindings(blocks)...)
 	}
 	return findings
+}
+
+// pathFindings judges a parallel chain by the paths it carries rather than as one
+// line. Two amps in parallel are the point of a split, so nothing counts them; what
+// a path still cannot do is stop before the output, and a cab on it still needs an
+// amp before it.
+func pathFindings(p xchange.Preset) []Finding {
+	ampBefore, reachesOutput := routes(p.Graph)
+	var findings []Finding
+	for _, node := range p.Graph.Nodes {
+		if node.Kind != xchange.KindBlock || node.Block == nil {
+			continue
+		}
+		if node.Block.Role == xchange.RoleCab && !ampBefore[node.ID] {
+			findings = append(findings, Finding{
+				Rule:  "cab-after-amp",
+				Block: node.Block.Model,
+				Why:   "the cab has no amp before it on its own path: a cabinet takes an amp's output",
+			})
+		}
+		if !reachesOutput[node.ID] {
+			findings = append(findings, Finding{
+				Rule:  "reaches-output",
+				Block: node.Block.Model,
+				Why:   "the lane that holds it never rejoins the chain, so the signal it carries stops there",
+			})
+		}
+	}
+	return findings
+}
+
+// routes says, for every node, whether an amp stands before it on some path from
+// the input, and whether the output is reachable from it. Both walk the graph
+// rather than assume a line, so a split's lanes are followed as the paths they are.
+func routes(g xchange.Graph) (ampBefore, reachesOutput map[string]bool) {
+	roles := make(map[string]xchange.Role, len(g.Nodes))
+	for _, node := range g.Nodes {
+		if node.Block != nil {
+			roles[node.ID] = node.Block.Role
+		}
+	}
+	return ampUpstream(g.Edges, roles), outputDownstream(g.Output, g.Edges)
+}
+
+// ampUpstream marks the nodes an amp feeds, directly or through a path. The walk
+// relaxes edge by edge until nothing changes, which is also what keeps it finite on
+// a graph nobody validated.
+func ampUpstream(edges []xchange.Edge, roles map[string]xchange.Role) map[string]bool {
+	marked := make(map[string]bool, len(roles))
+	for range edges {
+		changed := false
+		for _, edge := range edges {
+			if !marked[edge.To] && (marked[edge.From] || isAmp(roles[edge.From])) {
+				marked[edge.To] = true
+				changed = true
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	return marked
+}
+
+// outputDownstream marks the nodes from which the output can still be reached, so a
+// lane that stops without merging is the one that is missing.
+func outputDownstream(output string, edges []xchange.Edge) map[string]bool {
+	feeds := make(map[string][]string, len(edges))
+	for _, edge := range edges {
+		feeds[edge.To] = append(feeds[edge.To], edge.From)
+	}
+	marked := map[string]bool{output: true}
+	queue := []string{output}
+	for len(queue) > 0 {
+		id := queue[0]
+		queue = queue[1:]
+		for _, from := range feeds[id] {
+			if !marked[from] {
+				marked[from] = true
+				queue = append(queue, from)
+			}
+		}
+	}
+	return marked
 }
 
 // ampFindings holds the chain to having exactly one amp, which is what every
