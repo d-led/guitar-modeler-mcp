@@ -16,6 +16,12 @@ func LevelBudgetOf(s Spec) LevelBudget {
 	if s.Compressor {
 		b.CompressorLevel = s.CompParams.Level
 	}
+	if b.Master < 0 {
+		// An unfilled Spec has no values to report; a preset read from a file
+		// always carries all three.
+		b.Note = "no master value was set, so there is nothing to report about the level"
+		return b
+	}
 	b.AtCeiling = knobsAt(100, "master", b.Master)
 	if s.Compressor {
 		b.AtCeiling = append(b.AtCeiling, knobsAt(100, "compressor_level", b.CompressorLevel)...)

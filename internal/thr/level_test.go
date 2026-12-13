@@ -49,6 +49,18 @@ func TestLevelBudgetSaysWhereTheRoomIs(t *testing.T) {
 	}
 }
 
+// An unfilled Spec has nothing to say: the report must not turn an unset -1
+// into "the drive is -1, under noon".
+func TestLevelBudgetSaysNothingAboutAnUnsetSpec(t *testing.T) {
+	budget := LevelBudgetOf(NewSpec())
+	if len(budget.Short) != 0 || len(budget.AtCeiling) != 0 {
+		t.Fatalf("budget = %+v, want nothing claimed about an empty spec", budget)
+	}
+	if !strings.Contains(budget.Note, "nothing to report") {
+		t.Fatalf("note = %q, want the empty spec named", budget.Note)
+	}
+}
+
 // Everything at the wall: the honest answer is that the preset itself has
 // nothing left to give.
 func TestLevelBudgetAtTheCeiling(t *testing.T) {
