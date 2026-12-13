@@ -5,15 +5,39 @@ import "testing"
 // TestEveryGE100ProModelHasTheKnobsItsCatalogueNames: the module tables are keyed by
 // model index and the catalogue prints each model's knobs, so for every model of every
 // module that names its own knobs, the table has to carry exactly that many - one short
-// and a knob the device shows can never be read or written.
+// and a knob the device shows can never be read or written. The fx module can hold four
+// sliders in the shared preset, so its longer models match up to four.
 func TestEveryGE100ProModelHasTheKnobsItsCatalogueNames(t *testing.T) {
-	for _, module := range []string{"mod", "delay"} {
+	for _, module := range []string{"fx", "mod", "delay"} {
 		for model := range ge100ProEffects[module] {
 			knobs := ge100ProModules[module].knobsOf(uint8(model))
-			if want := ge100ProKnobCount(module, uint8(model)); len(knobs) != want {
+			want := ge100ProKnobCount(module, uint8(model))
+			if module == "fx" && want > 4 {
+				want = 4
+			}
+			if len(knobs) != want {
 				t.Errorf("%s model %d (%s) has %d knobs, the catalogue names %d",
 					module, model, ge100ProEffects[module][model].Name, len(knobs), want)
 			}
+		}
+	}
+}
+
+// TestTheGE100ProNamesTheFXModelsOwnKnobs: its catalogue calls a wah's sliders by what
+// they are - a rate and a range on the auto wah, a sens and a level on the compressor -
+// where the shared table counted Q and Position on every one of them.
+func TestTheGE100ProNamesTheFXModelsOwnKnobs(t *testing.T) {
+	for _, tc := range []struct {
+		model string
+		want  []string
+	}{
+		{"CRY WAH", []string{"Q", "Position", "Peak", "Level"}},
+		{"AUTO WAH", []string{"Rate", "Range", "Peak", "Level"}},
+		{"S-COMP", []string{"Sens", "Level"}},
+		{"DELUXE COMP", []string{"Attack", "RELEASE", "Thres", "Ratio", "MIX", "Level"}},
+	} {
+		if got := ModuleKnobsFor("ge100pro", "fx", tc.model); !equalLabels(got, tc.want) {
+			t.Errorf("%s knobs = %v, want %v", tc.model, got, tc.want)
 		}
 	}
 }

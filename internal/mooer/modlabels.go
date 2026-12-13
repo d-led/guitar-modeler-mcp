@@ -85,6 +85,24 @@ var deviceModKnobs = map[string]map[string][]string{
 	"ge100pro": ge100ProModLabels(),
 }
 
+// deviceFXKnobs is the table of a device that names the fx module by model. The GE100
+// Pro's catalogue calls a compressor's sliders Sens and Level where the shared table
+// counts Q and Position.
+var deviceFXKnobs = map[string]map[string][]string{
+	"ge100pro": ge100ProFXLabels(),
+}
+
+// ge100ProFXLabels is the GE100 Pro's fx table from its own generated catalogue. A
+// model's list is what the device shows, so it stays whole even where it is longer than
+// the four sliders the shared preset can carry; the knob table is the one that caps.
+func ge100ProFXLabels() map[string][]string {
+	out := make(map[string][]string, len(ge100ProEffects["fx"]))
+	for _, model := range ge100ProEffects["fx"] {
+		out[modKey(model.Name)] = model.Params
+	}
+	return out
+}
+
 // deviceDelayKnobs is the delay table of a device that names its delay models the
 // way the device does; a device that is not here keeps the shared names.
 var deviceDelayKnobs = map[string]map[string][]string{
@@ -131,6 +149,11 @@ func keyedModLabels(byName map[string][]string) map[string][]string {
 // names per model.
 func knobLabelsFor(device, module string) map[string][]string {
 	switch module {
+	case "fx":
+		if table, ok := deviceFXKnobs[device]; ok {
+			return table
+		}
+		return nil
 	case "mod":
 		if table, ok := deviceModKnobs[device]; ok {
 			return table

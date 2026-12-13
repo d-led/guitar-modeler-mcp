@@ -61,6 +61,20 @@ func (m ge100ProModule) knobsOf(model uint8) []ge100ProKnob {
 	return knobs
 }
 
+// ge100ProFXKnobs is the fx module's knobs for one model, up to what the shared preset
+// can carry: a wah names four sliders, a two-knob compressor names two, and the five- or
+// six-knob compressors keep the sliders past the fourth in the file without a place to
+// carry them.
+func ge100ProFXKnobs(model uint8) []ge100ProKnob {
+	keys := []string{"q", "position", "peak", "level"}
+	count := ge100ProKnobCount("fx", model)
+	knobs := make([]ge100ProKnob, 0, count)
+	for i := 0; i < count && i < len(keys); i++ {
+		knobs = append(knobs, ge100ProKnob{key: keys[i], wire: uint8(i)})
+	}
+	return knobs
+}
+
 // ge100ProKnobCount is how many knobs the device's own catalogue gives a model. The
 // catalogue is generated from the editor's tables, which print each model's knobs in
 // wire order, so the count is the number of sliders the device stores.
@@ -123,6 +137,7 @@ var ge100ProModules = map[string]ge100ProModule{
 	"fx": {
 		kind:   ge100ProKindFX,
 		params: []string{"q", "position", "peak", "level"},
+		knobs:  ge100ProFXKnobs,
 		values: fxValues,
 		apply:  applyFXSlot,
 	},
