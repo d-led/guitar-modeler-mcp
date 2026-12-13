@@ -49,6 +49,8 @@ func applyFXParams(f *FX, p Params) {
 	applyByte(p, "position", &f.Position)
 	applyByte(p, "peak", &f.Peak)
 	applyByte(p, "level", &f.Level)
+	applyByte(p, "param5", &f.Param5)
+	applyByte(p, "param6", &f.Param6)
 }
 
 func applyDriveParams(d *Drive, p Params) {

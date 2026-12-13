@@ -91,6 +91,12 @@ type FX struct {
 	Position uint8
 	Peak     uint8
 	Level    uint8
+	// Param5 and Param6 are the fifth and sixth sliders of a model that has them - the
+	// GE100 Pro's larger compressors. The .mo records keep six parameter bytes per
+	// module and no module of theirs shows more than four fx sliders, so these two are
+	// carried by the device that has them and left out of a record without them.
+	Param5   uint8
+	Param6   uint8
 	Reserved [6]byte // 13-byte module
 }
 

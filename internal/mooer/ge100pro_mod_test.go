@@ -5,17 +5,12 @@ import "testing"
 // TestEveryGE100ProModelHasTheKnobsItsCatalogueNames: the module tables are keyed by
 // model index and the catalogue prints each model's knobs, so for every model of every
 // module that names its own knobs, the table has to carry exactly that many - one short
-// and a knob the device shows can never be read or written. The fx module can hold four
-// sliders in the shared preset, so its longer models match up to four.
+// and a knob the device shows can never be read or written.
 func TestEveryGE100ProModelHasTheKnobsItsCatalogueNames(t *testing.T) {
 	for _, module := range []string{"fx", "mod", "delay"} {
 		for model := range ge100ProEffects[module] {
 			knobs := ge100ProModules[module].knobsOf(uint8(model))
-			want := ge100ProKnobCount(module, uint8(model))
-			if module == "fx" && want > 4 {
-				want = 4
-			}
-			if len(knobs) != want {
+			if want := ge100ProKnobCount(module, uint8(model)); len(knobs) != want {
 				t.Errorf("%s model %d (%s) has %d knobs, the catalogue names %d",
 					module, model, ge100ProEffects[module][model].Name, len(knobs), want)
 			}
@@ -58,6 +53,33 @@ func TestTheGE100ProNamesTheModulationModelsOwnKnobs(t *testing.T) {
 		if got := ModuleKnobsFor("ge100pro", "mod", tc.model); !equalLabels(got, tc.want) {
 			t.Errorf("%s knobs = %v, want %v", tc.model, got, tc.want)
 		}
+	}
+}
+
+// TestGE100ProFXRoundTripKeepsTheExtraSliders: the larger compressors store five or six
+// sliders, so the ones past the shared four have to survive a write and a read - that is
+// what the preset's fifth and sixth fx slots are for.
+func TestGE100ProFXRoundTripKeepsTheExtraSliders(t *testing.T) {
+	m, ok := ModelByName("ge100pro")
+	if !ok {
+		t.Fatal("the GE100 Pro should be in the model list")
+	}
+	model, ok := m.EffectIndex("fx", "DELUXE COMP")
+	if !ok {
+		t.Fatal("the GE100 Pro should list a deluxe comp")
+	}
+	p := New()
+	p.FX = FX{Enabled: true, Type: model, Q: 10, Position: 20, Peak: 30, Level: 40, Param5: 50, Param6: 60}
+
+	back, err := UnmarshalMOFor(m, MarshalMOFor(m, p))
+	if err != nil {
+		t.Fatalf("UnmarshalMOFor: %v", err)
+	}
+	if back.FX.Param5 != 50 || back.FX.Param6 != 60 {
+		t.Fatalf("fifth and sixth sliders = %d and %d, want 50 and 60", back.FX.Param5, back.FX.Param6)
+	}
+	if back.FX.Q != 10 || back.FX.Level != 40 {
+		t.Fatalf("first and fourth sliders = %d and %d, want 10 and 40", back.FX.Q, back.FX.Level)
 	}
 }
 

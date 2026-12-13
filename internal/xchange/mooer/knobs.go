@@ -124,6 +124,8 @@ var moduleKnobs = map[string][]field{
 		amount("Position", "position", func(p device.Preset) float64 { return float64(p.FX.Position) }),
 		amount("Peak", "peak", func(p device.Preset) float64 { return float64(p.FX.Peak) }),
 		amount("Level", "level", func(p device.Preset) float64 { return float64(p.FX.Level) }),
+		amount("Param5", "param5", func(p device.Preset) float64 { return float64(p.FX.Param5) }),
+		amount("Param6", "param6", func(p device.Preset) float64 { return float64(p.FX.Param6) }),
 	},
 	"od": {
 		amount("Volume", "volume", func(p device.Preset) float64 { return float64(p.Drive.Volume) }),

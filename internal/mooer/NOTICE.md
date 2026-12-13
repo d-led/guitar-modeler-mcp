@@ -122,6 +122,10 @@ firmware.
   flanger, an octave or a panner - and its names decide what each slider is called,
   so a tremolo's second knob reads as its Intensity and not as the shared table's
   Level. A test holds every model of both modules to the count its catalogue names.
+- **The fx module's knobs per model** (`ge100ProFXKnobs`, `ge100ProFXLabels`) follow
+  the same rule, including the compressor that shows six sliders: the shared preset
+  carries six fx slots so that count fits, and the .mo records carry the first four,
+  which is every fx slider their own models show.
 - **Presets**: the writer synthesises the two-frame dump the device expects from
   the documented layout. It does not embed a vendor, factory or third-party
   preset; the committed fixture is this project's own reference tone.

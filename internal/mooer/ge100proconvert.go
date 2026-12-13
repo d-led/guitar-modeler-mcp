@@ -61,12 +61,11 @@ func (m ge100ProModule) knobsOf(model uint8) []ge100ProKnob {
 	return knobs
 }
 
-// ge100ProFXKnobs is the fx module's knobs for one model, up to what the shared preset
-// can carry: a wah names four sliders, a two-knob compressor names two, and the five- or
-// six-knob compressors keep the sliders past the fourth in the file without a place to
-// carry them.
+// ge100ProFXKnobs is the fx module's knobs for one model: the catalogue names how many
+// the model shows - a two-knob compressor has two, a wah four, and the larger compressors
+// five or six - and the device stores them in wire order.
 func ge100ProFXKnobs(model uint8) []ge100ProKnob {
-	keys := []string{"q", "position", "peak", "level"}
+	keys := []string{"q", "position", "peak", "level", "param5", "param6"}
 	count := ge100ProKnobCount("fx", model)
 	knobs := make([]ge100ProKnob, 0, count)
 	for i := 0; i < count && i < len(keys); i++ {
@@ -425,6 +424,7 @@ func fxValues(p Preset) map[string]uint16 {
 	return map[string]uint16{
 		"q": uint16(p.FX.Q), "position": uint16(p.FX.Position),
 		"peak": uint16(p.FX.Peak), "level": uint16(p.FX.Level),
+		"param5": uint16(p.FX.Param5), "param6": uint16(p.FX.Param6),
 	}
 }
 
@@ -433,6 +433,7 @@ func applyFXSlot(p *Preset, slot ge100ProSlot, v map[string]uint16) {
 		Enabled: slot.On, Type: slot.Model,
 		Q: byteValue(v, "q"), Position: byteValue(v, "position"),
 		Peak: byteValue(v, "peak"), Level: byteValue(v, "level"),
+		Param5: byteValue(v, "param5"), Param6: byteValue(v, "param6"),
 	}
 }
 

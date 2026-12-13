@@ -5,7 +5,7 @@ package mooer
 // reports and which knobs a cross-device plan may carry, so a knob is never
 // named one way when decoding and another when encoding.
 var moduleKnobLabels = map[string][]string{
-	"fx":     {"Q", "Position", "Peak", "Level"},
+	"fx":     {"Q", "Position", "Peak", "Level", "Param5", "Param6"},
 	"od":     {"Volume", "Tone", "Gain"},
 	"amp":    {"Gain", "Bass", "Mid", "Treble", "Presence", "Master"},
 	"cab":    {"Mic", "Center", "Distance", "Tube"},
