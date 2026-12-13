@@ -986,6 +986,11 @@ func (s *sketch) toneParams(ing recipe.Ingredient, amp cookbook.Ingredient) []xc
 			Raw:       dial(float64(percent)),
 		})
 	}
+	if len(out) > 0 {
+		// The panel is a tone measurement. How loud the preset comes out is the
+		// room's decision and the device's knob, so the draft admits it.
+		s.note("a recording sets the tone, not the output level: the amp's level knob stays at the device's default")
+	}
 	return out
 }
 

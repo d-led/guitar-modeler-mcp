@@ -161,12 +161,8 @@ are supported:
   own patches (a level-eating compressor, a Drive below noon, a dropped source
   block) and the verified bass recipe are in `docs/thr-loudness.md`.
 
-  Nothing here estimates a THR preset's level (`estimate_rig_level` reads a
-  `.rig`), so a claim that a THR knob change raises the level is a mechanism.
-  **A THR effect's knobs belong to the model, not the family**: a model without
-  a knob refuses it, a bypassed module prints none, and **no THR effect has a
-  Level** — the wet amount is Mix. Table, clock convention (7:00 = 0, 12:00 =
-  50, 5:00 = 100) and traps: `docs/thr-knobs.md`.
+  **A THR effect's knobs belong to the model**, no THR effect has a Level, and
+  nothing here estimates a THR preset's level: `docs/thr-knobs.md`.
 
   `thr_setup_card` prints the relevant caveats with every tone it writes
   (FLAT/FRFR, a modelling amp with no cabinet, the absent output level, a
@@ -1073,8 +1069,9 @@ design tool.
   a lossy codec capped stops near 15–16 kHz; a direct recording reaches the
   sample rate's own limit, and a dark source legitimately ends earlier.
 - **Dynamics and time.** 10-90% attack, the decay rate in dB per second over
-  the first 10 dB of the fall, the 50 ms-to-500 ms sustain ratio, loudness
-  range, repeating-echo spacing with its feedback and wet mix, reverb RT60,
+  the first 10 dB of the fall, the 50 ms-to-500 ms sustain ratio, the note-to-gap
+  spread (`loudness_range_db`), repeating-echo spacing with its feedback and wet
+  mix, reverb RT60,
   tremolo rate/depth, and mains hum. A performance of several notes has no
   single string decay, so `decay_db_s` stays unmeasured there; read it from a
   held single note, and read it beside `sustain_ratio`: fast decay with a low
@@ -1136,7 +1133,8 @@ design tool.
   centred bass or kick from wide guitars: a mix can be mono below 250 Hz
   and wide above it.
 - **Delivery level.** Integrated loudness (LUFS), true peak (dBTP), the
-  loudest 3 s window and the loudness range (LU), per ITU-R BS.1770-4 and
+  loudest 3 s window and the EBU loudness range (LU, gated — not
+  `dynamics.loudness_range_db`), per ITU-R BS.1770-4 and
   EBU R128, K-weighted and gated. Unlike every other entry these are
   absolute against digital full scale, and they answer "how hot is this take,
   and will it clip once normalised" — for a streaming target or a bounce,

@@ -406,6 +406,20 @@ func TestASketchNamesTheSpeakerItCouldNotMeasure(t *testing.T) {
 	}
 }
 
+// TestARecordingSetsTheToneAndNotTheLevel: a take is a measurement of the tone.
+// How loud the preset comes out is the room's decision and the device's knob, so
+// a draft that sets the tone must say it left the level alone.
+func TestARecordingSetsTheToneAndNotTheLevel(t *testing.T) {
+	result, err := FromProfile(drivenReverb(), "thr", "Riff")
+	if err != nil {
+		t.Fatalf("FromProfile: %v", err)
+	}
+
+	if !noteContains(result.Notes, "not the output level") {
+		t.Fatalf("notes = %v, want the output level named as unset", result.Notes)
+	}
+}
+
 // TestASketchNamesTheToneKnobsTheDeviceHasNotBeenCheckedFor: a device whose panel
 // nobody verified keeps its own tone and the draft says which device that was, so
 // nobody reads the defaults as the recording's tone.
