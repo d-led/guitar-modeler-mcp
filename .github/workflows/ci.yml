@@ -25,10 +25,12 @@ jobs:
         run: go test ./...
 
   # The smarter chat lives in its own module so the encoder and its weights never
-  # weigh on the light binary. This job only builds and vets it: the embedding
-  # tests need a downloaded model and skip without one.
+  # weigh on the light binary. The embedding tests run for real here: the model
+  # lands in a cached directory, so only the first run downloads it.
   smarter:
     runs-on: ubuntu-latest
+    env:
+      SMARTER_MODEL_DIR: ${{ github.workspace }}/.models
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.0.0
@@ -36,6 +38,11 @@ jobs:
           go-version-file: smarter/go.mod
           cache: true
           cache-dependency-path: smarter/go.sum
+      - name: Cache the encoder
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: smarter-minilm-l6-v2-v1
       - name: Build, vet and test
         working-directory: smarter
         run: |
@@ -70,16 +77,25 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+          cache-dependency-path: |
+            go.sum
+            smarter/go.sum
       - name: Build binary
         run: |
           GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} CGO_ENABLED=0 \
             go build -trimpath \
               -ldflags "-s -w -X github.com/d-led/guitar-modeler-mcp/cmd.version=$(git describe --tags --always --dirty)" \
               -o dist/guitar-modeler-mcp${{ matrix.ext }} .
+      - name: Build smarter binary
+        working-directory: smarter
+        run: |
+          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} CGO_ENABLED=0 \
+            go build -trimpath -ldflags "-s -w" \
+              -o ../dist/guitar-modeler-smarter${{ matrix.ext }} .
       - uses: actions/upload-artifact@v7.0.1
         with:
           name: ${{ matrix.artifact }}
-          path: dist/guitar-modeler-mcp${{ matrix.ext }}
+          path: dist/*
 
   # The macOS binary is pure Go, so it cross-compiles anywhere, and the universal
   # merge is goreleaser's own, which the release workflow has run on ubuntu for
@@ -106,4 +122,6 @@ jobs:
       - uses: actions/upload-artifact@v7.0.1
         with:
           name: guitar-modeler-mcp-macos-universal
-          path: .goreleaser-dist/guitar-modeler-mcp_darwin_all/guitar-modeler-mcp
+          path: |
+            .goreleaser-dist/guitar-modeler-mcp_darwin_all/guitar-modeler-mcp
+            .goreleaser-dist/smarter_darwin_all/guitar-modeler-smarter

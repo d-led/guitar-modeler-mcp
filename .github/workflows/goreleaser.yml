@@ -21,6 +21,9 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+          cache-dependency-path: |
+            go.sum
+            smarter/go.sum
       - uses: goreleaser/goreleaser-action@v7.2.3
         with:
           distribution: goreleaser

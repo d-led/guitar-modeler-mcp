@@ -11,7 +11,10 @@ before:
     - go test ./...
 
 builds:
-  - env:
+  # The light binary: no model, no CGO, one download.
+  - id: guitar-modeler-mcp
+    binary: guitar-modeler-mcp
+    env:
       - CGO_ENABLED=0
     flags:
       - -trimpath
@@ -29,9 +32,35 @@ builds:
       - goos: windows
         goarch: arm64
 
-# Merge darwin/amd64 and darwin/arm64 into a single universal binary.
+  # The smarter chat: its own module, with the encoder fetched on first run.
+  - id: smarter
+    dir: smarter
+    binary: guitar-modeler-smarter
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+
+# Merge darwin/amd64 and darwin/arm64 into a universal binary, one per build.
 universal_binaries:
-  - replace: true
+  - id: guitar-modeler-mcp
+    name_template: guitar-modeler-mcp
+    replace: true
+  - id: smarter
+    name_template: guitar-modeler-smarter
+    replace: true
 
 archives:
   - formats: ['tar.gz']
