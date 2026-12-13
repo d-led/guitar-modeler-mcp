@@ -119,10 +119,12 @@ func patchGE200(buf []byte, p Preset) {
 	putGE200Module(buf, "eq", p.EQ.Type, p.EQ.Enabled, ge200EQBand(p.EQ.Bands[0]), ge200EQBand(p.EQ.Bands[1]), ge200EQBand(p.EQ.Bands[2]), ge200EQBand(p.EQ.Bands[3]), ge200EQBand(p.EQ.Bands[4]), ge200EQBand(p.EQ.Bands[5]))
 	putGE200Module(buf, "mod", p.Mod.Type, p.Mod.Enabled, p.Mod.Rate, p.Mod.Level, p.Mod.Depth, p.Mod.Param4)
 	// The delay record after type and switch is level, feedback, a placeholder
-	// (the time is the wide value at 0x35E), the note division, the dynamic
-	// delay's threshold and the two-head delay's second division. Real exports
-	// vary the note-division byte (1/4 in one, 1/8 in another) while the last
-	// byte stays at its default, and the community readers agree.
+	// (the time is the wide value at 0x35E), the note division at +5, the
+	// dynamic delay's threshold at +6 and the two-head delay's second division
+	// at +7. Real exports carry 1/4 and 1/8 in the +5 byte while +7 keeps its
+	// default, and the firmware's value handlers name the same three bytes
+	// (0x59 SUB A, 0x5A THRES, 0x5B SUB B). The GE200-to-GE150 converter reads
+	// +7 as SUB-D; that is the two-head division, not the shared one.
 	putGE200Module(buf, "delay", p.Delay.Type, p.Delay.Enabled, p.Delay.Level, p.Delay.Feedback, 0, p.Delay.Subdivision, p.Delay.Param5, p.Delay.Param6)
 	putGE200Module(buf, "reverb", p.Reverb.Type, p.Reverb.Enabled, p.Reverb.PreDelay, p.Reverb.Level, p.Reverb.Decay, p.Reverb.Tone)
 

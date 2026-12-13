@@ -285,8 +285,8 @@ division; DYNAMIC adds its threshold as the fifth knob, so the catalogue now say
 `Thres` there instead of `Param5`, and the four-knob models no longer report two
 slots nobody set. The GE200's record after type and switch is level, feedback, a
 placeholder (the time is the wide value at 0x35E), the note division, the threshold
-and the second head's division — the third parameter byte, not the last, which is
-where the converter this code first followed read it. Two real exports carry
+and the second head's division — the byte after the placeholder (p3), not the last,
+which is where the converter this code first followed read it. Two real exports carry
 different divisions there (1/4 in one, 1/8 in the other) while their last byte keeps
 the same default, and a community live-frame capture and the firmware's value
 handlers say the same. The DUAL DELAY keeps the generic names: its fifth and sixth

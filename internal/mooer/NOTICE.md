@@ -69,11 +69,15 @@ firmware.
   per-type lists: the GE150 Edit app's `preset.json` carries one knob list per
   delay type, and the GE100 Pro editor's catalogue states the same names (level,
   feedback, time and the note division, plus THRES on the dynamic delay). The
-  GE200's firmware groups its delay models into the same families, and its record
-  after type and switch is level, feedback, a placeholder, the note division, the
-  threshold and the second head's division - established from real exports (the
-  division byte varies between them while the last byte keeps its default), a
-  community live-frame capture and the firmware's value handlers, all facts only.
+  GE200's record after type and switch is level, feedback, a placeholder (the time
+  is the 16-bit value at 0x35E), the note division at +5, the dynamic delay's
+  threshold at +6 and the two-head delay's second division at +7. Two real exports
+  carry 1/4 and 1/8 in the +5 byte while +7 keeps its default; the device's own
+  live frame orders the same fields, and the firmware's value handlers name the
+  bytes (0x59 SUB A, 0x5A THRES, 0x5B SUB B), as documented by the free
+  *ge200-editor* project (MIT, `ge200/params.py`; facts only). A community
+  converter (sonnm's `mooer.php`) reads the last byte as SUB-D - that byte is the
+  two-head division, so following it would give every preset the same division.
   The dual delay keeps the shared names because the GE150 family and the GE200
   store its fifth and sixth knobs differently.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.

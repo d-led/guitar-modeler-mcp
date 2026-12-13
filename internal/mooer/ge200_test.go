@@ -60,12 +60,12 @@ func TestGE200ReadsRealExportDelay(t *testing.T) {
 	}
 }
 
-// TestGE200ReadsTheNoteDivisionFromTheThirdParameterByte: the delay record is
+// TestGE200ReadsTheNoteDivisionNotTheTwoHeadDivision: the delay record is
 // [type, switch, level, feedback, placeholder, note division, threshold, second
-// division]. Two real exports carry different divisions there (1/4 and 1/8) while
-// their last byte keeps the same default - reading the division off the last byte
-// would report 1/4 for both.
-func TestGE200ReadsTheNoteDivisionFromTheThirdParameterByte(t *testing.T) {
+// division]. Two real exports carry 1/4 and 1/8 in the division byte while their
+// last byte - the two-head delay's second division - keeps the same default;
+// reading the division off the last byte would report one value for both.
+func TestGE200ReadsTheNoteDivisionNotTheTwoHeadDivision(t *testing.T) {
 	m, _ := ModelByName("ge200")
 	for _, tc := range []struct {
 		file string
