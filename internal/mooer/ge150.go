@@ -27,12 +27,15 @@ func ge150() Model {
 var ge150Cabs = cabsWithSlots(26)
 
 // ge150Effects is the classic GE150's per-module effect list, derived from the
-// GE150 Edit app's bundled preset.json. It shares the GE200's tables except
-// for the two the GE150 numbers differently:
+// GE150 Edit app's bundled preset.json. It shares the GE200's tables except for
+// the one the GE150 numbers differently:
 //
 //   - mod: 19 types — no MONO PITCH (the GE200's 20th, append-only there).
-//   - delay: 9 types — a MOD delay sits at index 4, shifting REVERSE and the
-//     later delays up by one.
+//
+// The delay list is the shared one: nine models, the MOD delay at index 4. The
+// GE200's own editor shows eight of them - MOD is the one it leaves out - while the
+// family's manual prints nine and its firmware numbers DYNAMIC eighth and TWO-HEAD
+// ninth, which is only consistent with all nine in the list.
 //
 // The type index is what the preset stores, so a list with the wrong length or
 // order would load the wrong model — the knobs would still parse, but the
@@ -43,10 +46,5 @@ func ge150Effects() map[string][]Item {
 		out[k] = v
 	}
 	out["mod"] = mooerEffects["mod"][:19]
-	delay := make([]Item, 0, len(mooerEffects["delay"])+1)
-	delay = append(delay, mooerEffects["delay"][:4]...)
-	delay = append(delay, Item{Name: "MOD", InspiredBy: "Modulated Delay"})
-	delay = append(delay, mooerEffects["delay"][4:]...)
-	out["delay"] = delay
 	return out
 }

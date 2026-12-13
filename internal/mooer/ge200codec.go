@@ -23,6 +23,7 @@ import (
 //	0x20C..0x21B  preset name, 16 bytes null-padded.
 //	0x21C..0x263  9 modules × 8 bytes: [type+1, switch, 6 param bytes].
 //	0x35E..0x35F  delay time, little-endian u16 milliseconds.
+//	0x360..0x361  the two-head delay's second head time, same encoding.
 const (
 	ge200FileSize    = 0x800 // 2048
 	ge200NameSize    = 16
@@ -34,7 +35,14 @@ const (
 	ge200ChecksumOff = 508 // 0x1FC
 	ge200HeaderOff   = 510 // 0x1FE: 0x01 marks a device-accepted preset
 	ge200DelayOff    = 862 // 0x35E
+	ge200DelayBOff   = 864 // 0x360
 )
+
+// ge200TwoHeadDelay is the two-head delay's place in the delay list, the model whose
+// second head has a time of its own. A test holds it to the catalogue, because a list
+// that grows or reorders without this number would write the second time into a
+// model that has none.
+const ge200TwoHeadDelay uint8 = 8
 
 // ge200ModuleOrder matches ModuleOrder: the nine modules in their fixed
 // on-wire positions (ids 1..9).
@@ -119,12 +127,10 @@ func patchGE200(buf []byte, p Preset) {
 	putGE200Module(buf, "eq", p.EQ.Type, p.EQ.Enabled, ge200EQBand(p.EQ.Bands[0]), ge200EQBand(p.EQ.Bands[1]), ge200EQBand(p.EQ.Bands[2]), ge200EQBand(p.EQ.Bands[3]), ge200EQBand(p.EQ.Bands[4]), ge200EQBand(p.EQ.Bands[5]))
 	putGE200Module(buf, "mod", p.Mod.Type, p.Mod.Enabled, p.Mod.Rate, p.Mod.Level, p.Mod.Depth, p.Mod.Param4)
 	// The delay record after type and switch is level, feedback, a placeholder
-	// (the time is the wide value at 0x35E), the note division at +5, the
-	// dynamic delay's threshold at +6 and the two-head delay's second division
-	// at +7. Real exports carry 1/4 and 1/8 in the +5 byte while +7 keeps its
-	// default, and the firmware's value handlers name the same three bytes
-	// (0x59 SUB A, 0x5A THRES, 0x5B SUB B). The GE200-to-GE150 converter reads
-	// +7 as SUB-D; that is the two-head division, not the shared one.
+	// (the time is the wide value at 0x35E), the note division at +5, and then a
+	// byte each model spends differently: the dynamic delay's threshold at +6 and
+	// the two-head delay's second division at +7. The two-head delay's second time
+	// is a wide field of its own at 0x360, which this record does not yet carry.
 	putGE200Module(buf, "delay", p.Delay.Type, p.Delay.Enabled, p.Delay.Level, p.Delay.Feedback, 0, p.Delay.Subdivision, p.Delay.Param5, p.Delay.Param6)
 	putGE200Module(buf, "reverb", p.Reverb.Type, p.Reverb.Enabled, p.Reverb.PreDelay, p.Reverb.Level, p.Reverb.Decay, p.Reverb.Tone)
 
@@ -132,7 +138,8 @@ func patchGE200(buf []byte, p Preset) {
 	// device refuses a preset that carries 0x00 ("File error!").
 	buf[ge200HeaderOff] = 0x01
 
-	// Delay time lives outside the delay module.
+	// Delay time lives outside the delay module - so does the two-head delay's second
+	// time, in the field at 0x360 which this record keeps at its template value.
 	binary.LittleEndian.PutUint16(buf[ge200DelayOff:], p.Delay.TimeMS)
 
 	// Checksum: sum of everything from the effect-order region to the end.
@@ -252,6 +259,8 @@ func unmarshalGE200(data []byte) (Preset, error) {
 		Param6:      dl[5],
 		TimeMS:      binary.LittleEndian.Uint16(data[ge200DelayOff:]),
 	}
+	// The two-head delay keeps its second head's time in the wide field at 0x360,
+	// which this record does not read into the preset yet.
 	rv := read("reverb")
 	p.Reverb = Reverb{Enabled: on("reverb"), Type: typ("reverb"), PreDelay: rv[0], Level: rv[1], Decay: rv[2], Tone: rv[3]}
 	return p, nil

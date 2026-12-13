@@ -75,11 +75,22 @@ firmware.
   carry 1/4 and 1/8 in the +5 byte while +7 keeps its default; the device's own
   live frame orders the same fields, and the firmware's value handlers name the
   bytes (0x59 SUB A, 0x5A THRES, 0x5B SUB B), as documented by the free
-  *ge200-editor* project (MIT, `ge200/params.py`; facts only). A community
+  *ge200-editor* project (MIT, <https://github.com/atahan26/ge200-editor>,
+  `ge200/params.py`; facts only). A community
   converter (sonnm's `mooer.php`) reads the last byte as SUB-D - that byte is the
   two-head division, so following it would give every preset the same division.
-  The dual delay keeps the shared names because the GE150 family and the GE200
-  store its fifth and sixth knobs differently.
+- **The delay list has nine models, not eight.** The same firmware table numbers
+  them to nine - plain models 1 to 7, DYNAMIC eighth, TWO-HEAD ninth - while the
+  vendor editor it was first read from shows eight and leaves MOD out. The
+  family's manual prints nine and the classic GE150's own app lists nine with MOD
+  at index 4, so `mooerEffects["delay"]` carries all nine and a preset's DYNAMIC
+  or two-head delay now stores the index the device loads.
+- **The two-head delay's second time** is a wide field of its own, not a module
+  byte: the editor's `ge200/preset.py` puts `delay_time` at record offset 350
+  (file 0x35E) and `delay_time_b` at 352 (file 0x360), and its `params.py` says
+  the firmware copies the second one into the model's TIME B. This record keeps the
+  field at its default: our preset carries one delay time, so a two-head delay
+  written here plays both heads at the first one's time.
 - **Fixtures**: two community presets, described in `testdata/ATTRIBUTION.md`.
 
 ### GE100 Pro (`ge100pro.go`, `ge100procodec.go`, `ge100pro_catalog_data.go`)

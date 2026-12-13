@@ -192,6 +192,7 @@ var mooerEffects = map[string][]Item{
 		[2]string{"ANALOG", "Analog BBD Delay"},
 		[2]string{"REAL", "Natural Echo"},
 		[2]string{"TAPE", "Tape Echo"},
+		[2]string{"MOD", "Modulated Delay"},
 		[2]string{"REVERSE", "Reverse Delay"},
 		[2]string{"PINGPONG", "Stereo Ping-Pong Delay"},
 		[2]string{"DYNAMIC", "Dynamic Delay"},

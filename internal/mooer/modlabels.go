@@ -46,18 +46,15 @@ var modKnobLabels = keyedModLabels(map[string][]string{
 // the note division; DYNAMIC adds its threshold. Naming these is what keeps the
 // fourth slot from being read as a fifth knob the device never shows.
 //
-// The DUAL DELAY is absent here because the .mo record has no room for it: that
-// record keeps one time field outside the module and nothing says what its fifth
-// slot holds for a dual delay. The classic GE150 writes JSON instead and its own
-// app names both heads (see ge150DelayKnobs), so the device decides which table
-// applies.
+// The DUAL DELAY is absent above because its slots are the ones the records fill in
+// differently; see dualDelayLabels.
 //
 // Provenance: the names are the device's own. The GE150 Edit app's preset.json
 // carries one knob list per delay type, and the GE100 Pro editor's catalogue states
-// the same names for its models; the GE200's firmware groups the delay models into
-// the same families (1-7 plain, DYNAMIC with THRES, TWO-HEAD with SUB B), as
-// documented by the free ge200-editor project (MIT). Only facts were taken, none of
-// that project's code.
+// the same names for its models; the GE200's firmware labels the delay models by
+// family (plain 1 to 7, DYNAMIC with THRES on model 8, TWO-HEAD with SUB A on model
+// 9), as documented by the free ge200-editor project (MIT, `ge200/params.py`). Only
+// facts were taken, none of that project's code.
 var delayKnobLabels = keyedModLabels(map[string][]string{
 	"DIGITAL":  {"Level", "Feedback", "Time", "Sub-D"},
 	"ANALOG":   {"Level", "Feedback", "Time", "Sub-D"},
@@ -69,11 +66,11 @@ var delayKnobLabels = keyedModLabels(map[string][]string{
 	"DYNAMIC":  {"Level", "Feedback", "Time", "Sub-D", "Thres"},
 })
 
-// ge150DelayLabels is the classic GE150's delay table: the shared names, plus the
-// dual delay its own app's preset.json describes - both heads, each with its own
-// time and note division, in the six slots the record has.
-var ge150DelayLabels = withDualDelay(delayKnobLabels,
-	[]string{"Level", "Feedback", "Time A", "Sub A", "Time B", "Sub B"})
+// dualDelayLabels is the two-head delay as the devices that hold both heads name it:
+// the classic GE150 keeps them as JSON knobs, and its own app's preset.json says so.
+// The .mo record keeps one time and one byte for the second division, so a device
+// that writes it keeps the shared names until the record carries the second time.
+var dualDelayLabels = []string{"Level", "Feedback", "Time A", "Sub A", "Time B", "Sub B"}
 
 // keyedModLabels indexes a table the way a lookup asks for it.
 func keyedModLabels(byName map[string][]string) map[string][]string {
@@ -84,21 +81,19 @@ func keyedModLabels(byName map[string][]string) map[string][]string {
 	return out
 }
 
-// withDualDelay adds the dual delay to a delay table.
-func withDualDelay(table map[string][]string, knobs []string) map[string][]string {
+// withDualDelay adds the two-head delay to a delay table.
+func withDualDelay(table map[string][]string) map[string][]string {
 	out := make(map[string][]string, len(table)+1)
 	for model, names := range table {
 		out[model] = names
 	}
-	out[modKey("DUAL DELAY")] = knobs
+	out[modKey("DUAL DELAY")] = dualDelayLabels
 	return out
 }
 
-// deviceDelayKnobs is the delay table of a device that names its slots differently
-// from the .mo record. The classic GE150 is the one: both heads of its dual delay
-// are JSON knobs, where the .mo record has a single time field.
+// deviceDelayKnobs is the delay table of a device that names the two-head delay.
 var deviceDelayKnobs = map[string]map[string][]string{
-	"ge150": ge150DelayLabels,
+	"ge150": withDualDelay(delayKnobLabels),
 }
 
 // knobLabelsFor is the table a device names a module by, nil for a module no device

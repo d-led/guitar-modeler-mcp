@@ -248,21 +248,27 @@ func TestGE200RealExportsCarryOurChecksum(t *testing.T) {
 	}
 }
 
-// The editor lists the delay models in its own order, and a preset stores the
-// index: reading REVERSE as DYNAMIC would silently change a tone.
+// A preset stores the delay model's index, so reading REVERSE as DYNAMIC would
+// silently change a tone. The family's manual prints nine delay models and the
+// firmware numbers them to nine - DYNAMIC eighth, TWO-HEAD ninth - so a list of
+// eight would put DYNAMIC at the plain model before it.
 func TestGE200DelayOrderMatchesTheDevice(t *testing.T) {
 	m, _ := ModelByName("ge200")
 
 	for index, want := range map[uint8]string{
-		0: "DIGITAL", 1: "ANALOG", 2: "REAL", 3: "TAPE",
-		4: "REVERSE", 5: "PINGPONG", 6: "DYNAMIC", 7: "DUAL DELAY",
+		0: "DIGITAL", 1: "ANALOG", 2: "REAL", 3: "TAPE", 4: "MOD",
+		5: "REVERSE", 6: "PINGPONG", 7: "DYNAMIC", 8: "DUAL DELAY",
 	} {
 		if got := m.EffectName("delay", index); got != want {
 			t.Fatalf("delay model %d = %q, want %q", index, got, want)
 		}
 	}
-	if got := len(m.Effects["delay"]); got != 8 {
-		t.Fatalf("delay has %d models, want the device's 8", got)
+	if got := len(m.Effects["delay"]); got != 9 {
+		t.Fatalf("delay has %d models, want the device's 9", got)
+	}
+	if index, ok := m.EffectIndex("delay", "DUAL DELAY"); !ok || index != ge200TwoHeadDelay {
+		t.Fatalf("the two-head delay sits at %d, but the record writes its second time at %d",
+			index, ge200TwoHeadDelay)
 	}
 }
 
