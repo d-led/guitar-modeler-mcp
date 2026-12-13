@@ -45,7 +45,7 @@ func Values() []Value {
 		value(SlotGain, "bass", "bass guitar tone", "fat bottom", "low end"),
 
 		value(SlotRoom, "no room", "dry", "no reverb", "upfront", "completely dry", "no space"),
-		value(SlotRoom, "small room", "little room", "tight room", "short room", "ambience", "a bit of space", "small space"),
+		value(SlotRoom, "small room", "little room", "short room", "ambience", "a bit of space", "small space"),
 		value(SlotRoom, "plate", "plate reverb", "studio plate", "smooth plate", "silky plate", "silky reverb"),
 		value(SlotRoom, "hall", "hall reverb", "churchy", "church", "large room", "big room"),
 		value(SlotRoom, "big hall", "huge hall", "cavernous", "cathedral", "vast space", "massive space", "big reverb", "huge reverb"),

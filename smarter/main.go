@@ -13,17 +13,19 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/rs/zerolog"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/chainview"
 	"github.com/d-led/guitar-modeler-mcp/internal/chat"
 	"github.com/d-led/guitar-modeler-mcp/internal/configure"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
 )
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "smarter:", err)
 		os.Exit(1)
 	}
@@ -41,25 +43,29 @@ type options struct {
 	models                             string
 }
 
-func parseFlags() options {
+func parseFlags(args []string, out io.Writer) (options, error) {
+	flags := flag.NewFlagSet("smarter", flag.ContinueOnError)
+	flags.SetOutput(out)
 	var o options
-	flag.StringVar(&o.device, "device", "", "target device (guitar-modeler-mcp device list)")
-	flag.StringVar(&o.model, "model", "", "device model, where the device has more than one")
-	flag.StringVar(&o.out, "out", ".", "output directory")
-	flag.StringVar(&o.name, "name", "", "preset name (default: the gain and the space)")
-	flag.StringVar(&o.amp, "amp", "", "amp model to use instead of the one the gain class picks")
-	flag.StringVar(&o.cab, "cab", "", "cabinet model to use instead of the catalog's first")
-	flag.StringVar(&o.gain, "gain", "", "gain character: "+configure.OrList(configure.Gains()))
-	flag.StringVar(&o.room, "room", "", "space: no room, small room, plate, hall or big hall")
-	flag.StringVar(&o.echo, "echo", "", "echo: no echo, slapback, in tempo or wash")
-	flag.StringVar(&o.division, "division", "", "note value for an echo in tempo")
-	flag.StringVar(&o.instrument, "instrument", "", "instrument: "+configure.OrList(configure.Instruments()))
-	flag.Float64Var(&o.bpm, "bpm", 0, "the song's tempo in beats per minute")
-	flag.BoolVar(&o.irOnly, "ir-only", false, "write only the neutral preset, no device file")
-	flag.StringVar(&o.say, "say", "", "understand one sentence, then write the preset")
-	flag.StringVar(&o.models, "models", DefaultModelsDir(), "directory for the encoder (downloaded on first run)")
-	flag.Parse()
-	return o
+	flags.StringVar(&o.device, "device", "", "target device (guitar-modeler-mcp device list)")
+	flags.StringVar(&o.model, "model", "", "device model, where the device has more than one")
+	flags.StringVar(&o.out, "out", ".", "output directory")
+	flags.StringVar(&o.name, "name", "", "preset name (default: the gain and the space)")
+	flags.StringVar(&o.amp, "amp", "", "amp model to use instead of the one the gain class picks")
+	flags.StringVar(&o.cab, "cab", "", "cabinet model to use instead of the catalog's first")
+	flags.StringVar(&o.gain, "gain", "", "gain character: "+configure.OrList(configure.Gains()))
+	flags.StringVar(&o.room, "room", "", "space: no room, small room, plate, hall or big hall")
+	flags.StringVar(&o.echo, "echo", "", "echo: no echo, slapback, in tempo or wash")
+	flags.StringVar(&o.division, "division", "", "note value for an echo in tempo")
+	flags.StringVar(&o.instrument, "instrument", "", "instrument: "+configure.OrList(configure.Instruments()))
+	flags.Float64Var(&o.bpm, "bpm", 0, "the song's tempo in beats per minute")
+	flags.BoolVar(&o.irOnly, "ir-only", false, "write only the neutral preset, no device file")
+	flags.StringVar(&o.say, "say", "", "understand one sentence, then write the preset")
+	flags.StringVar(&o.models, "models", DefaultModelsDir(), "directory for the encoder (downloaded on first run)")
+	if err := flags.Parse(args); err != nil {
+		return options{}, err
+	}
+	return o, nil
 }
 
 func (o options) answers() configure.Answers {
@@ -69,11 +75,16 @@ func (o options) answers() configure.Answers {
 	}
 }
 
-func run() error {
+// run is the binary with its streams passed in, so an integration test can talk to
+// it the way a pipe does.
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	// The encoder's loader logs every download at debug level; a chat only needs
 	// to hear what went wrong.
 	zerolog.SetGlobalLevel(zerolog.WarnLevel)
-	o := parseFlags()
+	o, err := parseFlags(args, stderr)
+	if err != nil {
+		return err
+	}
 	scorer, err := NewEmbeddingScorer(chat.Values(), o.models)
 	if err != nil {
 		return err
@@ -82,25 +93,26 @@ func run() error {
 
 	if o.say != "" {
 		turn := conversation.Say(o.say)
-		if err := chat.WriteLines(os.Stderr, turn.Lines()); err != nil {
+		if err := chat.WriteLines(stderr, turn.Lines()); err != nil {
 			return err
 		}
 		if !turn.Ready {
 			return errors.New(chat.QuestionText(turn.Open, turn.Options))
 		}
-		return writePreset(o, turn.Answers)
+		return writePreset(o, turn.Answers, stdout, stderr)
 	}
 
-	answers, written, err := chat.RunConsole(conversation, os.Stdin, os.Stderr)
+	answers, written, err := chat.RunConsole(conversation, stdin, stderr)
 	if err != nil || !written {
 		return err
 	}
-	return writePreset(o, answers)
+	return writePreset(o, answers, stdout, stderr)
 }
 
 // writePreset is the configurator's path, fed from the conversation: build the
-// recipe, draft it for the device, write it and report what landed.
-func writePreset(o options, answers configure.Answers) error {
+// recipe, draft it for the device, write it, and say where it went beside drawing
+// the chain.
+func writePreset(o options, answers configure.Answers, stdout, stderr io.Writer) error {
 	result, err := configure.Draft(answers, o.model, o.name, sketch.Choices(o.amp, o.cab)...)
 	if err != nil {
 		return err
@@ -109,7 +121,10 @@ func writePreset(o options, answers configure.Answers) error {
 	if err != nil {
 		return err
 	}
-	encoder := json.NewEncoder(os.Stdout)
+	if err := chainview.Report(stderr, written, result.Preset, chainview.Width(stderr)); err != nil {
+		return err
+	}
+	encoder := json.NewEncoder(stdout)
 	encoder.SetIndent("", "  ")
 	return encoder.Encode(written)
 }

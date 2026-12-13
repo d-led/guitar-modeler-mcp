@@ -317,10 +317,11 @@ func weighted(tf map[string]float64, idf map[string]float64) map[string]float64 
 	if len(tf) == 0 {
 		return nil
 	}
+	features := sortedKeys(tf)
 	out := make(map[string]float64, len(tf))
 	var sum float64
-	for feature, count := range tf {
-		value := count * idf[feature]
+	for _, feature := range features {
+		value := tf[feature] * idf[feature]
 		out[feature] = value
 		sum += value * value
 	}
@@ -328,10 +329,22 @@ func weighted(tf map[string]float64, idf map[string]float64) map[string]float64 
 		return nil
 	}
 	norm := math.Sqrt(sum)
-	for feature := range out {
+	for _, feature := range features {
 		out[feature] /= norm
 	}
 	return out
+}
+
+// sortedKeys is a map's keys in order: floating-point sums are not associative,
+// so summing over a map's own order would let a score wobble with each run and a
+// value near the threshold could flip.
+func sortedKeys(m map[string]float64) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 // cosine is the dot product of two normalised vectors.
@@ -340,8 +353,8 @@ func cosine(a, b map[string]float64) float64 {
 		a, b = b, a
 	}
 	var dot float64
-	for feature, value := range a {
-		dot += value * b[feature]
+	for _, feature := range sortedKeys(a) {
+		dot += a[feature] * b[feature]
 	}
 	return dot
 }

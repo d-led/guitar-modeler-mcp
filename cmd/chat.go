@@ -3,10 +3,10 @@ package cmd
 import (
 	"errors"
 	"io"
-	"os"
 
 	"github.com/spf13/cobra"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/chainview"
 	"github.com/d-led/guitar-modeler-mcp/internal/chat"
 	"github.com/d-led/guitar-modeler-mcp/internal/configure"
 	"github.com/d-led/guitar-modeler-mcp/internal/sketch"
@@ -46,7 +46,7 @@ func runChat(cmd *cobra.Command, flags configureFlags, say string) error {
 	if say != "" {
 		return chatOnce(cmd, flags, conversation, out, say)
 	}
-	answers, written, err := chat.RunConsole(conversation, os.Stdin, out)
+	answers, written, err := chat.RunConsole(conversation, cmd.InOrStdin(), out)
 	if err != nil || !written {
 		return err
 	}
@@ -66,13 +66,19 @@ func chatOnce(cmd *cobra.Command, flags configureFlags, conversation *chat.Conve
 }
 
 // writeChatPreset is the configurator's own path, fed from the conversation: the
-// same recipe, the same draft, the same report.
+// same recipe, the same draft, the same report - and, on the console's stream,
+// where the files went and the chain they hold.
 func writeChatPreset(cmd *cobra.Command, flags configureFlags, answers configure.Answers) error {
 	result, err := configure.Draft(answers, flags.model, flags.name, sketch.Choices(flags.amp, flags.cab)...)
 	if err != nil {
 		return err
 	}
-	return writeDraft(cmd, result, answers.Device, recipeApplyFlags{
+	written, err := writeDraftReport(cmd, result, answers.Device, recipeApplyFlags{
 		model: flags.model, outDir: flags.outDir, name: flags.name, irOnly: flags.irOnly,
 	})
+	if err != nil {
+		return err
+	}
+	console := cmd.ErrOrStderr()
+	return chainview.Report(console, written, result.Preset, chainview.Width(console))
 }

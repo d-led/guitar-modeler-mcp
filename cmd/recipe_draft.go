@@ -18,13 +18,23 @@ func draftEntry(entry recipes.Entry, profile *audio.Profile, device string, flag
 
 // writeDraft writes what the draft asks for and prints the report of what landed.
 func writeDraft(cmd *cobra.Command, result sketch.Result, device string, flags recipeApplyFlags) error {
+	_, err := writeDraftReport(cmd, result, device, flags)
+	return err
+}
+
+// writeDraftReport is writeDraft with the report returned, for a caller that also
+// wants to tell a person where the files went.
+func writeDraftReport(cmd *cobra.Command, result sketch.Result, device string, flags recipeApplyFlags) (sketch.Written, error) {
 	outDir := flags.outDir
 	if outDir == "" {
 		outDir = "."
 	}
 	written, err := sketch.Write(result, outDir, device, flags.model, flags.irOnly)
 	if err != nil {
-		return err
+		return sketch.Written{}, err
 	}
-	return printJSON(cmd.OutOrStdout(), written)
+	if err := printJSON(cmd.OutOrStdout(), written); err != nil {
+		return sketch.Written{}, err
+	}
+	return written, nil
 }

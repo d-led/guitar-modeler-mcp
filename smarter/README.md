@@ -24,6 +24,27 @@ heard: echo wash
 what gain character? clean, edge, crunch, highgain, bass
 ```
 
+## What a conversation leaves on the console
+
+After `write`, the console's stream names the preset, both files, and draws the
+chain the written file plays — rendered with
+[mermaid-ascii](https://github.com/AlexanderGrooff/mermaid-ascii) and fitted to
+the terminal's width:
+
+```
+wrote "Highgain" for Mooer GE200
+  neutral: ~/out/Highgain.ir.json
+  preset:  ~/out/Highgain.mo
+chain:
+┌────┐    ┌─────────┐    ┌────────────┐    ┌─────┐
+│    │    │         │    │            │    │     │
+│ IN ├───►│ E650 DS ├───►│ US DLX 112 ├───►│ OUT │
+│    │    │         │    │            │    │     │
+└────┘    └─────────┘    └────────────┘    └─────┘
+```
+
+stdout stays the machine-readable report, so `smarter ... | jq` still works.
+
 ## The model
 
 `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0), loaded through
