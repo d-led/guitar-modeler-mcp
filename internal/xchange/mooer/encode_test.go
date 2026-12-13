@@ -262,3 +262,49 @@ func setNeutralPercent(t *testing.T, p *xchange.Preset, canonical string, value 
 	}
 	t.Fatalf("no block carries the %q knob", canonical)
 }
+
+// A knob that exists but measures the value in another unit must be named: the
+// Mooer's delay Time counts milliseconds, and a time handed over in seconds used
+// to read as "no knob there takes it".
+func TestAnUnplacedKnobNamesTheFieldThatMeasuresItDifferently(t *testing.T) {
+	model := device.Default()
+	p := device.New()
+	p.Name = "Seconds"
+	device.SetModule(&p, "amp", 3, true)
+	device.SetModule(&p, "delay", 1, true)
+	p.Delay.TimeMS = 420
+	neutral, err := Decode(model, p)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	setNeutralUnit(t, &neutral, "time", xchange.UnitSecond, 0.42)
+
+	encoded, err := roundTrip(model, neutral)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	if !containsText(encoded.Lost, "its Time knob is milliseconds, not seconds") {
+		t.Fatalf("lost = %v, want the delay's Time knob named", encoded.Lost)
+	}
+}
+
+// setNeutralUnit changes one knob's unit and value, which is what a value
+// measured in another unit looks like when it arrives from another device.
+func setNeutralUnit(t *testing.T, p *xchange.Preset, canonical string, unit xchange.Unit, value float64) {
+	t.Helper()
+	for i := range p.Graph.Nodes {
+		block := p.Graph.Nodes[i].Block
+		if block == nil {
+			continue
+		}
+		for j := range block.Params {
+			if block.Params[j].Canonical == canonical {
+				block.Params[j].Unit = unit
+				block.Params[j].Value = value
+				return
+			}
+		}
+	}
+	t.Fatalf("no block carries the %q knob", canonical)
+}

@@ -103,12 +103,33 @@ func moduleFor(model device.Model, name string) (string, bool) {
 // no mic knob at all, so a mic read off another unit is named rather than lost in
 // silence.
 func (e *Encoded) carryOnto(model device.Model, module string, block xchange.Block, entry plan.Entry) device.Params {
-	k, lost := xchange.CarryFor(block, entry.Carried, e.sharedLists)
+	why := whyNotField(model, module, entry.Target)
+	k, lost := xchange.CarryForWith(block, entry.Carried, e.sharedLists, why)
 	e.Lost = append(e.Lost, lost...)
 	params, placed := carried(model, module, entry.Target, k)
-	e.Lost = append(e.Lost, xchange.UnplacedValues(block.Model, k, placed)...)
+	e.Lost = append(e.Lost, xchange.UnplacedValuesBecause(block.Model, k, placed, why)...)
 	e.noteVerbatim(model, block, module, entry.Target, k)
 	return params
+}
+
+// whyNotField names the module field that measures a value in another unit. The
+// Mooer's own table says what each field counts, so a time in seconds handed to
+// a millisecond knob can say so instead of claiming the module has no such knob.
+func whyNotField(model device.Model, module, target string) func(string, xchange.Knob) (string, bool) {
+	effect, _ := model.EffectIndex(module, target)
+	fields := knobFields(model, module, effect)
+	return func(canonical string, value xchange.Knob) (string, bool) {
+		for _, f := range fields {
+			if canonicalOf(f) != canonical {
+				continue
+			}
+			if f.unit == value.Unit {
+				return "", false
+			}
+			return xchange.WhyNotKnob(f.label, f.unit, value.Unit), true
+		}
+		return "", false
+	}
 }
 
 // carried copies the knobs whose unit the target module's field is measured in,
