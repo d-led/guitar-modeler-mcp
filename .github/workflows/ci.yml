@@ -24,6 +24,25 @@ jobs:
       - name: Run unit tests
         run: go test ./...
 
+  # The smarter chat lives in its own module so the encoder and its weights never
+  # weigh on the light binary. This job only builds and vets it: the embedding
+  # tests need a downloaded model and skip without one.
+  smarter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: smarter/go.mod
+          cache: true
+          cache-dependency-path: smarter/go.sum
+      - name: Build, vet and test
+        working-directory: smarter
+        run: |
+          go build ./...
+          go vet ./...
+          go test ./...
+
   # "Latest" binaries for the main branch: every push to main uploads fresh
   # per-platform binaries as build artifacts (not releases). Tagged releases
   # are handled by the goreleaser workflow.
