@@ -9,10 +9,13 @@ what would answer it.
 
 - **A room time fitted on a take's last decay cannot check itself.** On the
   2026-12-13 phone take the whole file read 3.4 s and the same take trimmed
-  before its fade read 0.9 s. Answered by one session whose takes are fixed in
-  every way but the reverb: one chord muted at 1 s then 5 s of silence, with the
-  reverb off and then Hall at decay 100 / mix 50 (the tail fit should move with
-  the setting or be refused), captured over USB rather than a phone.
+  before its fade read 0.9 s. On the 2026-12-14 THR-II USB takes the same Spring
+  reverb at Decay 30 / Mix 20 read 1.04 s, 1.93 s and 3.50 s by two methods
+  (gap bed and tail) — so the reading also moves with how the player played,
+  not only with where the window is cut. Answered by one session whose takes are
+  fixed in every way but the reverb: one chord muted at 1 s then 5 s of silence,
+  with the reverb off and then Hall at decay 100 / mix 50 (the tail fit should
+  move with the setting or be refused), captured over USB rather than a phone.
 - **THR Remote does not show a stored knob as exactly value×100.** A preset
   written with Treble 0.62 reads 61 in the app. Not a storage grid: the app's own
   46 factory presets store arbitrary floats with float32 noise
