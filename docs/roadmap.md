@@ -21,13 +21,16 @@ what would answer it.
   cabinets by voicing - "American 2x12", "British 4x12" - so nothing in the list
   says whose speaker is in the box, and a draft therefore keeps the catalog's
   first cabinet instead of taking one of the amp's own make the way every other
-  catalog allows. The THR Remote app ships 46 factory guitar presets, and they do
-  pair cabinets with amps (a Fender Deluxe with American 1x12, a Marshall with
-  British 4x12, the two classic bass amps with the cabinet bypassed) - but that is
-  one to five presets per amp, which is a sample rather than a rule, and a table
-  fitted to it would state more than the device says. Answered by a source of
-  cabinet makes for the THR's 16 names, or by deciding to leave the cabinet to
-  `--cab` and to the app.
+  catalog allows. The THR Remote app's own `default_preset.json` starts a preset
+  at `SpkSimType` 13, "American 1x12", and its 46 factory guitar presets pair
+  cabinets with amps (a Fender Deluxe with American 1x12, a Marshall with British
+  4x12, the two classic bass amps with the cabinet bypassed) - but that is one to
+  five presets per amp, a sample rather than a rule, and a table fitted to it
+  would state more than the device says. It also raises a separate question: our
+  writer carries the bypass when nobody names a cabinet, where the app carries
+  American 1x12. Answered by a source of cabinet makes for the THR's 16 names, or
+  by deciding what a preset with no named cabinet should carry and leaving the
+  rest to `--cab` and to the app.
 - **Every sound is a fixed capture when it is measured.** Level and room
   readings from two takes are not comparable (`compare_audio` says `same:
   false`). Answered by measuring several presets inside one continuous

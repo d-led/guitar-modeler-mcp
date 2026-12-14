@@ -133,7 +133,8 @@ func (d Device) moduleCard(module string, s Spec, slot int) moduleCard {
 	case "AMP":
 		return d.ampCard(module, s, slot)
 	case "CAB":
-		return moduleCard{Module: module, Effect: effectOrOff(s.Cab), Enabled: true, Slot: slot}
+		return moduleCard{Module: module, Effect: effectOrOff(s.Cab), Enabled: true, Slot: slot,
+			Note: cabNote(s.Cab)}
 	case "MOD":
 		return moduleCard{Module: module, Effect: effectOrOff(s.Mod), Enabled: s.Mod != "", Slot: slot, Knobs: viewKnobs(knobsOf(s.Mod, s.ModParams))}
 	case "ECHO":
@@ -157,6 +158,17 @@ func effectOrOff(v string) string {
 		return "OFF"
 	}
 	return v
+}
+
+// cabNote says what a preset with no named cabinet carries, because the file
+// does carry a bypass: the unit then plays the amp without a speaker simulation,
+// and nothing on the card would otherwise say so.
+func cabNote(cab string) string {
+	if cab != "" {
+		return ""
+	}
+	return "no cabinet is named, so the cab is bypassed and the amp plays without a " +
+		"speaker simulation: pass --cab, or pick one in THR Remote"
 }
 
 func viewKnobs(ks []knob) []cardKnob {
