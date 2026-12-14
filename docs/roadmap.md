@@ -14,9 +14,12 @@ what would answer it.
   reverb off and then Hall at decay 100 / mix 50 (the tail fit should move with
   the setting or be refused), captured over USB rather than a phone.
 - **THR Remote does not show a stored knob as exactly value×100.** A preset
-  written with Treble 0.62 reads 61 in the app. Answered by loading a probe
-  preset at 0.60/0.61/0.62/0.63 and reading the four displayed values; if the app
-  rounds down, the writer should add half a step.
+  written with Treble 0.62 reads 61 in the app. Not a storage grid: the app's own
+  46 factory presets store arbitrary floats with float32 noise
+  (0.6000000238418579 for a knob at 0.6, 0.1999999434 for 0.2), so there is no
+  quantisation to match and the reading has to come from the display itself.
+  Answered by loading a probe preset at 0.60/0.61/0.62/0.63 and reading the four
+  displayed values; if the app rounds down, the writer should add half a step.
 - **The THR's cabinet list cannot be read for a make.** The THR names its
   cabinets by voicing - "American 2x12", "British 4x12" - so nothing in the list
   says whose speaker is in the box, and a draft therefore keeps the catalog's
