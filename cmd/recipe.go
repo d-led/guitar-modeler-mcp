@@ -167,7 +167,7 @@ func newRecipeApplyCmd() *cobra.Command {
 	cmd.Flags().StringVar(&flags.from, "from", "", "recording to take the front-panel knobs from")
 	cmd.Flags().StringVar(&flags.channel, "channel", "", "channel to read when --from is given: mix (default), left, right or side")
 	cmd.Flags().StringVar(&flags.amp, "amp", "", "amp model to use instead of the one the gain class picks")
-	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the catalog's first")
+	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the one the draft picks")
 	cmd.Flags().BoolVar(&flags.irOnly, "ir-only", false, "write only the neutral preset, no device file")
 	return cmd
 }

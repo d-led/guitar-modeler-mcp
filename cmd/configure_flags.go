@@ -21,6 +21,6 @@ func addConfigureFlags(cmd *cobra.Command, flags *configureFlags) {
 	cmd.Flags().StringVarP(&flags.name, "name", "n", "", "preset name (default: the gain and the space)")
 	cmd.Flags().StringVarP(&flags.outDir, "out", "o", "", "output directory (default: the current directory)")
 	cmd.Flags().StringVar(&flags.amp, "amp", "", "amp model to use instead of the one the gain class picks")
-	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the catalog's first")
+	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the one the draft picks")
 	cmd.Flags().BoolVar(&flags.irOnly, "ir-only", false, "write only the neutral preset, no device file")
 }

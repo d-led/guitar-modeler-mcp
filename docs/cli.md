@@ -216,7 +216,7 @@ Examples:
 Flags:
       --amp string             amp model to use instead of the one the gain class picks
       --bpm float              the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
-      --cab string             cabinet model to use instead of the catalog's first
+      --cab string             cabinet model to use instead of the one the draft picks
   -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
       --division string        note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
       --echo string            echo: no echo, slapback, in tempo or wash
@@ -392,7 +392,7 @@ Usage:
 Flags:
       --amp string             amp model to use instead of the one the gain class picks
       --bpm float              the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
-      --cab string             cabinet model to use instead of the catalog's first
+      --cab string             cabinet model to use instead of the one the draft picks
   -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
       --division string        note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
       --echo string            echo: no echo, slapback, in tempo or wash
@@ -667,7 +667,7 @@ Usage:
 
 Flags:
       --amp string             amp model to use instead of the one the gain class picks
-      --cab string             cabinet model to use instead of the catalog's first
+      --cab string             cabinet model to use instead of the one the draft picks
       --channel string         channel to read when --from is given: mix (default), left, right or side
   -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
       --from string            recording to take the front-panel knobs from
@@ -818,7 +818,7 @@ Usage:
 
 Flags:
       --amp string             amp model to use instead of the one the gain class picks
-      --cab string             cabinet model to use instead of the catalog's first
+      --cab string             cabinet model to use instead of the one the draft picks
       --channel string         channel to read: mix (default), left, right or side
   -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
       --duration float         analyze only this many seconds after --start (0 = to the end)

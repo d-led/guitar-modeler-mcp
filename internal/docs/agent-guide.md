@@ -1344,7 +1344,9 @@ Read the response in this order:
    same draft in memory, so a caller can inspect a block before playing it.
 2. `notes` are the places where the recording did not decide and the sketch
    had to. Each one is a decision worth a second look, not a failure: the cab is
-   the catalog's first (a recording does not say which speaker was in the room),
+   the catalog's first (a recording does not say which speaker was in the room)
+   unless a cabinet names the amp's own make, and a bass tone leaves the cabinet
+   as the device sets it where the catalog names no bass cabinet;
    a catalog that does not tag its amps by gain character stands its first amp
    in, and a device without a verified knob row keeps its own tone defaults.
 3. `not_carried` is the converter's report of what the device could not take.

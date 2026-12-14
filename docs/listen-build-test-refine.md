@@ -149,8 +149,8 @@ A player records a phrase through an amp and wants it on a GE150 Pro:
     #   gain: edge (harmonic slope), delay: 375 ms, room: 1.6 s, gap_level_db: -9
 
     guitar-modeler-mcp sketch riff-take.wav --device ge150pro --name "Riff A"
-    #   Riff A.ir.json + Riff A.mo, and a note: the catalog's first cabinet
-    #   stood in because the recording does not say which one was played
+    #   Riff A.ir.json + Riff A.mo, and a note: the cab is the cabinet of the
+    #   amp's own make, because a recording does not say which one was played
 
     guitar-modeler-mcp validate "Riff A.ir.json"          # the chain plays as drawn
     guitar-modeler-mcp read "Riff A.mo"                   # 375 ms landed on the delay; reverb decay?

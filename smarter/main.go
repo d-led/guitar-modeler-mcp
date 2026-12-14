@@ -52,7 +52,7 @@ func parseFlags(args []string, out io.Writer) (options, error) {
 	flags.StringVar(&o.out, "out", ".", "output directory")
 	flags.StringVar(&o.name, "name", "", "preset name (default: the gain and the space)")
 	flags.StringVar(&o.amp, "amp", "", "amp model to use instead of the one the gain class picks")
-	flags.StringVar(&o.cab, "cab", "", "cabinet model to use instead of the catalog's first")
+	flags.StringVar(&o.cab, "cab", "", "cabinet model to use instead of the one the draft picks")
 	flags.StringVar(&o.gain, "gain", "", "gain character: "+configure.OrList(configure.Gains()))
 	flags.StringVar(&o.room, "room", "", "space: no room, small room, plate, hall or big hall")
 	flags.StringVar(&o.echo, "echo", "", "echo: no echo, slapback, in tempo or wash")

@@ -30,7 +30,7 @@ func (r *Registrar) registerSketchTool(s *mcp.Server) {
 			"target_device":    stringSchema("Device to draft for: gigboard (default), mooer, gp200, thr, wazaair or quad-cortex."),
 			"target_model":     stringSchema("Device model, where the device has more than one: the Mooer's GE150, GE200 or GE100Pro."),
 			"amp":              stringSchema("Optional amp model to use instead of the one the gain class picks - how a device whose catalog does not tag its amps still gets the one you want."),
-			"cab":              stringSchema("Optional cabinet model to use instead of the catalog's first."),
+			"cab":              stringSchema("Optional cabinet model to use instead of the one the draft picks."),
 			"name":             stringSchema("Preset name (default: the recording's file name)."),
 			"output_dir":       stringSchema("Directory to write into (default: the recording's own)."),
 			"channel":          stringSchema("Channel to read: mix (default), left, right or side (L-R, which keeps a panned guitar and drops centred bass and drums)."),

@@ -17,15 +17,18 @@ what would answer it.
   written with Treble 0.62 reads 61 in the app. Answered by loading a probe
   preset at 0.60/0.61/0.62/0.63 and reading the four displayed values; if the app
   rounds down, the writer should add half a step.
-- **The sketched cabinet is the target catalog's first.** The THR cabinet models
-  carry only a speaker type, so "American" for a Fender-style amp would be an
-  invented table. Answered by a source of cabinet makes for the THR list, or by
-  leaving the choice to `--cab`.
+- **The THR's cabinet list cannot be read for a make.** The THR names its
+  cabinets by voicing - "American 2x12", "British 4x12" - so nothing in the list
+  says whose speaker is in the box, and a draft therefore keeps the catalog's
+  first cabinet instead of taking one of the amp's own make the way every other
+  catalog allows. The THR Remote app ships 46 factory guitar presets, and they do
+  pair cabinets with amps (a Fender Deluxe with American 1x12, a Marshall with
+  British 4x12, the two classic bass amps with the cabinet bypassed) - but that is
+  one to five presets per amp, which is a sample rather than a rule, and a table
+  fitted to it would state more than the device says. Answered by a source of
+  cabinet makes for the THR's 16 names, or by deciding to leave the cabinet to
+  `--cab` and to the app.
 - **Every sound is a fixed capture when it is measured.** Level and room
   readings from two takes are not comparable (`compare_audio` says `same:
   false`). Answered by measuring several presets inside one continuous
   recording, so the capture's gain never changes between them.
-- **Dependabot: `github.com/sirupsen/logrus` v1.9.0** (indirect, through
-  `mermaid-ascii` in `chainview`) is flagged high for `Entry.Writer`. Answered
-  by a version bump and a `go mod tidy`, with the mapping reports re-checked
-  after it.

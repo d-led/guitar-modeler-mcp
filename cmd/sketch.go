@@ -64,7 +64,7 @@ func newSketchCmd() *cobra.Command {
 	cmd.Flags().Float64Var(&flags.start, "start", 0, "skip this many seconds from the beginning")
 	cmd.Flags().Float64Var(&flags.duration, "duration", 0, "analyze only this many seconds after --start (0 = to the end)")
 	cmd.Flags().StringVar(&flags.amp, "amp", "", "amp model to use instead of the one the gain class picks")
-	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the catalog's first")
+	cmd.Flags().StringVar(&flags.cab, "cab", "", "cabinet model to use instead of the one the draft picks")
 	cmd.Flags().BoolVar(&flags.irOnly, "ir-only", false, "write only the neutral preset, no device file")
 	return cmd
 }

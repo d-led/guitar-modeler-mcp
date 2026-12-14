@@ -28,7 +28,7 @@ func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair or quad-cortex."),
 			"target_model":  stringSchema("Device model, where the device has more than one: the Mooer's GE150, GE200 or GE100Pro."),
 			"amp":           stringSchema("Optional amp model to use instead of the one the gain class picks."),
-			"cab":           stringSchema("Optional cabinet model to use instead of the catalog's first."),
+			"cab":           stringSchema("Optional cabinet model to use instead of the one the draft picks."),
 			"from":          stringSchema("Optional recording to take the front-panel knobs from on apply."),
 			"channel":       stringSchema("Channel to read of `from`: mix (default), left, right or side."),
 			"output_dir":    stringSchema("Directory to write into on apply (default: the current directory)."),
