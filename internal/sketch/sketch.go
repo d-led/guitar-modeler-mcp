@@ -110,7 +110,7 @@ func Choices(amp, cab string) []Option {
 	return opts
 }
 
-// WithCab names the cabinet model instead of the catalog's first.
+// WithCab names the cabinet model instead of the one the draft picks.
 func WithCab(model string) Option { return func(s *sketch) { s.cabModel = model } }
 
 // draft is the one path both entrances take: a recipe in, a preset and its
@@ -156,7 +156,10 @@ type sketch struct {
 	// the model chosen rather than of the ingredient asked for: a person may name
 	// a bass amp for a clean tone.
 	ampKind string
-	notes   []string
+	// ampBlock is the amp the draft settled on. The cabinet is chosen after it,
+	// because the amp is what says whose speaker is in the room.
+	ampBlock xchange.Block
+	notes    []string
 }
 
 // build lays the chain out as a guitar sees it: the pedals, then the amp, then
@@ -209,14 +212,15 @@ func (s *sketch) amp() (xchange.Block, error) {
 		return xchange.Block{}, err
 	}
 	s.ampKind = model.Kind
-	return xchange.Block{
+	s.ampBlock = xchange.Block{
 		Model:   model.Name,
 		BasedOn: model.Ref,
 		Role:    ampRole(model.Kind),
 		Enabled: true,
 		Params:  s.toneParams(ing, model),
 		Hint:    s.hintFor(ing, model),
-	}, nil
+	}
+	return s.ampBlock, nil
 }
 
 // checkNamedModels refuses a model the device does not have before anything is
@@ -800,9 +804,10 @@ var paramHuman = map[string]string{
 	recipe.ParamFlatness:   "fuzz texture",
 }
 
-// cab is the speaker the recording cannot name, so the catalog's first cab
-// stands in: it is the device's own order, and the note says a person chose no
-// speaker here.
+// cab is the speaker the recording cannot name, so the catalog decides: the
+// cabinet of the amp's own make where a cabinet names one, else the catalog's
+// first, and the note says which it was. A bass tone takes a bass cabinet, and
+// where the catalog names none the cabinet stays as the device sets it.
 func (s *sketch) cab() (xchange.Block, bool, error) {
 	if strings.TrimSpace(s.cabModel) != "" {
 		chosen, err := s.named(s.cabModel, cookbook.KindCab)
@@ -815,14 +820,14 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 		return block, true, nil
 	}
 	if s.wantsBass() {
-		if chosen, ok := s.bassCab(); ok {
-			s.note("a bass tone takes a bass cabinet, so %s, the %s's first, stands in",
-				chosen.Name, s.deviceName())
-			return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
-		}
+		return s.bassCabinet()
 	}
 	if class, ok := s.cabClass(); ok {
 		return s.cabOfClass(class)
+	}
+	if chosen, ok := s.cabOfTheAmpMake(); ok {
+		s.note("the cab is %s, the %s cabinet of the same make as the amp", chosen.Name, s.deviceName())
+		return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
 	}
 	chosen, ok := s.firstOfKind(cookbook.KindCab)
 	if !ok {
@@ -831,6 +836,37 @@ func (s *sketch) cab() (xchange.Block, bool, error) {
 	}
 	s.noteNoCab(chosen)
 	return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+}
+
+// cabOfTheAmpMake is the cabinet the catalog names for the same make as the amp
+// the draft settled on, which is nearer than the catalog's first cabinet whatever
+// that happens to be.
+func (s *sketch) cabOfTheAmpMake() (cookbook.Ingredient, bool) {
+	if s.ampBlock.Model == "" {
+		return cookbook.Ingredient{}, false
+	}
+	amp := cookbook.Ingredient{Name: s.ampBlock.Model, Ref: s.ampBlock.BasedOn, Kind: s.ampKind}
+	return cookbook.CabOfTheAmpMake(amp, s.catalog)
+}
+
+// bassCabinet is the speaker a bass draft stands in: a cabinet the catalog calls
+// a bass cabinet, failing that one of the amp's own make, failing that none at
+// all. A guitar cabinet the catalog does not tie to the amp is the one claim it
+// cannot support - and a device that names no bass cabinet leaves its own
+// cabinet as it sets it, which is what the THR's own bass presets do.
+func (s *sketch) bassCabinet() (xchange.Block, bool, error) {
+	if chosen, ok := s.bassCab(); ok {
+		s.note("a bass tone takes a bass cabinet, so %s, the %s's first, stands in",
+			chosen.Name, s.deviceName())
+		return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+	}
+	if chosen, ok := s.cabOfTheAmpMake(); ok {
+		s.note("the %s names no bass cabinet, so %s, the cabinet of the amp's own make, stands in",
+			s.deviceName(), chosen.Name)
+		return xchange.Block{Model: chosen.Name, BasedOn: chosen.Ref, Role: xchange.RoleCab, Enabled: true}, true, nil
+	}
+	s.note("the %s names no bass cabinet, so the cabinet stays as the device sets it", s.deviceName())
+	return xchange.Block{}, false, nil
 }
 
 // namedBassAmp is the first bass amp whose own name says it is one. A model the

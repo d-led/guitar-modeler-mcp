@@ -382,6 +382,56 @@ func cabBesideItsAmp(src, chosen, amp Ingredient, target []Ingredient) Ingredien
 	return best
 }
 
+// CabOfTheAmpMake is the cabinet a draft's amp implies, from the cabinets the
+// target catalog names. The amp states the hardware it stands for, so the cabinet
+// that names the same make is the speaker it was played through, and the one that
+// shares a model word as well is nearer still. The amp's own speaker count breaks
+// what is left.
+//
+// False when no cabinet names a make the amp names, which is not a failure to
+// look hard enough: a catalog can call its cabinets by voicing only - the THR's
+// "American 2x12" - and then nothing in it says whose speaker is in the box.
+// "American" is not the word "Fender", and reading it as one would be inventing
+// the pairing the catalog declined to state.
+func CabOfTheAmpMake(amp Ingredient, cabinets []Ingredient) (Ingredient, bool) {
+	ampWords := HardwareWords(amp.Name + " " + amp.Ref)
+	class := CabClass(amp.Name, amp.Ref)
+	var best Ingredient
+	bestShared := 0
+	for _, cab := range cabinets {
+		if cab.Kind != KindCab {
+			continue
+		}
+		cabWords := HardwareWords(cab.Name + " " + cab.Ref)
+		if !namesSharedMake(ampWords, cabWords) {
+			continue
+		}
+		shared := SharedHardware(ampWords, cabWords)
+		if class != "" && CabClass(cab.Name, cab.Ref) == class {
+			shared++
+		}
+		if shared > bestShared {
+			best, bestShared = cab, shared
+		}
+	}
+	if best.Name == "" {
+		return Ingredient{}, false
+	}
+	return best, true
+}
+
+// namesSharedMake reports whether two descriptions name a common make, which is
+// the claim a cabinet is picked on. A shared model word alone is not enough: two
+// catalogs can call an unrelated speaker "vintage" without naming a maker.
+func namesSharedMake(left, right map[string]bool) bool {
+	for word := range left {
+		if right[word] && IsBrand(word) {
+			return true
+		}
+	}
+	return false
+}
+
 // sharesMake reports whether a cabinet and the model it matched state a common
 // make, which means the match already knows whose speaker it is.
 func sharesMake(src, chosen Ingredient) bool {
