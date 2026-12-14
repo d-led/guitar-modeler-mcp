@@ -245,14 +245,72 @@ func sameModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
 // and "82 Lead 800" both name the Marshall JCM800. A designation cannot be prose,
 // so a GP-200 delay described as a "tube-driven tape echo" does not become a tape
 // echo by its description alone.
+//
+// A catalog can name that hardware more than once, once per channel - the
+// Gigboard lists the Peavey 5150 II as 99 PV51 II Clean, Crunch and Lead, the
+// Mooer as PV 5050 CL and DS - so the gain character says which channel was
+// played. Where the target has no channel with that gain, the nearest it has is
+// taken: a crunch tone on a two-channel 5150 belongs on the drive channel, not on
+// the clean one. Between two channels equally close, the one naming more of the
+// source's hardware wins, so an EVH-modeled amp reaches the model of an EVH rather
+// than of the Peavey it is derived from. A source that states no gain character has
+// nothing to choose by, and the target keeps its own order rather than claiming to
+// know.
 func sameHardwareModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
 	wanted := designations(src.Name + " " + src.Ref)
+	sourceBrands := brandWords(src.Name + " " + src.Ref)
+	played, told := gainRanks[GainOf(src.Tags)]
+	var best Ingredient
+	bestDistance, bestShared := 0, 0
 	for _, t := range target {
-		if src.Kind == t.Kind && SharedHardware(wanted, designations(t.Name+" "+t.Ref)) > 0 {
+		named := designations(t.Name + " " + t.Ref)
+		if src.Kind != t.Kind || SharedHardware(wanted, named) == 0 {
+			continue
+		}
+		if !told {
 			return t, true
 		}
+		distance := furthestChannel
+		if rank, ok := gainRanks[GainOf(t.Tags)]; ok {
+			distance = rankDistance(played, rank)
+		}
+		shared := SharedHardware(sourceBrands, brandWords(t.Name+" "+t.Ref))
+		if best.Name == "" || distance < bestDistance || (distance == bestDistance && shared > bestShared) {
+			best, bestDistance, bestShared = t, distance, shared
+		}
 	}
-	return Ingredient{}, false
+	return best, best.Name != ""
+}
+
+// brandWords keeps the words that name a make, however short. "EVH" is three
+// letters, and HardwareWords drops those, but it is still who made the amplifier,
+// and it is what tells the model of an EVH from the model of the Peavey it derives
+// from.
+func brandWords(text string) map[string]bool {
+	out := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(text), notWord) {
+		if IsBrand(word) {
+			out[word] = true
+		}
+	}
+	return out
+}
+
+// gainRanks orders the gain characters from the cleanest to the most driven, so
+// one target channel can be read as nearer or further from the one played.
+var gainRanks = map[string]int{"clean": 0, "edge": 1, "crunch": 2, "highgain": 3}
+
+// furthestChannel is the distance of a channel that states no gain character at
+// all: further than any channel that does, and still choosable when it is the only
+// one the target has.
+const furthestChannel = 4
+
+// rankDistance is how far apart two gain characters are on the ladder above.
+func rankDistance(a, b int) int {
+	if a > b {
+		return a - b
+	}
+	return b - a
 }
 
 // designations keeps the hardware words that are model designations.
