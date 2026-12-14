@@ -39,8 +39,8 @@ Available Commands:
   validate     Say whether a preset's chain will play as drawn, and why not
 
 Flags:
-  -h, --help      help for guitar-modeler-mcp
-  -v, --version   version for guitar-modeler-mcp
+  -h, --help[=true|false]      help for guitar-modeler-mcp
+  -v, --version[=true|false]   version for guitar-modeler-mcp
 
 Use "guitar-modeler-mcp [command] --help" for more information about a command.
 ```
@@ -60,18 +60,18 @@ Usage:
   guitar-modeler-mcp analyze <file.wav> [flags]
 
 Flags:
-      --channel string      channel to read: mix (default), left, right or side (L-R, which cancels centred bass and drums)
-      --describe            print the recording's shape (timeline, stops, envelope repeat lags) and delivery level without measuring a tone
-      --duration float      analyse only this many seconds after --start (0 = to the end)
-      --estimate-only       print the runtime estimate without analysing
-  -h, --help                help for analyze
-      --input string        capture kind: di, amp, mic, or mix (mix skips pitch and pickup)
-      --max-seconds float   refuse a sample whose estimated analysis time exceeds this many seconds (default 90)
-      --note string         free-form note about the sample
-      --pickup string       pickup used: bridge, middle or neck
-      --recipe              print the device-independent recipe instead of the raw profile
-      --start float         skip this many seconds from the beginning
-      --suggest             print the front-panel knobs the profile implies, with reasons, caveats and a per-device view
+      --channel string               channel to read: mix (default), left, right or side (L-R, which cancels centred bass and drums)
+      --describe[=true|false]        print the recording's shape (timeline, stops, envelope repeat lags) and delivery level without measuring a tone
+      --duration float               analyse only this many seconds after --start (0 = to the end)
+      --estimate-only[=true|false]   print the runtime estimate without analysing
+  -h, --help[=true|false]            help for analyze
+      --input string                 capture kind: di, amp, mic, or mix (mix skips pitch and pickup)
+      --max-seconds float            refuse a sample whose estimated analysis time exceeds this many seconds (default 90)
+      --note string                  free-form note about the sample
+      --pickup string                pickup used: bridge, middle or neck
+      --recipe[=true|false]          print the device-independent recipe instead of the raw profile
+      --start float                  skip this many seconds from the beginning
+      --suggest[=true|false]         print the front-panel knobs the profile implies, with reasons, caveats and a per-device view
 ```
 
 ## `guitar-modeler-mcp catalog`
@@ -93,7 +93,7 @@ Available Commands:
   variants      List the other models in the same family as an effect
 
 Flags:
-  -h, --help   help for catalog
+  -h, --help[=true|false]   help for catalog
 
 Use "guitar-modeler-mcp catalog [command] --help" for more information about a command.
 ```
@@ -107,7 +107,7 @@ Usage:
   guitar-modeler-mcp catalog amps [query] [flags]
 
 Flags:
-  -h, --help   help for amps
+  -h, --help[=true|false]   help for amps
 ```
 
 ## `guitar-modeler-mcp catalog cabs`
@@ -119,7 +119,7 @@ Usage:
   guitar-modeler-mcp catalog cabs [query] [flags]
 
 Flags:
-  -h, --help   help for cabs
+  -h, --help[=true|false]   help for cabs
 ```
 
 ## `guitar-modeler-mcp catalog fx`
@@ -132,7 +132,7 @@ Usage:
 
 Flags:
       --category catalog fx-categories   only list effects in this category (see catalog fx-categories)
-  -h, --help                             help for fx
+  -h, --help[=true|false]                help for fx
       --query string                     filter effects by name, category, description or capability (e.g. "pitch shift")
 ```
 
@@ -145,7 +145,7 @@ Usage:
   guitar-modeler-mcp catalog fx-categories [flags]
 
 Flags:
-  -h, --help   help for fx-categories
+  -h, --help[=true|false]   help for fx-categories
 ```
 
 ## `guitar-modeler-mcp catalog mics`
@@ -157,7 +157,7 @@ Usage:
   guitar-modeler-mcp catalog mics [query] [flags]
 
 Flags:
-  -h, --help   help for mics
+  -h, --help[=true|false]   help for mics
 ```
 
 ## `guitar-modeler-mcp catalog params`
@@ -169,7 +169,7 @@ Usage:
   guitar-modeler-mcp catalog params <module> [flags]
 
 Flags:
-  -h, --help   help for params
+  -h, --help[=true|false]   help for params
 ```
 
 ## `guitar-modeler-mcp catalog presets`
@@ -181,7 +181,7 @@ Usage:
   guitar-modeler-mcp catalog presets <module> [flags]
 
 Flags:
-  -h, --help   help for presets
+  -h, --help[=true|false]   help for presets
 ```
 
 ## `guitar-modeler-mcp catalog variants`
@@ -193,7 +193,7 @@ Usage:
   guitar-modeler-mcp catalog variants <module> [flags]
 
 Flags:
-  -h, --help   help for variants
+  -h, --help[=true|false]   help for variants
 ```
 
 ## `guitar-modeler-mcp chat`
@@ -214,21 +214,21 @@ Examples:
   guitar-modeler-mcp chat --out ./out
 
 Flags:
-      --amp string          amp model to use instead of the one the gain class picks
-      --bpm float           the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
-      --cab string          cabinet model to use instead of the catalog's first
-  -d, --device string       target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
-      --division string     note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
-      --echo string         echo: no echo, slapback, in tempo or wash
-  -g, --gain string         gain character: clean, edge, crunch, highgain or bass
-  -h, --help                help for chat
-      --instrument string   instrument: guitar or bass
-      --ir-only             write only the neutral preset, no device file
-  -m, --model string        device model, where the device has more than one (mooer: GE150)
-  -n, --name string         preset name (default: the gain and the space)
-  -o, --out string          output directory (default: the current directory)
-      --room string         space: no room, small room, plate, hall or big hall
-      --say string          understand one sentence, then write the preset it describes
+      --amp string             amp model to use instead of the one the gain class picks
+      --bpm float              the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
+      --cab string             cabinet model to use instead of the catalog's first
+  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
+      --division string        note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
+      --echo string            echo: no echo, slapback, in tempo or wash
+  -g, --gain string            gain character: clean, edge, crunch, highgain or bass
+  -h, --help[=true|false]      help for chat
+      --instrument string      instrument: guitar or bass
+      --ir-only[=true|false]   write only the neutral preset, no device file
+  -m, --model string           device model, where the device has more than one (mooer: GE150)
+  -n, --name string            preset name (default: the gain and the space)
+  -o, --out string             output directory (default: the current directory)
+      --room string            space: no room, small room, plate, hall or big hall
+      --say string             understand one sentence, then write the preset it describes
 ```
 
 ## `guitar-modeler-mcp compare`
@@ -242,7 +242,7 @@ Usage:
 Flags:
       --channel string      channel to read in both files: mix (default), left, right or side
       --duration float      compare only this many seconds after --start (0 = to the end)
-  -h, --help                help for compare
+  -h, --help[=true|false]   help for compare
       --input string        capture kind of both files: di, amp, mic, or mix (mix skips pitch and pickup)
       --max-seconds float   refuse a file whose estimated analysis time exceeds this many seconds (default 90)
       --pickup string       pickup used in both files: bridge, middle or neck
@@ -265,7 +265,7 @@ Available Commands:
   zsh         Generate the autocompletion script for zsh
 
 Flags:
-  -h, --help   help for completion
+  -h, --help[=true|false]   help for completion
 
 Use "guitar-modeler-mcp completion [command] --help" for more information about a command.
 ```
@@ -298,8 +298,8 @@ Usage:
   guitar-modeler-mcp completion bash
 
 Flags:
-  -h, --help              help for bash
-      --no-descriptions   disable completion descriptions
+  -h, --help[=true|false]              help for bash
+      --no-descriptions[=true|false]   disable completion descriptions
 ```
 
 ## `guitar-modeler-mcp completion fish`
@@ -321,8 +321,8 @@ Usage:
   guitar-modeler-mcp completion fish [flags]
 
 Flags:
-  -h, --help              help for fish
-      --no-descriptions   disable completion descriptions
+  -h, --help[=true|false]              help for fish
+      --no-descriptions[=true|false]   disable completion descriptions
 ```
 
 ## `guitar-modeler-mcp completion powershell`
@@ -341,8 +341,8 @@ Usage:
   guitar-modeler-mcp completion powershell [flags]
 
 Flags:
-  -h, --help              help for powershell
-      --no-descriptions   disable completion descriptions
+  -h, --help[=true|false]              help for powershell
+      --no-descriptions[=true|false]   disable completion descriptions
 ```
 
 ## `guitar-modeler-mcp completion zsh`
@@ -375,8 +375,8 @@ Usage:
   guitar-modeler-mcp completion zsh [flags]
 
 Flags:
-  -h, --help              help for zsh
-      --no-descriptions   disable completion descriptions
+  -h, --help[=true|false]              help for zsh
+      --no-descriptions[=true|false]   disable completion descriptions
 ```
 
 ## `guitar-modeler-mcp configure`
@@ -390,20 +390,20 @@ Usage:
   guitar-modeler-mcp configure [flags]
 
 Flags:
-      --amp string          amp model to use instead of the one the gain class picks
-      --bpm float           the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
-      --cab string          cabinet model to use instead of the catalog's first
-  -d, --device string       target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
-      --division string     note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
-      --echo string         echo: no echo, slapback, in tempo or wash
-  -g, --gain string         gain character: clean, edge, crunch, highgain or bass
-  -h, --help                help for configure
-      --instrument string   instrument: guitar or bass
-      --ir-only             write only the neutral preset, no device file
-  -m, --model string        device model, where the device has more than one (mooer: GE150)
-  -n, --name string         preset name (default: the gain and the space)
-  -o, --out string          output directory (default: the current directory)
-      --room string         space: no room, small room, plate, hall or big hall
+      --amp string             amp model to use instead of the one the gain class picks
+      --bpm float              the song's tempo in beats per minute: an echo in tempo is measured against it, and a device with a tempo field stores it
+      --cab string             cabinet model to use instead of the catalog's first
+  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows
+      --division string        note value for an echo in tempo: quarter note, dotted eighth, eighth note, eighth triplet or sixteenth note
+      --echo string            echo: no echo, slapback, in tempo or wash
+  -g, --gain string            gain character: clean, edge, crunch, highgain or bass
+  -h, --help[=true|false]      help for configure
+      --instrument string      instrument: guitar or bass
+      --ir-only[=true|false]   write only the neutral preset, no device file
+  -m, --model string           device model, where the device has more than one (mooer: GE150)
+  -n, --name string            preset name (default: the gain and the space)
+  -o, --out string             output directory (default: the current directory)
+      --room string            space: no room, small room, plate, hall or big hall
 ```
 
 ## `guitar-modeler-mcp decode`
@@ -415,8 +415,8 @@ Usage:
   guitar-modeler-mcp decode <file.rig> [flags]
 
 Flags:
-  -h, --help   help for decode
-      --raw    print the full raw document instead of the summarized chain
+  -h, --help[=true|false]   help for decode
+      --raw[=true|false]    print the full raw document instead of the summarized chain
 ```
 
 ## `guitar-modeler-mcp design`
@@ -441,7 +441,7 @@ Flags:
       --device string         target device (currently only gigboard is supported) (default "gigboard")
       --footswitches string   footswitch assignments as a JSON array, e.g. '[{"module":"Wham"}]'
       --fx string             effects as a JSON array
-  -h, --help                  help for design
+  -h, --help[=true|false]     help for design
       --input-gain float      input gain in dB
       --mic string            mic: device model or description
       --mic2 string           mic for the second amp path
@@ -472,7 +472,7 @@ Available Commands:
   list        List supported devices
 
 Flags:
-  -h, --help   help for device
+  -h, --help[=true|false]   help for device
 
 Use "guitar-modeler-mcp device [command] --help" for more information about a command.
 ```
@@ -486,7 +486,7 @@ Usage:
   guitar-modeler-mcp device list [flags]
 
 Flags:
-  -h, --help   help for list
+  -h, --help[=true|false]   help for list
 ```
 
 ## `guitar-modeler-mcp diff`
@@ -498,7 +498,7 @@ Usage:
   guitar-modeler-mcp diff <a.rig> <b.rig> [flags]
 
 Flags:
-  -h, --help   help for diff
+  -h, --help[=true|false]   help for diff
 ```
 
 ## `guitar-modeler-mcp fx-placement`
@@ -510,7 +510,7 @@ Usage:
   guitar-modeler-mcp fx-placement [flags]
 
 Flags:
-  -h, --help   help for fx-placement
+  -h, --help[=true|false]   help for fx-placement
 ```
 
 ## `guitar-modeler-mcp help`
@@ -523,7 +523,7 @@ Usage:
   guitar-modeler-mcp help [command] [flags]
 
 Flags:
-  -h, --help   help for help
+  -h, --help[=true|false]   help for help
 ```
 
 ## `guitar-modeler-mcp level`
@@ -535,8 +535,8 @@ Usage:
   guitar-modeler-mcp level <file.rig> [flags]
 
 Flags:
-  -h, --help           help for level
-      --target float   target output level in dB (default 0 = unity)
+  -h, --help[=true|false]   help for level
+      --target float        target output level in dB (default 0 = unity)
 ```
 
 ## `guitar-modeler-mcp map`
@@ -548,12 +548,12 @@ Usage:
   guitar-modeler-mcp map <file> [flags]
 
 Flags:
-      --from string     source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
-  -h, --help            help for map
-      --model string    Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro; default ge150pro)
-      --out string      output directory (default ".")
-      --serial string   Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
-      --to string       target device (gigboard, mooer, gp200, thr or wazaair; mooer for a .rig source and gigboard for any other when omitted)
+      --from string         source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
+  -h, --help[=true|false]   help for map
+      --model string        Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro; default ge150pro)
+      --out string          output directory (default ".")
+      --serial string       Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
+      --to string           target device (gigboard, mooer, gp200, thr or wazaair; mooer for a .rig source and gigboard for any other when omitted)
 ```
 
 ## `guitar-modeler-mcp mcp`
@@ -569,7 +569,7 @@ Available Commands:
   uninstall   Remove this server from an MCP client's config
 
 Flags:
-  -h, --help   help for mcp
+  -h, --help[=true|false]   help for mcp
 
 Use "guitar-modeler-mcp mcp [command] --help" for more information about a command.
 ```
@@ -589,10 +589,10 @@ Examples:
   guitar-modeler-mcp mcp install --print              # show config without writing
 
 Flags:
-      --command string   override the server command (defaults to this executable)
-  -h, --help             help for install
-      --print            print the config instead of writing it
-      --target string    where to install: vscode (user profile), workspace, or claude (default "vscode")
+      --command string       override the server command (defaults to this executable)
+  -h, --help[=true|false]    help for install
+      --print[=true|false]   print the config instead of writing it
+      --target string        where to install: vscode (user profile), workspace, or claude (default "vscode")
 ```
 
 ## `guitar-modeler-mcp mcp uninstall`
@@ -604,8 +604,8 @@ Usage:
   guitar-modeler-mcp mcp uninstall [flags]
 
 Flags:
-  -h, --help            help for uninstall
-      --target string   where to uninstall: vscode (user profile), workspace, or claude (default "vscode")
+  -h, --help[=true|false]   help for uninstall
+      --target string       where to uninstall: vscode (user profile), workspace, or claude (default "vscode")
 ```
 
 ## `guitar-modeler-mcp models`
@@ -617,8 +617,8 @@ Usage:
   guitar-modeler-mcp models <device> [words...] [flags]
 
 Flags:
-  -h, --help          help for models
-      --kind string   restrict to amp (with the bass amps), cab or fx
+  -h, --help[=true|false]   help for models
+      --kind string         restrict to amp (with the bass amps), cab or fx
 ```
 
 ## `guitar-modeler-mcp read`
@@ -630,9 +630,9 @@ Usage:
   guitar-modeler-mcp read <preset> [flags]
 
 Flags:
-  -d, --device string   source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, quad-cortex, ir
-  -h, --help            help for read
-      --serial string   the Quad Cortex unit's serial, which its .pb files need
+  -d, --device string       source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, quad-cortex, ir
+  -h, --help[=true|false]   help for read
+      --serial string       the Quad Cortex unit's serial, which its .pb files need
 ```
 
 ## `guitar-modeler-mcp recipe`
@@ -651,7 +651,7 @@ Available Commands:
   show        Show one recipe in full
 
 Flags:
-  -h, --help                  help for recipe
+  -h, --help[=true|false]     help for recipe
   -l, --library stringArray   additional library file to search and apply from (repeatable)
 
 Use "guitar-modeler-mcp recipe [command] --help" for more information about a command.
@@ -666,16 +666,16 @@ Usage:
   guitar-modeler-mcp recipe apply <name> [flags]
 
 Flags:
-      --amp string       amp model to use instead of the one the gain class picks
-      --cab string       cabinet model to use instead of the catalog's first
-      --channel string   channel to read when --from is given: mix (default), left, right or side
-  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
-      --from string      recording to take the front-panel knobs from
-  -h, --help             help for apply
-      --ir-only          write only the neutral preset, no device file
-  -m, --model string     device model, where the device has more than one (mooer: GE150)
-  -n, --name string      preset name (default: the recipe's name)
-  -o, --out string       output directory (default: the current directory)
+      --amp string             amp model to use instead of the one the gain class picks
+      --cab string             cabinet model to use instead of the catalog's first
+      --channel string         channel to read when --from is given: mix (default), left, right or side
+  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
+      --from string            recording to take the front-panel knobs from
+  -h, --help[=true|false]      help for apply
+      --ir-only[=true|false]   write only the neutral preset, no device file
+  -m, --model string           device model, where the device has more than one (mooer: GE150)
+  -n, --name string            preset name (default: the recipe's name)
+  -o, --out string             output directory (default: the current directory)
 
 Global Flags:
   -l, --library stringArray   additional library file to search and apply from (repeatable)
@@ -690,13 +690,13 @@ Usage:
   guitar-modeler-mcp recipe harvest <preset> [flags]
 
 Flags:
-      --catalog string    device catalog to place the models against, when the file is a neutral preset rather than a device's own
-  -d, --device string     source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, quad-cortex, ir
-  -h, --help              help for harvest
-  -n, --name string       name for the entry (default: the preset's own name)
-  -o, --out string        library file to add the entry to (created if absent)
-      --serial string     the Quad Cortex unit's serial, which its .pb files need
-      --tag stringArray   tags to add beyond the gain class and the effects (repeatable)
+      --catalog string      device catalog to place the models against, when the file is a neutral preset rather than a device's own
+  -d, --device string       source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, quad-cortex, ir
+  -h, --help[=true|false]   help for harvest
+  -n, --name string         name for the entry (default: the preset's own name)
+  -o, --out string          library file to add the entry to (created if absent)
+      --serial string       the Quad Cortex unit's serial, which its .pb files need
+      --tag stringArray     tags to add beyond the gain class and the effects (repeatable)
 
 Global Flags:
   -l, --library stringArray   additional library file to search and apply from (repeatable)
@@ -711,7 +711,7 @@ Usage:
   guitar-modeler-mcp recipe list [words...] [flags]
 
 Flags:
-  -h, --help   help for list
+  -h, --help[=true|false]   help for list
 
 Global Flags:
   -l, --library stringArray   additional library file to search and apply from (repeatable)
@@ -726,7 +726,7 @@ Usage:
   guitar-modeler-mcp recipe search [words...] [flags]
 
 Flags:
-  -h, --help   help for search
+  -h, --help[=true|false]   help for search
 
 Global Flags:
   -l, --library stringArray   additional library file to search and apply from (repeatable)
@@ -741,7 +741,7 @@ Usage:
   guitar-modeler-mcp recipe show <name> [flags]
 
 Flags:
-  -h, --help   help for show
+  -h, --help[=true|false]   help for show
 
 Global Flags:
   -l, --library stringArray   additional library file to search and apply from (repeatable)
@@ -756,10 +756,10 @@ Usage:
   guitar-modeler-mcp report [rig file] [flags]
 
 Flags:
-  -h, --help          help for report
-      --note string   note annotation
-      --out string    output directory (default: same as the rig file)
-      --rig string    path to the .rig file
+  -h, --help[=true|false]   help for report
+      --note string         note annotation
+      --out string          output directory (default: same as the rig file)
+      --rig string          path to the .rig file
 ```
 
 ## `guitar-modeler-mcp search`
@@ -771,8 +771,8 @@ Usage:
   guitar-modeler-mcp search <query> [flags]
 
 Flags:
-  -h, --help          help for search
-      --kind string   restrict to amp, cab, mic or fx
+  -h, --help[=true|false]   help for search
+      --kind string         restrict to amp, cab, mic or fx
 ```
 
 ## `guitar-modeler-mcp serve`
@@ -784,7 +784,7 @@ Usage:
   guitar-modeler-mcp serve [flags]
 
 Flags:
-  -h, --help   help for serve
+  -h, --help[=true|false]   help for serve
 ```
 
 ## `guitar-modeler-mcp setlist`
@@ -799,9 +799,9 @@ Examples:
   guitar-modeler-mcp setlist --name "Ballad" --out Setlists Rigs/clean.rig Rigs/drive.rig Rigs/solo.rig
 
 Flags:
-  -h, --help          help for setlist
-      --name string   setlist name (required)
-      --out string    output directory (default ".")
+  -h, --help[=true|false]   help for setlist
+      --name string         setlist name (required)
+      --out string          output directory (default ".")
 ```
 
 ## `guitar-modeler-mcp sketch`
@@ -817,17 +817,17 @@ Usage:
   guitar-modeler-mcp sketch <file.wav> [flags]
 
 Flags:
-      --amp string       amp model to use instead of the one the gain class picks
-      --cab string       cabinet model to use instead of the catalog's first
-      --channel string   channel to read: mix (default), left, right or side
-  -d, --device string    target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
-      --duration float   analyze only this many seconds after --start (0 = to the end)
-  -h, --help             help for sketch
-      --ir-only          write only the neutral preset, no device file
-  -m, --model string     device model, where the device has more than one (mooer: GE150)
-  -n, --name string      preset name (default: the recording's file name)
-  -o, --out string       output directory (default: the recording's own)
-      --start float      skip this many seconds from the beginning
+      --amp string             amp model to use instead of the one the gain class picks
+      --cab string             cabinet model to use instead of the catalog's first
+      --channel string         channel to read: mix (default), left, right or side
+  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
+      --duration float         analyze only this many seconds after --start (0 = to the end)
+  -h, --help[=true|false]      help for sketch
+      --ir-only[=true|false]   write only the neutral preset, no device file
+  -m, --model string           device model, where the device has more than one (mooer: GE150)
+  -n, --name string            preset name (default: the recording's file name)
+  -o, --out string             output directory (default: the recording's own)
+      --start float            skip this many seconds from the beginning
 ```
 
 ## `guitar-modeler-mcp thr`
@@ -842,7 +842,7 @@ Available Commands:
   card        Write the THR setup card, and the .thrl6p for the THR-II
 
 Flags:
-  -h, --help   help for thr
+  -h, --help[=true|false]   help for thr
 
 Use "guitar-modeler-mcp thr [command] --help" for more information about a command.
 ```
@@ -856,41 +856,41 @@ Usage:
   guitar-modeler-mcp thr card [flags]
 
 Flags:
-      --amp string            amp selector position, e.g. "CLEAN CLASSIC" (accepts "Twin Reverb")
-      --bass int              amp bass (0-100) (default -1)
-      --cab string            THR-II cabinet, e.g. "American 2x12"
-      --comp-level int        compressor level (0-100) (default -1)
-      --comp-sustain int      compressor sustain (0-100) (default -1)
-      --compressor            switch the app compressor on
-      --echo string           ECHO: Tape or "Digital Delay"
-      --echo-bass int         ECHO bass (0-100) (default -1)
-      --echo-feedback int     ECHO feedback (0-100) (default -1)
-      --echo-mix int          ECHO mix (0-100) (default -1)
-      --echo-time int         ECHO time in milliseconds (default -1)
-      --echo-treble int       ECHO treble (0-100) (default -1)
-      --gain int              amp drive (0-100) (default -1)
-      --gate-decay int        noise gate decay (0-100) (default -1)
-      --gate-threshold int    noise gate threshold (0-100) (default -1)
-  -h, --help                  help for card
-      --master int            amp master (0-100) (default -1)
-      --mid int               amp middle (0-100) (default -1)
-      --mod string            EFFECT: CHORUS, FLANGER, PHASER or TREMOLO
-      --mod-depth int         EFFECT depth (0-100) (default -1)
-      --mod-feedback int      EFFECT feedback (0-100) (default -1)
-      --mod-mix int           EFFECT mix (0-100) (default -1)
-      --mod-predelay int      EFFECT pre-delay (0-100) (default -1)
-      --mod-speed int         EFFECT speed (0-100) (default -1)
-      --model string          THR model: thr (THR-II), thr10, thr10c or thr10x (default "thr")
-      --name string           patch name
-      --noise-gate            switch the app noise gate on
-      --note string           prose for the bottom of the card
-      --out string            output directory (default ".")
-      --reverb string         REVERB: Plate, Hall, Spring or Room
-      --reverb-decay int      REVERB length (0-100) (default -1)
-      --reverb-mix int        REVERB mix (0-100); the wet amount (default -1)
-      --reverb-predelay int   REVERB pre-delay in milliseconds (Hall, Plate, Room) (default -1)
-      --reverb-tone int       REVERB tone (0-100) (default -1)
-      --treble int            amp treble (0-100) (default -1)
+      --amp string                amp selector position, e.g. "CLEAN CLASSIC" (accepts "Twin Reverb")
+      --bass int                  amp bass (0-100) (default -1)
+      --cab string                THR-II cabinet, e.g. "American 2x12"
+      --comp-level int            compressor level (0-100) (default -1)
+      --comp-sustain int          compressor sustain (0-100) (default -1)
+      --compressor[=true|false]   switch the app compressor on
+      --echo string               ECHO: Tape or "Digital Delay"
+      --echo-bass int             ECHO bass (0-100) (default -1)
+      --echo-feedback int         ECHO feedback (0-100) (default -1)
+      --echo-mix int              ECHO mix (0-100) (default -1)
+      --echo-time int             ECHO time in milliseconds (default -1)
+      --echo-treble int           ECHO treble (0-100) (default -1)
+      --gain int                  amp drive (0-100) (default -1)
+      --gate-decay int            noise gate decay (0-100) (default -1)
+      --gate-threshold int        noise gate threshold (0-100) (default -1)
+  -h, --help[=true|false]         help for card
+      --master int                amp master (0-100) (default -1)
+      --mid int                   amp middle (0-100) (default -1)
+      --mod string                EFFECT: CHORUS, FLANGER, PHASER or TREMOLO
+      --mod-depth int             EFFECT depth (0-100) (default -1)
+      --mod-feedback int          EFFECT feedback (0-100) (default -1)
+      --mod-mix int               EFFECT mix (0-100) (default -1)
+      --mod-predelay int          EFFECT pre-delay (0-100) (default -1)
+      --mod-speed int             EFFECT speed (0-100) (default -1)
+      --model string              THR model: thr (THR-II), thr10, thr10c or thr10x (default "thr")
+      --name string               patch name
+      --noise-gate[=true|false]   switch the app noise gate on
+      --note string               prose for the bottom of the card
+      --out string                output directory (default ".")
+      --reverb string             REVERB: Plate, Hall, Spring or Room
+      --reverb-decay int          REVERB length (0-100) (default -1)
+      --reverb-mix int            REVERB mix (0-100); the wet amount (default -1)
+      --reverb-predelay int       REVERB pre-delay in milliseconds (Hall, Plate, Room) (default -1)
+      --reverb-tone int           REVERB tone (0-100) (default -1)
+      --treble int                amp treble (0-100) (default -1)
 ```
 
 ## `guitar-modeler-mcp translate`
@@ -907,7 +907,7 @@ Available Commands:
   mic         Translate a microphone description
 
 Flags:
-  -h, --help   help for translate
+  -h, --help[=true|false]   help for translate
 
 Use "guitar-modeler-mcp translate [command] --help" for more information about a command.
 ```
@@ -921,7 +921,7 @@ Usage:
   guitar-modeler-mcp translate amp <query> [flags]
 
 Flags:
-  -h, --help   help for amp
+  -h, --help[=true|false]   help for amp
 ```
 
 ## `guitar-modeler-mcp translate cab`
@@ -933,7 +933,7 @@ Usage:
   guitar-modeler-mcp translate cab <query> [flags]
 
 Flags:
-  -h, --help   help for cab
+  -h, --help[=true|false]   help for cab
 ```
 
 ## `guitar-modeler-mcp translate mic`
@@ -945,7 +945,7 @@ Usage:
   guitar-modeler-mcp translate mic <query> [flags]
 
 Flags:
-  -h, --help   help for mic
+  -h, --help[=true|false]   help for mic
 ```
 
 ## `guitar-modeler-mcp validate`
@@ -957,6 +957,6 @@ Usage:
   guitar-modeler-mcp validate <preset> [flags]
 
 Flags:
-  -h, --help   help for validate
+  -h, --help[=true|false]   help for validate
 ```
 
