@@ -43,9 +43,10 @@ func (d Device) Caveats(s Spec) []string {
 // quieter than the unit's own patches.
 func loudnessCaveat(ampType string) string {
 	base := "The .thrl6p has no output level: the tone's loudness is the amp's Drive and Master plus the " +
-		"compressor's Level, and nothing else in the file can compensate (the panel MASTER VOLUME is the " +
-		"same for every preset, so it cannot explain a difference between them). Derive these for the THR " +
-		"instead of copying the source's values."
+		"compressor's Level, and nothing else in the file can compensate (the front panel's GUITAR OUTPUT " +
+		"knob, the app's Guitar Vol, is device state outside the file and the same for every preset, so it " +
+		"cannot explain a difference between them). Derive these for the THR instead of copying the source's " +
+		"values."
 	if ampType != ampTypeBass {
 		return base
 	}

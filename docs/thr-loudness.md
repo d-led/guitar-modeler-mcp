@@ -5,10 +5,11 @@ is built *inside* the tone, and the three traps below are what make a preset
 sound quiet next to the unit's own patches.
 
 **A THR tone's loudness is the amp's Drive and Master plus the compressor's
-Level: the `.thrl6p` has no output level at all.** The panel MASTER VOLUME is
-the same for every preset, so it cannot explain a preset sounding quiet next to
-the others — the level must be built *inside* the tone. Three traps, in the
-order they bite:
+Level: the `.thrl6p` has no output level at all.** The front panel's GUITAR
+OUTPUT knob (the app's Guitar Vol) is device state outside the file and the
+same for every preset, so it cannot explain a preset sounding quiet next to the
+others — the level must be built *inside* the tone. Three traps, in the order
+they bite:
 
 1. **The app compressor eats level.** RedComp is Dyna-Comp style: Sustain
    squashes harder *and* drops the output, so a high-Sustain/low-Level
