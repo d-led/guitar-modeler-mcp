@@ -11,6 +11,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
@@ -137,12 +138,41 @@ func blockFor(slot string, modules map[string]rig.SummaryModule) (xchange.Block,
 	}
 	module, known := modules[slot]
 	role := roleOf(slot, module.Params)
+	model := modelOf(slot, module.Params, role)
 	return xchange.Block{
-		Model:   modelOf(slot, module.Params, role),
+		Model:   model,
+		BasedOn: hardwareOf(model, role),
 		Role:    role,
 		Enabled: known && module.On,
 		Params:  paramsOf(slot, module.Params),
 	}, true
+}
+
+// hardware is the catalog the decoder reads the "stands for" text from, built
+// once: one rig can hold eleven blocks and the index is the same for each.
+var hardware = sync.OnceValue(catalog.New)
+
+// hardwareOf is the real hardware a model stands for, which the neutral preset
+// carries so that a rig can be offered the same speaker or pedal on another
+// device. A model the catalog does not describe stands for nothing it can name,
+// and the block says so by carrying no text rather than a guess.
+func hardwareOf(model string, role xchange.Role) string {
+	c := hardware()
+	switch role {
+	case xchange.RoleAmp, xchange.RoleBassAmp:
+		if amp, ok := c.Amp(model); ok {
+			return amp.ModeledAfter
+		}
+	case xchange.RoleCab:
+		if cab, ok := c.Cab(model); ok {
+			return cab.ModeledAfter
+		}
+	default:
+		if fx, ok := c.FXByName(model); ok {
+			return fx.ModeledAfter
+		}
+	}
+	return ""
 }
 
 // roleOf classifies a module instance by its type, ignoring the " 2" a repeated

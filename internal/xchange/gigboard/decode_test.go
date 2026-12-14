@@ -294,3 +294,40 @@ func equal(a, b []string) bool {
 	}
 	return true
 }
+
+// TestDecodedBlocksKeepTheHardwareTheyStandFor: the neutral preset is the form
+// every device can be written from, and its contract is that each block keeps the
+// model it came from *and* the hardware that model stands for. A rig read as
+// 65 Black SR alone cannot be offered the Super Reverb it models.
+func TestDecodedBlocksKeepTheHardwareTheyStandFor(t *testing.T) {
+	preset := decodeRig(t, rig.Spec{
+		Name: "Hardware",
+		Blocks: []rig.Block{
+			ampBlock("65 Black SR"),
+			cabBlock("1x12 Black Panel Lux"),
+			{Type: "Green JRC-OD", Enabled: true},
+		},
+	})
+
+	for _, tc := range []struct{ model, want string }{
+		{"65 Black SR", "Fender Super Reverb Blackface Combo"},
+		{"1x12 Black Panel Lux", "Fender 64 Blackface Delux Reverb"},
+		{"Green JRC-OD", "Ibanez TS-808 Tube Screamer"},
+	} {
+		if got := basedOnOfBlock(t, preset, tc.model); got != tc.want {
+			t.Errorf("%s stands for %q, want the catalog's %q", tc.model, got, tc.want)
+		}
+	}
+}
+
+// basedOnOfBlock is the hardware text a decoded block carries.
+func basedOnOfBlock(t *testing.T, preset xchange.Preset, model string) string {
+	t.Helper()
+	for _, node := range preset.Graph.Nodes {
+		if node.Block != nil && node.Block.Model == model {
+			return node.Block.BasedOn
+		}
+	}
+	t.Fatalf("no block %q in %v", model, models(preset))
+	return ""
+}
