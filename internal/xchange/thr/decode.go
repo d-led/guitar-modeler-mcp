@@ -51,8 +51,15 @@ func ampBlock(spec device.Spec) xchange.Block {
 	if isBassCell(spec.Amp) {
 		role = xchange.RoleBassAmp
 	}
+	// The amp's own catalog entry says which hardware it models. It is what the
+	// neutral form can be paired on, so a preset read here can be planned onto
+	// another device by the amp it stands for rather than by its name.
+	basedOn := ""
+	if cell, ok := device.Default().Cell(spec.Amp); ok {
+		basedOn = cell.InspiredBy
+	}
 	return xchange.Block{
-		Model: spec.Amp, Role: role, Enabled: true,
+		Model: spec.Amp, BasedOn: basedOn, Role: role, Enabled: true,
 		Params: []xchange.Param{
 			percent("Gain", spec.AmpParams.Gain),
 			percent("Master", spec.AmpParams.Master),

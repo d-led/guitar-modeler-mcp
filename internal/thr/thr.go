@@ -315,6 +315,11 @@ func (d Device) defaultMode() string {
 }
 
 // ampCell returns the amp cell for a canonical name.
+// Cell is the amp cell the device carries under a model name. A caller that
+// holds a preset rather than a choice needs it to say which hardware the amp
+// stands for, which is what a mapping to another device pairs on.
+func (d Device) Cell(name string) (AmpCell, bool) { return d.ampCell(name) }
+
 func (d Device) ampCell(name string) (AmpCell, bool) {
 	for _, c := range d.Amps {
 		if strings.EqualFold(c.Name, name) {
