@@ -142,6 +142,11 @@ func fxFrom(ctx context.Context, s Signal, pitchHz float64) (FX, error) {
 	}
 	fx.GapLevelDB = EstimateGapLevel(s)
 	fx.TailDecayDBPerS = EstimateTailDecay(s)
+	partials, err := EstimateTailPartials(ctx, s)
+	if err != nil {
+		return FX{}, err
+	}
+	fx.TailPartials = partials
 	fx.TremoloRateHz, fx.TremoloDepth = EstimateTremolo(s)
 	fx.Unmeasured = unmeasuredEffects(s, fx)
 	if !fx.ReverbRT60S.Valid() {

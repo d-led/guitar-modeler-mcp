@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"sort"
 )
@@ -409,6 +410,65 @@ func tailEnd(envelope []float64, noteOff int, sampleRate int) int {
 		}
 	}
 	return len(envelope)
+}
+
+// tailPartialCount is how many of the tail's partials are reported. A chord
+// reads back as the few notes it is made of; more is a spectrum, not a tail.
+const tailPartialCount = 4
+
+// tailPartialFrame is the Welch frame the tail's spectrum is read with: long
+// enough to tell a bass note from the one a semitone above it.
+const tailPartialFrame = 16384
+
+// EstimateTailPartials reports what the tail is made of: the strongest
+// frequencies of the segment after the stop a reverb fit uses, loudest first
+// and relative to the loudest. A tail that is the note damped in the room reads
+// back as that note's own partials; a hum or a howl reads as one frequency the
+// note did not have. A take with no tail behind a stop has none to give.
+func EstimateTailPartials(ctx context.Context, s Signal) ([]TailPartial, error) {
+	envelope, stops, ok := reverbNoteOffs(s)
+	if !ok {
+		return nil, nil
+	}
+	for _, stop := range stops {
+		_, _, end, tailOK := tailSlope(envelope, stop, s.SampleRate)
+		if !tailOK || float64(end-stop)/float64(s.SampleRate) < tailMinSeconds {
+			continue
+		}
+		spectrum, err := SpectrumOf(ctx, Signal{SampleRate: s.SampleRate, Samples: s.Samples[stop:end]}, tailPartialFrame)
+		if err != nil {
+			return nil, err
+		}
+		return tailPartialsOf(spectrum), nil
+	}
+	return nil, nil
+}
+
+// tailPartialFloorDB is how far below the tail's loudest bin a frequency may
+// sit and still be one of its partials.
+const tailPartialFloorDB = -20
+
+// tailPartialsOf picks the partials out of a tail's spectrum, loudest first.
+func tailPartialsOf(spectrum Spectrum) []TailPartial {
+	if spectrum.empty() {
+		return nil
+	}
+	var partials []TailPartial
+	for bin := 1; bin < len(spectrum.PowerDB)-1; bin++ {
+		level := spectrum.PowerDB[bin]
+		if level <= spectrum.PowerDB[bin-1] || level < spectrum.PowerDB[bin+1] {
+			continue
+		}
+		if level < tailPartialFloorDB {
+			continue
+		}
+		partials = append(partials, TailPartial{Hz: spectrum.FreqHz(bin), DB: level})
+	}
+	sort.Slice(partials, func(a, b int) bool { return partials[a].DB > partials[b].DB })
+	if len(partials) > tailPartialCount {
+		partials = partials[:tailPartialCount]
+	}
+	return partials
 }
 
 // reverbDRR is the direct-to-tail level ratio in dB.

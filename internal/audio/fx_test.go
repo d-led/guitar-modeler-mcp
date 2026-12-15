@@ -338,6 +338,65 @@ func handMutedTail(sampleRate int, rt60 float64) []float64 {
 	return samples
 }
 
+func TestTheTailsPartialsAreTheNoteThatWasPlayed(t *testing.T) {
+	// What a tail is made of tells a room from a hum or a howl: behind a two-note
+	// chord the tail is those two frequencies, not one new source.
+	fx, err := fxFrom(context.Background(), signalAt(testRate, twoToneTail(testRate)), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(fx.TailPartials) < 2 {
+		t.Fatalf("tail partials = %+v, want the two frequencies still ringing", fx.TailPartials)
+	}
+	for _, want := range []float64{220, 330} {
+		if !hasPartialNear(fx.TailPartials, want, 15) {
+			t.Fatalf("tail partials = %+v, want one near %.0f Hz", fx.TailPartials, want)
+		}
+	}
+	if hasPartialNear(fx.TailPartials, 660, 15) {
+		t.Fatalf("tail partials = %+v, want no partial where the signal has none", fx.TailPartials)
+	}
+}
+
+func TestADryTakeHasNoTailPartials(t *testing.T) {
+	fx, err := fxFrom(context.Background(), signalAt(testRate, dryNoteThenFloor(testRate)), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(fx.TailPartials) != 0 {
+		t.Fatalf("tail partials = %+v, want none: the take stops dead onto its floor", fx.TailPartials)
+	}
+}
+
+// twoToneTail is two partials held for a second and a room behind them.
+func twoToneTail(sampleRate int) []float64 {
+	const noteSeconds, tailSeconds = 1.0, 2.0
+	samples := make([]float64, int((noteSeconds+tailSeconds)*float64(sampleRate)))
+	noteEnd := int(noteSeconds * float64(sampleRate))
+	for i := range samples {
+		t := float64(i) / float64(sampleRate)
+		level := 1.0
+		if i >= noteEnd {
+			level = 0.25 * math.Exp(-float64(i-noteEnd)/float64(sampleRate)/0.1)
+		}
+		samples[i] = level * (math.Sin(2*math.Pi*220*t) + 0.5*math.Sin(2*math.Pi*330*t))
+	}
+	normalize(samples, 0.8)
+	return samples
+}
+
+// hasPartialNear reports whether the partials hold one within the frequency.
+func hasPartialNear(partials []TailPartial, hz, tolerance float64) bool {
+	for _, partial := range partials {
+		if math.Abs(partial.Hz-hz) <= tolerance {
+			return true
+		}
+	}
+	return false
+}
+
 // hissWithDips is what an idle amp leaves on a take: the recorder's own noise,
 // with dips far sharper (in dB) than any note-off but 50 dB below a note.
 func hissWithDips(sampleRate int, seconds float64) []float64 {

@@ -179,12 +179,24 @@ type FX struct {
 	// one that wobbles too much to extrapolate sixty decibels from, still fell
 	// at this rate.
 	TailDecayDBPerS Measurement `json:"tail_decay_db_s"`
-	TremoloRateHz   Measurement `json:"tremolo_rate_hz"`
-	TremoloDepth    Measurement `json:"tremolo_depth"`
+	// TailPartials are the strongest frequencies the tail still sounds, loudest
+	// first and relative to the loudest. A room behind a chord reads back as
+	// that chord's own partials, damped in the highs; a hum or a howl reads as
+	// one frequency that was not in the note.
+	TailPartials  []TailPartial `json:"tail_partials,omitempty"`
+	TremoloRateHz Measurement   `json:"tremolo_rate_hz"`
+	TremoloDepth  Measurement   `json:"tremolo_depth"`
 	// Unmeasured names the effect entries this recording could not support,
 	// e.g. "fx.delay_ms" under a wall of notes. An unmeasured effect is not an
 	// absent one, and a caller must not read the two alike.
 	Unmeasured []string `json:"unmeasured,omitempty"`
+}
+
+// TailPartial is one frequency the tail still sounds, in Hz, with its level in
+// dB relative to the tail's loudest partial.
+type TailPartial struct {
+	Hz float64 `json:"hz"`
+	DB float64 `json:"db"`
 }
 
 // Profile is one sample's tone, in canonical units.
