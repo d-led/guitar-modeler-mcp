@@ -1034,9 +1034,7 @@ design tool.
   dynamics and effects. Do not infer a pickup or a register from a mix.
 - A mix whose guitar is panned: read the **side channel** (`channel: "side"`,
   CLI `--channel side`), which subtracts the two sides, so centred bass, kick
-  and vocal cancel and the panned guitars remain. On a drop-tuned
-  double-tracked track it took the 63 Hz band from −9.5 dB to −28 dB and read
-  as one guitar at 0.95 confidence. It is arithmetic, not separation: a guitar
+  and vocal cancel and the panned guitars remain. It is arithmetic, not separation: a guitar
   in the middle cancels with everything else in the middle, and the profile
   records the channel it read in `provenance.channel`.
 - `start_seconds` / `duration_seconds` (CLI `--start` / `--duration`) analyse
@@ -1044,6 +1042,14 @@ design tool.
   measured without cutting it first.
 - Chords and doubled guitars in a non-mix sample make the pitch and pickup
   unreliable; ask for a single-note take instead of trusting those fields.
+  The gain class is a single-note reading and its bands are a corpus's
+  (−12/−16/−20 dB/oct, crest 12/9, richness 3/8/15 from the EGFxSet pedal
+  clips): on a chord the harmonic measures still come back confidence 1 off
+  a f0 the take does not support (a clean voice read −5.7 dB/oct on a chord,
+  −22.0 single-note), three identical single-note takes of one preset spread
+  richness 5.4, 9.5 and 0.7, and a hotter, darker pickup shifts it all again.
+  A preset's class from `recipe harvest` is the amp family's tag, not a
+  measurement — CRUNCH CLASSIC at Drive 40 harvests crunch and measures clean.
 - The analysis never runs long by surprise: it estimates the runtime first,
   refuses a sample above `max_seconds` (default 90), reports the estimate
   with `estimate_only`, and stops on cancellation.
@@ -1101,10 +1107,8 @@ design tool.
   spectrum, and a riff's notes, arriving at their own times with their own
   spectra, do not. That reads echoes up to about 370 ms (half an analysis
   frame) and gives the time only, never `feedback_db` or `wet_mix_db`.
-  Measured on one 30 s riff: 120 ms read exactly with a 4.4x-to-66x margin
-  against the same riff dry. A figure that repeats one identical note is a
-  delayed copy of itself, so it reads as a delay whatever the threshold is —
-  the number is then honest about the signal, not about the rig.
+  A repeated identical note reads as a delay whatever the threshold is — the
+  number then describes the signal, not the rig.
   `reverb_damping` is the high band's decay time over the low band's: near 1
   for a bright plate or hall, well below 1 when the top end dies first, as in a
   spring tank or a dark room.
@@ -1112,7 +1116,7 @@ design tool.
   A quietest window of **exactly zero** is the recorder's fade or gate, not a
   room, and it is refused. A take that *ends* in a decay has that last decay
   fitted like any other stop — re-analyse a window before the fade to
-  cross-check it. Our phone take: 3.4 s whole, 0.9 s trimmed.
+  cross-check it.
   `gap_level_db` is the level in the gaps between notes relative to the notes,
   and it is the one effect reading a wall of notes still allows: no note-off is
   exposed for a tail and no repeat separates out, but the room still stands in
@@ -1155,8 +1159,8 @@ design tool.
   (50 ms or more below a tenth of the peak), the lags its envelope repeats
   at, and the delivery level above. It also reports `correlation` and
   `side_to_mid_db`: a dual-mono file reads 1 and −120 dB, and a track whose
-  guitar is panned reads about 0.7 and −9 dB, so a number far below −20 dB says
-  the side channel holds nothing and there is no point reading it. Use it to
+  guitar is panned reads about 0.7 and −9 dB, so a number far below −20 dB means
+  the side channel holds nothing. Use it to
   choose the window to analyse — the neighbours of a stop are where a reverb
   tail lives — and to tell a legato take from one with space.
   Its repeat lags are a hint, never a delay: two players and one echo look the
@@ -1185,9 +1189,6 @@ design tool.
   carry different lines, so the profile adds `instrument.multi` to `uncertain`
   and the monophonic measurements should be read as a blend. Pass `input: mix`
   (or analyse one channel) instead of trusting the pitch and pickup entries.
-- The profile is monophonic. Chords, doubled guitars and full mixes produce
-  meaningless pitch and comb measurements; ask for an isolated single-note
-  sample instead of analysing a mix.
 - Design from a profile by mapping its tags to the catalog: a low rho with a
   bright peak and high harmonic richness reads as a bridge pickup into a
   driven amp; scooped mid bands with high spectral flatness read as high
