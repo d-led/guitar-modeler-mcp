@@ -1,5 +1,7 @@
 package audio
 
+import "math"
+
 // An effect estimator runs out of material, not out of effects: a wall of notes
 // leaves no note-off for a tail and no gap for a repeat to stand in. Saying
 // nothing would read as "the player used nothing", so the profile names what it
@@ -8,6 +10,11 @@ const (
 	// denseShare is the share of the envelope above the repeat threshold at
 	// which the notes run together and no repeat can be separated.
 	denseShare = 0.6
+
+	// tailOverQuietDB is how far a take's last moment must still sit above the
+	// recording's own quiet before it counts as sound that is still going when
+	// the recorder stops.
+	tailOverQuietDB = 10
 )
 
 // unmeasuredEffects names the effect entries this recording did not support.
@@ -22,10 +29,33 @@ func unmeasuredEffects(s Signal, fx FX) []string {
 		// measure a drop between.
 		unmeasured = append(unmeasured, "fx.feedback_db", "fx.wet_mix_db")
 	}
-	if !fx.ReverbRT60S.Valid() && !hasNoteOff(s) {
+	if !fx.ReverbRT60S.Valid() && (!hasNoteOff(s) || aTailOutlivesTheTake(s)) {
 		unmeasured = append(unmeasured, "fx.reverb_rt60_s")
 	}
 	return unmeasured
+}
+
+// aTailOutlivesTheTake reports whether the take stops while something is
+// still sounding above the recording's own quiet. A hall longer than the
+// recording leaves that: the decay fit has the note-off it needs but not the
+// fifteen decibels it extrapolates from, so the room is not absent — it is
+// still going when the recorder stops, and no length can be named.
+func aTailOutlivesTheTake(s Signal) bool {
+	levels := envelopeLevels(s, envelopeStepSeconds)
+	if len(levels) == 0 {
+		return false
+	}
+	quiet := levels[0]
+	for _, level := range levels {
+		if level < quiet {
+			quiet = level
+		}
+	}
+	end := levels[len(levels)-1]
+	if quiet <= 0 {
+		return end > 0
+	}
+	return 20*math.Log10(end/quiet) > tailOverQuietDB
 }
 
 // repeatDensity is the share of the envelope loud enough to count as one note

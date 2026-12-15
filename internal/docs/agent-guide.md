@@ -1119,7 +1119,9 @@ design tool.
   An effect that the material did not allow is named in `fx.unmeasured` (and
   again in `uncertain`): `fx.delay_ms` when no repeat separated and the comb
   search came back empty under notes that never part, `fx.reverb_rt60_s` when
-  there is no abrupt note-off to fit a tail after. Unmeasured is not absent — a
+  there is no abrupt note-off to fit a tail after, or when the take ends while
+  the tail is still sounding — a room longer than the recording never falls
+  the fifteen decibels the fit extrapolates from. Unmeasured is not absent — a
   double-tracked riff that
   measured no delay and no tail is a performance that hid them, and the fix is
   a sparser window of it, not a reverb block. Measured on one such riff,

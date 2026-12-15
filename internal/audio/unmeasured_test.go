@@ -35,6 +35,73 @@ func TestALineWithNoNoteOffNamesTheReverbItCannotShow(t *testing.T) {
 	}
 }
 
+func TestATailTheTakeEndsInNamesTheReverbItCannotFit(t *testing.T) {
+	// A hall at its longest setting is still sounding when the recorder stops:
+	// the note-off is there but the tail has not fallen the fifteen decibels a
+	// decay fit extrapolates from, so no room time may be named — and the take
+	// must not read as dry either.
+	fx, err := fxFrom(context.Background(), signalAt(testRate, tailOutlivingTake(testRate, 8, 120)), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if fx.ReverbRT60S.Valid() {
+		t.Fatalf("RT60 = %+v, want unmeasured: eight seconds cannot span a 120 s decay", fx.ReverbRT60S)
+	}
+	if !contains(fx.Unmeasured, "fx.reverb_rt60_s") {
+		t.Fatalf("unmeasured = %v, want fx.reverb_rt60_s named for a tail the take ended in", fx.Unmeasured)
+	}
+}
+
+func TestADryNoteAfterItsStopIsNotBlamedForAReverb(t *testing.T) {
+	fx, err := fxFrom(context.Background(), signalAt(testRate, dryNoteThenFloor(testRate)), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if contains(fx.Unmeasured, "fx.reverb_rt60_s") {
+		t.Fatalf("unmeasured = %v, want no reverb named: the take stops dead onto its own floor", fx.Unmeasured)
+	}
+}
+
+// tailOutlivingTake is what the THR-II USB take of a hall at its longest
+// setting looks like: half a second of the recorder's own floor, a note that
+// stops dead, and a room so long the take ends before the tail has fallen
+// fifteen decibels.
+func tailOutlivingTake(sampleRate int, seconds, rt60 float64) []float64 {
+	samples := make([]float64, int(seconds*float64(sampleRate)))
+	const leadSeconds, noteSeconds, floorLevel = 0.5, 0.3, 1e-4
+	tau := rt60 / 6.907755
+	for i := range samples {
+		t := float64(i) / float64(sampleRate)
+		level := floorLevel
+		if t >= leadSeconds && t < leadSeconds+noteSeconds {
+			level = 1.0
+		} else if t >= leadSeconds+noteSeconds {
+			level = 0.25*math.Exp(-(t-leadSeconds-noteSeconds)/tau) + floorLevel
+		}
+		samples[i] = level * math.Sin(2*math.Pi*440*t)
+	}
+	normalize(samples, 0.8)
+	return samples
+}
+
+// dryNoteThenFloor is a one-second note that stops dead onto the recording's
+// own floor, which then runs on for three seconds.
+func dryNoteThenFloor(sampleRate int) []float64 {
+	samples := make([]float64, 4*sampleRate)
+	for i := range samples {
+		t := float64(i) / float64(sampleRate)
+		level := 1e-4
+		if t < 1.0 {
+			level = 1.0
+		}
+		samples[i] = level * math.Sin(2*math.Pi*440*t)
+	}
+	normalize(samples, 0.8)
+	return samples
+}
+
 func TestANoteWithRepeatsIsMeasuredRatherThanBlamed(t *testing.T) {
 	fx, err := fxFrom(context.Background(), signalAt(testRate, noteWithRepeats(testRate)), 0)
 	if err != nil {
