@@ -34,7 +34,8 @@ func TestTheHarmonicsDecideWhenNoCrestWasMeasured(t *testing.T) {
 // TestAnAmpTakeIsClassedByItsCrest: a cabinet rolls the harmonics off, so a
 // THR-II CRUNCH CLASSIC measured -19.5 dB/oct at drive 20 and -21.7 dB/oct at
 // drive 100 - both past the DI crunch line - while its crest factor walked with
-// the drive: 24.2 dB at 20, 14.3 at 60, 12.8 at 80, 9.3 at 100.
+// the drive: 24.2 dB at 20, 14.3 at 60, 12.8 at 80, 9.3 at 100. The ladder on
+// the bridge humbucker read 25.0, 15.3 and 9.1 - the same bands.
 func TestAnAmpTakeIsClassedByItsCrest(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -42,11 +43,14 @@ func TestAnAmpTakeIsClassedByItsCrest(t *testing.T) {
 		want  string
 	}{
 		{"the clean amp", 24.1, "clean"},
+		{"the clean amp on the bridge humbucker", 25.0, "clean"},
 		{"the crunch amp at drive 20", 24.2, "clean"},
 		{"the crunch amp at drive 60", 14.3, "crunch"},
 		{"the crunch amp at drive 80", 12.8, "crunch"},
+		{"the crunch amp on the bridge humbucker", 15.3, "crunch"},
 		{"the crunch amp at drive 100", 9.3, "highgain"},
 		{"the high-gain amp", 10.2, "highgain"},
+		{"the high-gain amp on the bridge humbucker", 9.1, "highgain"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -55,6 +59,25 @@ func TestAnAmpTakeIsClassedByItsCrest(t *testing.T) {
 				t.Errorf("a %.1f dB crest reads as %q, want %q", c.crest, gain, c.want)
 			}
 		})
+	}
+}
+
+// TestTheCabinetMovesTheSlopeNotTheClass: at CRUNCH CLASSIC drive 60 the
+// American 2x12 measured -21.9 dB/oct and the bypassed cabinet -16.5 dB/oct,
+// the crest at 14.9 against 15.5. The slope moved with the cabinet; the class
+// is the same crunch preset on both takes.
+func TestTheCabinetMovesTheSlopeNotTheClass(t *testing.T) {
+	cases := []struct {
+		cab  string
+		take audio.Profile
+	}{
+		{"the American 2x12", ampTake(-21.9, 14.9)},
+		{"its cabinet bypassed", ampTake(-16.5, 15.5)},
+	}
+	for _, c := range cases {
+		if gain := fromProfile(c.take); gain != "crunch" {
+			t.Errorf("CRUNCH CLASSIC at drive 60 with %s reads %q, want crunch", c.cab, gain)
+		}
 	}
 }
 
