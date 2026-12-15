@@ -1079,16 +1079,19 @@ design tool.
   `feedback_db` is the drop from one repeat to the next; `wet_mix_db` is the
   first repeat against the dry note. They are different settings, so the
   profile keeps them apart. `reverb_rt60_s` is the time the tail takes to fall
-  60 dB, extrapolated from a slope fitted after a stop that the recording
-  leaves room for: every sharp stop is tried, and the fit ends at the
-  recording's own noise floor rather than 60 dB down, so a legato take with no
-  stops at all reports nothing. A room deep enough to fill the gaps erases the
-  very note-offs the fit needs: on our riff with a 1.2 s room added there is no
-  20 ms window that falls 6 dB anywhere in the file, so no RT60 can be read at
-  all — that is the case `gap_level_db` exists for, and it read −8.1 dB where
-  the dry take read −15.5 dB. Read a fitted RT60 under about 0.3 s as the note
-  stopping rather than a room: a gated dry loop fits 0.18 s on its own note
-  tails, and the recipe refuses to name a reverb for it. `delay_ms` needs two
+  60 dB, extrapolated from a slope fitted after a stop the recording leaves
+  room for: stops are drops that fall from a note (a tenth of the take's peak,
+  never a dip in the hiss), read over 20 ms and 100 ms, and the fit ends at
+  the take's quietest moment, so a legato take reports nothing.
+  `tail_decay_db_s` is that slope in dB/s, given even when the RT60 is refused
+  (Hall at decay 100: 0.46 dB/s), and `tail_partials` are the frequencies the
+  tail still sounds — a chord's own partials damped in the highs, or one hum
+  the note never had. A room deep enough to fill the gaps erases the
+  note-offs the fit needs: our riff with a 1.2 s room added has no 20 ms
+  window that falls 6 dB, so no RT60 is read — that is what `gap_level_db` is
+  for: −8.1 dB there against −15.5 dB dry. A fitted RT60 under about 0.3 s is
+  the note stopping, not a room: a gated dry loop fits 0.18 s on its own note
+  tails and the recipe names no reverb for it. `delay_ms` needs two
   repeats after the dry
   note (a single repeat is indistinguishable from a second player), and its
   `feedback_db` needs one more pair on top of that. When the repeats never
@@ -1124,10 +1127,7 @@ design tool.
   the fifteen decibels the fit extrapolates from. Unmeasured is not absent — a
   double-tracked riff that
   measured no delay and no tail is a performance that hid them, and the fix is
-  a sparser window of it, not a reverb block. Measured on one such riff,
-  `gap_level_db` reads -15.5 dB; the same performance with a 1.2 s room added
-  reads -8.2 dB and `reverb_rt60_s` still stays unmeasured, because the room
-  filled every gap that would have shown the tail.
+  a sparser window of it, not a reverb block.
 - **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase),
   walked a second at a time in `stereo.windows`, broadband side-to-mid width
   in dB, and the width of three bands (below

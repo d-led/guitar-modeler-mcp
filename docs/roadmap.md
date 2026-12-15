@@ -7,21 +7,6 @@ what would answer it.
 
 ## Open, with the answer named
 
-- **The 2026-12-15 session used readings the analyzer did not carry.** Two of
-  the three are now fields: `fx.tail_decay_db_s` (the fall after a stop in
-  dB/s, reported even when the RT60 fit is refused — the Hall take reads 0.46
-  dB/s at confidence 0.40, the three-chord take 26.4 dB/s = 60/2.27 s) and
-  `stereo.windows` (the channel correlation a second at a time: the dry take
-  all 1.0, the Hall take 0.96 at the chord → 0.52 → −0.11 in the tail). Both
-  were found to need the note-off the fit itself uses: the stop detector now
-  skips drops that fall from the recorder's hiss (a tenth of the take's peak
-  is the quietest note) and reads a tenth of a second as well as twenty
-  milliseconds, because a hand damps a chord over a tenth of a second while
-  the room answers (take 14-55-53's mute is still under both thresholds and
-  reads no stop). Not done: the tail's partials over time (the chord's
-  78/117/157 Hz holding 45 s, highs damping out) — the third reading, still
-  computed by hand. Everything a validation session quotes has to come from
-  `analyze` / `describe` / `compare`.
 - **Validation order: THR-II 10 first, the modelers later.** The amp ladder and
   the cab pair run on the THR-II 10 in the session's usual take (the player's
   own phrase and gesture; a take that quotes a gain class needs a single-note
