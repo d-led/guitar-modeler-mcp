@@ -7,17 +7,21 @@ what would answer it.
 
 ## Open, with the answer named
 
-- **The 2026-12-15 session used readings the analyzer does not carry.** The
-  numbers that settled the two room-time takes were computed outside the tool:
-  the tail's partials followed over time (the chord's 78/117/157 Hz kept 45 s,
-  highs damping out), the L/R correlation per window (0.92 at the chord → 0.15
-  at 45 s; L and R identical in the dry take), and the tail's trend in dB/s
-  when the RT60 fit is refused for want of a 15 dB span (0.4 dB/s → RT60 of
-  order 150 s). Everything a validation session quotes has to come from
-  `analyze` / `describe` / `compare`; these three are the fields to add, each
-  with its own test, and the profile's `uncertain` must say when one of them is
-  refused. (The rest of that session — per-second level, stops, whole-file
-  correlation, loudness — the tool already reported.)
+- **The 2026-12-15 session used readings the analyzer did not carry.** Two of
+  the three are now fields: `fx.tail_decay_db_s` (the fall after a stop in
+  dB/s, reported even when the RT60 fit is refused — the Hall take reads 0.46
+  dB/s at confidence 0.40, the three-chord take 26.4 dB/s = 60/2.27 s) and
+  `stereo.windows` (the channel correlation a second at a time: the dry take
+  all 1.0, the Hall take 0.96 at the chord → 0.52 → −0.11 in the tail). Both
+  were found to need the note-off the fit itself uses: the stop detector now
+  skips drops that fall from the recorder's hiss (a tenth of the take's peak
+  is the quietest note) and reads a tenth of a second as well as twenty
+  milliseconds, because a hand damps a chord over a tenth of a second while
+  the room answers (take 14-55-53's mute is still under both thresholds and
+  reads no stop). Not done: the tail's partials over time (the chord's
+  78/117/157 Hz holding 45 s, highs damping out) — the third reading, still
+  computed by hand. Everything a validation session quotes has to come from
+  `analyze` / `describe` / `compare`.
 - **Validation order: THR-II 10 first, the modelers later.** The amp ladder and
   the cab pair run on the THR-II 10 in the session's usual take (the player's
   own phrase and gesture; a take that quotes a gain class needs a single-note
