@@ -31,12 +31,76 @@ func TestTheHarmonicsDecideWhenNoCrestWasMeasured(t *testing.T) {
 	}
 }
 
+// TestAnAmpTakeIsClassedByItsCrest: a cabinet rolls the harmonics off, so a
+// THR-II CRUNCH CLASSIC measured -19.5 dB/oct at drive 20 and -21.7 dB/oct at
+// drive 100 - both past the DI crunch line - while its crest factor walked with
+// the drive: 24.2 dB at 20, 14.3 at 60, 12.8 at 80, 9.3 at 100.
+func TestAnAmpTakeIsClassedByItsCrest(t *testing.T) {
+	cases := []struct {
+		name  string
+		crest float64
+		want  string
+	}{
+		{"the clean amp", 24.1, "clean"},
+		{"the crunch amp at drive 20", 24.2, "clean"},
+		{"the crunch amp at drive 60", 14.3, "crunch"},
+		{"the crunch amp at drive 80", 12.8, "crunch"},
+		{"the crunch amp at drive 100", 9.3, "highgain"},
+		{"the high-gain amp", 10.2, "highgain"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			take := ampTake(-21.7, c.crest)
+			if gain := fromProfile(take); gain != c.want {
+				t.Errorf("a %.1f dB crest reads as %q, want %q", c.crest, gain, c.want)
+			}
+		})
+	}
+}
+
+// TestTheCaptureKindDecidesWhichMeasureRules: the same crest that reads crunch
+// on an amp take is still read off the slope on a DI take, because a DI clip
+// has no cabinet between the pickup and the converter.
+func TestTheCaptureKindDecidesWhichMeasureRules(t *testing.T) {
+	di := ampTake(-24, 14.3)
+	di.Provenance.Input = audio.InputDI
+	if gain := fromProfile(di); gain != "clean" {
+		t.Errorf("the same numbers as a DI take read %q, want clean (the slope's answer)", gain)
+	}
+	amp := ampTake(-24, 14.3)
+	amp.Provenance.Input = audio.InputAmp
+	if gain := fromProfile(amp); gain != "crunch" {
+		t.Errorf("as an amp take read %q, want crunch (the crest's answer)", gain)
+	}
+}
+
+// TestAnAmpTakeWithoutACrestFallsBackToTheSlope: an older profile has no crest
+// factor, so the DI rule answers rather than nothing.
+func TestAnAmpTakeWithoutACrestFallsBackToTheSlope(t *testing.T) {
+	take := ampTake(-8, 0)
+	take.Gain.CrestFactorDB = audio.Measurement{}
+	if gain := fromProfile(take); gain != "highgain" {
+		t.Errorf("an amp take with no crest reads %q, want the slope's high gain", gain)
+	}
+}
+
 // profile is a take with the two gain measurements filled in.
 func profile(richnessDB, crestDB float64) audio.Profile {
 	return audio.Profile{Gain: audio.Gain{
 		HarmonicRichnessDB: audio.Measured(richnessDB, 1),
 		CrestFactorDB:      audio.Measured(crestDB, 1),
 	}}
+}
+
+// ampTake is an amp-captured take with its slope and crest filled in.
+func ampTake(slopeDBOct, crestDB float64) audio.Profile {
+	return audio.Profile{
+		Provenance: audio.Provenance{Input: audio.InputAmp},
+		Gain: audio.Gain{
+			HarmonicSlopeDBOct: audio.Measured(slopeDBOct, 1),
+			CrestFactorDB:      audio.Measured(crestDB, 1),
+		},
+	}
 }
 
 // fromProfile is the gain class FromProfile settles on.

@@ -17,6 +17,8 @@ type sketchFlags struct {
 	name     string
 	outDir   string
 	channel  string
+	input    string
+	pickup   string
 	start    float64
 	duration float64
 	amp      string
@@ -61,6 +63,8 @@ func newSketchCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&flags.name, "name", "n", "", "preset name (default: the recording's file name)")
 	cmd.Flags().StringVarP(&flags.outDir, "out", "o", "", "output directory (default: the recording's own)")
 	cmd.Flags().StringVar(&flags.channel, "channel", "", "channel to read: mix (default), left, right or side")
+	cmd.Flags().StringVar(&flags.input, "input", "", "capture kind: di, amp, mic or mix (an amp or mic take is classed by its crest factor)")
+	cmd.Flags().StringVar(&flags.pickup, "pickup", "", "pickup the recording used: bridge, middle or neck")
 	cmd.Flags().Float64Var(&flags.start, "start", 0, "skip this many seconds from the beginning")
 	cmd.Flags().Float64Var(&flags.duration, "duration", 0, "analyze only this many seconds after --start (0 = to the end)")
 	cmd.Flags().StringVar(&flags.amp, "amp", "", "amp model to use instead of the one the gain class picks")
@@ -76,12 +80,17 @@ func runSketch(cmd *cobra.Command, path string, flags sketchFlags) error {
 	if err != nil {
 		return err
 	}
-	profile, err := audio.AnalyzeFile(cmd.Context(), path, audio.Provenance{}, audio.FileOptions{
-		Channel:             channel,
-		Start:               audio.Seconds(flags.start),
-		Length:              audio.Seconds(flags.duration),
-		MaxEstimatedSeconds: audio.DefaultMaxEstimatedSeconds,
-	})
+	kind, err := audio.ParseInputKind(flags.input)
+	if err != nil {
+		return err
+	}
+	profile, err := audio.AnalyzeFile(cmd.Context(), path,
+		audio.Provenance{Input: kind, PickupPosition: flags.pickup}, audio.FileOptions{
+			Channel:             channel,
+			Start:               audio.Seconds(flags.start),
+			Length:              audio.Seconds(flags.duration),
+			MaxEstimatedSeconds: audio.DefaultMaxEstimatedSeconds,
+		})
 	if err != nil {
 		return err
 	}

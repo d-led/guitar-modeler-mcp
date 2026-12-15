@@ -1042,14 +1042,14 @@ design tool.
   measured without cutting it first.
 - Chords and doubled guitars in a non-mix sample make the pitch and pickup
   unreliable; ask for a single-note take instead of trusting those fields.
-  The gain class is a single-note reading and its bands are a corpus's
-  (−12/−16/−20 dB/oct, crest 12/9, richness 3/8/15 from the EGFxSet pedal
-  clips): on a chord the harmonic measures still come back confidence 1 off
-  a f0 the take does not support (a clean voice read −5.7 dB/oct on a chord,
-  −22.0 single-note), three identical single-note takes of one preset spread
-  richness 5.4, 9.5 and 0.7, and a hotter, darker pickup shifts it all again.
-  A preset's class from `recipe harvest` is the amp family's tag, not a
-  measurement — CRUNCH CLASSIC at Drive 40 harvests crunch and measures clean.
+  The gain class is a single-note reading: a DI take is classed by its
+  harmonic slope and richness (the EGFxSet pedal clips: −12/−16/−20 dB/oct,
+  richness 3/8/15 dB), an `input: amp` or `mic` take by its crest factor
+  (18 dB clean, 11 dB crunch: a THR-II CRUNCH CLASSIC walked 24.2 at drive
+  20 to 9.3 at 100, its slope at −21 dB/oct throughout). On a chord the
+  harmonics still come back confidence 1 off a f0 the take does not support,
+  three identical single-note takes of one preset spread richness 5.4, 9.5
+  and 0.7, and `recipe harvest`'s class is the amp family's tag.
 - The analysis never runs long by surprise: it estimates the runtime first,
   refuses a sample above `max_seconds` (default 90), reports the estimate
   with `estimate_only`, and stops on cancellation.

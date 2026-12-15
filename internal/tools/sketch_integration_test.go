@@ -53,6 +53,14 @@ func TestIntegrationSketchPresetStopsAtTheDraftForCortexCloud(t *testing.T) {
 // tone, and nothing else.
 func writeSketchFixture(t *testing.T, dir string) string {
 	t.Helper()
+	return writeSketchTone(t, dir, 110, "take.wav")
+}
+
+// writeSketchTone writes a steady harmonic series at the given fundamental, its
+// harmonics falling as 1/h: the shape the gain class reads a slope and a crest
+// factor off.
+func writeSketchTone(t *testing.T, dir string, hz float64, name string) string {
+	t.Helper()
 	const (
 		sampleRate = 44100
 		seconds    = 3
@@ -62,7 +70,7 @@ func writeSketchFixture(t *testing.T, dir string) string {
 		position := float64(i) / sampleRate
 		value := 0.0
 		for harmonic := 1; harmonic <= 8; harmonic++ {
-			value += math.Sin(2*math.Pi*110*float64(harmonic)*position) / float64(harmonic)
+			value += math.Sin(2*math.Pi*hz*float64(harmonic)*position) / float64(harmonic)
 		}
 		samples[i] = int16(math.Round(0.15 * value * 32767))
 	}
@@ -75,11 +83,51 @@ func writeSketchFixture(t *testing.T, dir string) string {
 	if err := pcm.EncodeInterleaved(&buffer, pcm.Config{SampleRate: sampleRate, Channels: 1, BitDepth: 16}, raw); err != nil {
 		t.Fatalf("encode the fixture: %v", err)
 	}
-	path := filepath.Join(dir, "take.wav")
+	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, buffer.Bytes(), 0o600); err != nil {
 		t.Fatalf("write the fixture: %v", err)
 	}
 	return path
+}
+
+// TestIntegrationSketchPresetClassesAnAmpTakeByItsCrest: this steady tone has a
+// -32 dB/oct harmonic slope, which reads clean as a DI take, and a 5.6 dB crest
+// factor, which reads high gain as an amp take - and the draft follows.
+func TestIntegrationSketchPresetClassesAnAmpTakeByItsCrest(t *testing.T) {
+	server := newIntegrationServer(t)
+	dir := t.TempDir()
+	file := writeSketchTone(t, dir, 220, "guitar.wav")
+
+	asAmp := resultText(t, rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "sketch_preset",
+		"arguments": map[string]any{
+			"file": file, "input": "amp", "ir_only": true, "output_dir": dir, "name": "Amp Take",
+		},
+	}))
+	asDI := resultText(t, rpc(t, server, 2, "tools/call", map[string]any{
+		"name": "sketch_preset",
+		"arguments": map[string]any{
+			"file": file, "input": "di", "ir_only": true, "output_dir": dir, "name": "DI Take",
+		},
+	}))
+
+	mustContain(t, asAmp, "11 EPB II Hi-Lead")
+	mustContain(t, asDI, "11 EPB II Clean")
+}
+
+// TestIntegrationSketchPresetRefusesAnUnknownCaptureKind guards the input
+// argument's boundary.
+func TestIntegrationSketchPresetRefusesAnUnknownCaptureKind(t *testing.T) {
+	server := newIntegrationServer(t)
+	dir := t.TempDir()
+
+	answer := rpc(t, server, 1, "tools/call", map[string]any{
+		"name": "sketch_preset",
+		"arguments": map[string]any{
+			"file": writeSketchFixture(t, dir), "input": "stage", "ir_only": true,
+		},
+	})
+	mustContain(t, resultText(t, answer), "unknown input kind")
 }
 
 // The library is how a caller with no recording starts: search it by what the

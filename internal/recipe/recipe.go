@@ -157,6 +157,21 @@ const (
 	crestEdgeMinDB  = 9
 )
 
+// Crest thresholds for an amp or mic take, in the same decibels.
+//
+// The slope bands above were fitted on DI clips, where a pedal is the only thing
+// between the string and the converter. A cabinet rolls the harmonics off, so
+// an amp take lands past the crunch line at every drive setting: a THR-II 10
+// CRUNCH CLASSIC (American 2x12, single B3, neck single coil, `input: amp`)
+// measured -19.5 dB/oct at drive 20 and -21.7 dB/oct at drive 100, both "clean".
+// Its crest walked with the drive: 24.2 dB at drive 20, 14.3 at 60, 12.8 at 80,
+// 9.3 at 100; the clean amp (CLEAN CLASSIC) read 24.1 and the high-gain amp
+// (HI GAIN MODERN) 10.2. The two lines sit in that ladder's gaps.
+const (
+	ampCrestCleanMinDB  = 18
+	ampCrestCrunchMinDB = 11
+)
+
 // fuzzFlatness is the Wiener entropy above which the spectrum is noisy enough
 // to be a fuzz rather than a tonally clipped distortion.
 const fuzzFlatness = 0.15
@@ -181,15 +196,20 @@ func FromProfile(p audio.Profile) Recipe {
 	return r
 }
 
-// gainClass names the gain character a take was played with. The harmonic slope
-// decides when it was measured, because the sum of harmonics does not separate
-// a clean guitar from a distortion: both are dominated by their first five
-// harmonics, and a RAT2 and a clean Stratocaster both measured about 0 dB of
-// richness on the EGFxSet corpus. Richness decides when there is no slope, which
-// is what an older profile carries. Either way the crest factor overrules a
-// high class when the transients are still there, because only a driven amp
-// flattens its peaks.
+// gainClass names the gain character a take was played with. An amp or mic take
+// is classed by its crest factor, because a cabinet steepens the slope past the
+// crunch line whatever the drive (see ampCrestCleanMinDB). A DI take is classed
+// by the harmonic slope, because the sum of harmonics does not separate a clean
+// guitar from a distortion: both are dominated by their first five harmonics,
+// and a RAT2 and a clean Stratocaster both measured about 0 dB of richness on
+// the EGFxSet corpus. Richness decides when there is no slope, which is what an
+// older profile carries. Either way the crest factor overrules a high class
+// when the transients are still there, because only a driven amp flattens its
+// peaks.
 func gainClass(p audio.Profile) string {
+	if isAmpCapture(p) {
+		return classFromAmpCrest(p)
+	}
 	class := classFromSlopeOrRichness(p)
 	if class == "unknown" {
 		return class
@@ -198,6 +218,27 @@ func gainClass(p audio.Profile) string {
 		class = cappedByCrest(class, crest.Value)
 	}
 	return class
+}
+
+// isAmpCapture reports whether the take went through an amp and a cabinet.
+func isAmpCapture(p audio.Profile) bool {
+	return p.Provenance.Input == audio.InputAmp || p.Provenance.Input == audio.InputMic
+}
+
+// classFromAmpCrest reads an amp or mic take off the crest factor, and falls
+// back to the DI rule for a profile that carries no crest.
+func classFromAmpCrest(p audio.Profile) string {
+	crest := p.Gain.CrestFactorDB
+	if !crest.Valid() {
+		return classFromSlopeOrRichness(p)
+	}
+	switch {
+	case crest.Value >= ampCrestCleanMinDB:
+		return "clean"
+	case crest.Value >= ampCrestCrunchMinDB:
+		return "crunch"
+	}
+	return "highgain"
 }
 
 // classFromSlopeOrRichness decides whether a take is driven at all and, when it
@@ -275,12 +316,29 @@ func ampIngredients(p audio.Profile, gain string) []Ingredient {
 	if p.Instrument.Class == "bass" {
 		kind = cookbook.KindBassAmp
 	}
+	reason, measured := ampMeasurement(p)
 	return []Ingredient{{
 		Kind:       kind,
 		Tag:        gain,
-		Reason:     fmt.Sprintf("harmonic richness %.1f dB", p.Gain.HarmonicRichnessDB.Value),
-		Confidence: p.Gain.HarmonicRichnessDB.Confidence,
+		Reason:     reason,
+		Confidence: measured.Confidence,
 	}}
+}
+
+// ampMeasurement names the measure the amp class was read from, with its
+// confidence: the crest factor for an amp or mic take, the harmonic slope for a
+// DI take, and richness for a profile that carries no slope.
+func ampMeasurement(p audio.Profile) (string, audio.Measurement) {
+	crest := p.Gain.CrestFactorDB
+	if isAmpCapture(p) && crest.Valid() {
+		return fmt.Sprintf("crest factor %.1f dB", crest.Value), crest
+	}
+	slope := p.Gain.HarmonicSlopeDBOct
+	if slope.Valid() {
+		return fmt.Sprintf("harmonic slope %.1f dB/oct", slope.Value), slope
+	}
+	richness := p.Gain.HarmonicRichnessDB
+	return fmt.Sprintf("harmonic richness %.1f dB", richness.Value), richness
 }
 
 // effectIngredients names the drive family and the time-based effects the

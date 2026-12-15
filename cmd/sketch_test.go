@@ -83,6 +83,15 @@ func moduleNamed(summary rig.Summary, name string) bool {
 	return false
 }
 
+func TestSketchRefusesAnUnknownCaptureKind(t *testing.T) {
+	dir := t.TempDir()
+	take := writeSketchWAV(t, dir)
+
+	if _, err := runCLIOutput("sketch", take, "--input", "stage", "--out", dir); err == nil {
+		t.Fatal("--input stage was accepted, want the capture kind refused")
+	}
+}
+
 func TestSketchIROnlyWritesNoDevicePreset(t *testing.T) {
 	dir := t.TempDir()
 	take := writeSketchWAV(t, dir)
