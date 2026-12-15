@@ -14,13 +14,15 @@ what would answer it.
   back confidence 0). The HeadRush Gigboard follows much later, driven by the
   agent, covering as many of G1–G4 as one recording can hold; the drive pair
   belongs there, since the THR-II has no drive block.
-  Measured so far (2026-12-15, THR-II 10, one B3, neck single coil,
-  `input: amp`): the amp ladder and the CRUNCH CLASSIC drive sweep (drive 20,
-  60, 80, 100) gave the amp take's gain class its crest bands — 18 dB clean,
-  11 dB crunch — because a cabinet steepens the harmonic slope past the DI
-  crunch line at every drive (19.5 dB/oct at drive 20, 21.7 at 100). Still
-  open: the humbucker ladder (a hotter pickup shifts every number), the cab
-  pair, and the same sweep on a modeler.
+  Measured so far (THR-II 10, `input: amp`): the amp ladder and the CRUNCH
+  CLASSIC drive sweep (drive 20, 60, 80, 100) gave the amp take's gain class
+  its crest bands — 18 dB clean, 11 dB crunch — because a cabinet steepens the
+  harmonic slope past the DI crunch line at every drive (19.5 dB/oct at drive
+  20, 21.7 at 100). Confirmed since: cab on against cab bypassed at drive 60
+  moved the slope from 21.9 to 16.5 dB/oct with the crest at 14.9 against
+  15.5, and the same ladder on the bridge humbucker read 25.0 / 15.3 / 9.1 —
+  the same bands. Still open: the same sweep on a modeler, and the pickup
+  comb, which none of the five takes identified.
 - **A room time fitted on a take's last decay cannot check itself.** On the
   2026-12-13 phone take the whole file read 3.4 s and the same take trimmed
   before its fade read 0.9 s. On the 2026-12-14 THR-II USB takes the same Spring

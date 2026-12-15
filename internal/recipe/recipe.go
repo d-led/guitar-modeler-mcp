@@ -160,13 +160,14 @@ const (
 // Crest thresholds for an amp or mic take, in the same decibels.
 //
 // The slope bands above were fitted on DI clips, where a pedal is the only thing
-// between the string and the converter. A cabinet rolls the harmonics off, so
-// an amp take lands past the crunch line at every drive setting: a THR-II 10
-// CRUNCH CLASSIC (American 2x12, single B3, neck single coil, `input: amp`)
-// measured -19.5 dB/oct at drive 20 and -21.7 dB/oct at drive 100, both "clean".
-// Its crest walked with the drive: 24.2 dB at drive 20, 14.3 at 60, 12.8 at 80,
-// 9.3 at 100; the clean amp (CLEAN CLASSIC) read 24.1 and the high-gain amp
-// (HI GAIN MODERN) 10.2. The two lines sit in that ladder's gaps.
+// between the string and the converter. A cabinet rolls the harmonics off: on a
+// THR-II 10 CRUNCH CLASSIC at drive 60 the slope measured -21.9 dB/oct with the
+// American 2x12 against -16.5 dB/oct with the cab bypassed, while the crest
+// held at 14.9 against 15.5. That is why an amp take is classed by the crest
+// factor, which walks with the drive: 24.2 dB at drive 20, 14.3 at 60, 12.8 at
+// 80, 9.3 at 100 on the neck single coil, with CLEAN CLASSIC at 24.1 and HI
+// GAIN MODERN at 10.2; the same ladder on the bridge humbucker read 25.0, 15.3
+// and 9.1. The two lines sit in those gaps.
 const (
 	ampCrestCleanMinDB  = 18
 	ampCrestCrunchMinDB = 11
