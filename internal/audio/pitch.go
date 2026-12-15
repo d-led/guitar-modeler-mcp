@@ -52,6 +52,13 @@ type F0Track struct {
 	frames   []framePitch
 }
 
+// frameGateShare is how far below the loudest voiced frame a frame may sit and
+// still be read for pitch. A recorder's floor is smooth enough for YIN to find
+// a periodicity in it, so without the gate the floor is voiced: a THR-II take
+// of a 1.5 s note inside 6 s read 50 Hz on 87% of its frames and the
+// instrument class followed the floor into "bass".
+const frameGateShare = 0.01
+
 // TrackF0 estimates the fundamental frame by frame and summarises the voiced
 // frames. Cancellation is checked between frames.
 func TrackF0(ctx context.Context, s Signal, cfg PitchConfig) (F0Track, error) {
@@ -63,20 +70,65 @@ func TrackF0(ctx context.Context, s Signal, cfg PitchConfig) (F0Track, error) {
 
 	var track F0Track
 	track.FrameLen = frameLen
-	for start := 0; start+frameLen <= len(s.Samples); start += hop {
-		if err := ctx.Err(); err != nil {
-			return F0Track{}, err
-		}
-		track.Frames++
-		estimate, ok := EstimateF0(s.Samples[start:start+frameLen], s.SampleRate, cfg.MinHz, cfg.MaxHz)
-		if !ok {
-			continue
-		}
-		track.Voiced++
-		track.frames = append(track.frames, framePitch{Start: start, PitchEstimate: estimate})
+	candidates, frames, err := pitchedFrames(ctx, s, cfg, frameLen, hop)
+	if err != nil {
+		return F0Track{}, err
 	}
+	track.Frames = frames
+	gate := loudest(candidates) * frameGateShare
+	for _, c := range candidates {
+		if c.level >= gate {
+			track.frames = append(track.frames, c.frame)
+		}
+	}
+	track.Voiced = len(track.frames)
 	track.summarise()
 	return track, nil
+}
+
+// pitchedCandidate is one frame EstimateF0 found a pitch in, with the level
+// the gate weighs it by.
+type pitchedCandidate struct {
+	frame framePitch
+	level float64
+}
+
+// pitchedFrames runs EstimateF0 over the take's frames. The candidate's level
+// is the level of the half of the frame the difference function actually
+// reads: a note that starts in the frame's second half puts a loud level into
+// the whole frame while the pitch reported is the quiet floor's.
+func pitchedFrames(ctx context.Context, s Signal, cfg PitchConfig, frameLen, hop int) ([]pitchedCandidate, int, error) {
+	window, _, _, ok := yinBounds(frameLen, s.SampleRate, cfg.MinHz, cfg.MaxHz)
+	if !ok {
+		return nil, 0, nil
+	}
+	var candidates []pitchedCandidate
+	frames := 0
+	for start := 0; start+frameLen <= len(s.Samples); start += hop {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err
+		}
+		frames++
+		frame := s.Samples[start : start+frameLen]
+		estimate, voiced := EstimateF0(frame, s.SampleRate, cfg.MinHz, cfg.MaxHz)
+		if !voiced {
+			continue
+		}
+		candidates = append(candidates, pitchedCandidate{
+			frame: framePitch{Start: start, PitchEstimate: estimate},
+			level: rms(meanCentred(frame[:window])),
+		})
+	}
+	return candidates, frames, nil
+}
+
+// loudest is the level of the loudest candidate, which the gate is a share of.
+func loudest(candidates []pitchedCandidate) float64 {
+	level := 0.0
+	for _, c := range candidates {
+		level = math.Max(level, c.level)
+	}
+	return level
 }
 
 // summarise fills the median and range from the voiced frames.
