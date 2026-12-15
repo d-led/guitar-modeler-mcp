@@ -199,6 +199,11 @@ func repeatSpacingMS(events []envelopeEvent) float64 {
 const (
 	noteOffWindowSeconds = 0.02
 	noteOffMinDropDB     = 6
+	// noteOffMinLevelShare is the quietest level a note-off can fall from: a
+	// fifth of the loudest moment, 20 dB down. Without it a dip in the
+	// recorder's own hiss (sharp in dB, 50 dB below any note) is the sharpest
+	// stop in the take and the note's tail behind the real mute is never fitted.
+	noteOffMinLevelShare = 0.1
 	reverbMinSpanDB      = 15
 )
 
@@ -249,7 +254,7 @@ func reverbNoteOffs(s Signal) (envelope []float64, stops []int, ok bool) {
 	if peak < 1e-3 {
 		return nil, nil, false
 	}
-	stops = dropCandidates(envelope, 0, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
+	stops = dropCandidates(envelope, peak*noteOffMinLevelShare, 0, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
 	for _, stop := range stops {
 		if stop+int(0.05*float64(s.SampleRate)) >= len(envelope) {
 			continue
@@ -260,8 +265,9 @@ func reverbNoteOffs(s Signal) (envelope []float64, stops []int, ok bool) {
 }
 
 // dropCandidates returns up to reverbStopLimit stops, spaced by at least the
-// drop window so two candidates do not describe the same event.
-func dropCandidates(envelope []float64, start, window int) []int {
+// drop window so two candidates do not describe the same event. minLevel is
+// the quietest a note can be before it stops.
+func dropCandidates(envelope []float64, minLevel float64, start, window int) []int {
 	type candidate struct {
 		index int
 		drop  float64
@@ -271,7 +277,7 @@ func dropCandidates(envelope []float64, start, window int) []int {
 	for i := start + window; i+window < len(envelope); i += step {
 		before := meanRange(envelope, i-window, i)
 		after := meanRange(envelope, i, i+window)
-		if before <= 0 || after <= 0 {
+		if before < minLevel || after <= 0 {
 			continue
 		}
 		if drop := 20 * math.Log10(before/after); drop >= noteOffMinDropDB {

@@ -249,6 +249,38 @@ func addScaled(destination, source []float64, offset int, gain float64) {
 	}
 }
 
+// hissWithDips is what an idle amp leaves on a take: the recorder's own noise,
+// with dips far sharper (in dB) than any note-off but 50 dB below a note.
+func hissWithDips(sampleRate int, seconds float64) []float64 {
+	samples := make([]float64, int(seconds*float64(sampleRate)))
+	source := rand.New(rand.NewPCG(7, 9))
+	dip := sampleRate / 5
+	for i := range samples {
+		level := 0.002
+		if i/dip%2 == 1 {
+			level = 0.00002
+		}
+		samples[i] = level * (2*source.Float64() - 1)
+	}
+	return samples
+}
+
+func TestEstimateReverbTailFitsTheStopAfterTheNoteNotTheNoise(t *testing.T) {
+	// The lead-in hiss dips harder than the mute does, so a stop taken by drop
+	// size alone is a dip in the noise and the note's own tail is never seen.
+	// The stop to fit is the one a note fell from.
+	note := reverbSignal(testRate, 0.15)
+	rt60, _ := EstimateReverbTail(signalAt(testRate, append(hissWithDips(testRate, 4), note...)))
+
+	if !rt60.Valid() {
+		t.Fatal("no RT60, want the tail behind the note-off fitted")
+	}
+	want := 60 / 8.686 * 0.15
+	if math.Abs(rt60.Value-want) > 0.3 {
+		t.Fatalf("RT60 = %.2f s, want %.2f s within 0.3 s", rt60.Value, want)
+	}
+}
+
 func TestEstimateReverbTailMeasuresATailThatMeetsTheNoiseFloor(t *testing.T) {
 	// A real recording stops falling at its own noise floor, ~30 dB down, and
 	// then the next note arrives. The tail still has to be measured.
