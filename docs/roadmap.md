@@ -20,10 +20,11 @@ what would answer it.
   is still 20 dB above the floor 17 s after the mute, falling only 0.4 dB/s by
   a trend fit — the fit is refused because the tail never spans the fifteen
   decibels it extrapolates from, and `fx.reverb_rt60_s` is now named unmeasured
-  for a take that ends in the tail (it used to read as dry). What is still not
-  answered is what a given Decay should read: a 20 s take cannot see a decay
-  that long. Answered by the same take at a middle setting — Hall decay 20 and
-  then 50, same preset, same gesture — and the fitted RT60 moving with it.
+  for a take that ends in the tail (it used to read as dry). **Parked**: what a
+  given Decay should read needs a setting a take can hold (Hall decay 20 and
+  50) — the room is the least heard part and the least measurable, so the
+  validation takes go to the amp, the cabinet and the drive first (see the
+  validate-preset skill).
 - **THR Remote does not show a stored knob as exactly value×100.** A preset
   written with Treble 0.62 reads 61 in the app. Not a storage grid: the app's own
   46 factory presets store arbitrary floats with float32 noise

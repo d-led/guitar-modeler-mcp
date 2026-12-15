@@ -81,20 +81,46 @@ If mempalace is unavailable in the session, say so and leave the report in the
 take's folder; do not imply it was filed.
 
 The reverb/room protocol in the plan (takes A/A2, B/C, D–G — drawer
-`drawer_guitar_modeler_mcp_plans_e284639dd79c6e5cc3316c71`) is the one to follow
-when the question is a tail rather than a preset: A and A2 first, as the
-repeatability yardstick every other number is measured against.
+`drawer_guitar_modeler_mcp_plans_e284639dd79c6e5cc3316c71`) is parked: the
+two 2026-12-15 THR-II USB takes settled it as far as a take can — the reverb
+off stops dead onto the floor, and Hall at decay 100 / mix 50 is still 20 dB
+above the floor 17 s after the mute and 0.4 dB/s by trend, so a 20 s take cannot
+hold a fit and `fx.reverb_rt60_s` now comes back named unmeasured. Do not spend
+more takes on room time until a setting is asked for that a take can hold.
+
+## What to validate first: amp, cabinet, drive
+
+These are what a listener hears, and they are what a take can pin. Work in this
+order:
+
+1. **Amp ladder** (a unit with amp voices — THR-II or any modeler). One riff,
+the same way each time, on a clean voice, a crunch voice and a lead voice, in
+one session. The claim: `gain_class` climbs clean → edge/crunch → highgain and
+does not step back. The screen names the voice.
+2. **Cab pair** (same amp, same riff, one session). Cab on vs bypass
+(`SpkSimType` 16 on the THR) — or the two cabinets in question. The claim:
+`tone.cab_low_cut_hz` and `usable_bandwidth_hz` move. Which cabinet it is stays
+a screen check where the unit names voicings.
+3. **Drive pair** (a unit that has drives: Gigboard, GE100 Pro, GP-200). Same
+amp and riff, drive off vs on. The claim: `gain_class` one band up, harmonic
+richness up, crest down. Which pedal it is is the screen and the ear.
+
+Keep the riff mono — single notes or a short phrase, not a strummed chord:
+chords have no single pitch and the harmonic measures come back with confidence
+0 (seen on the 2026-12-14 three-chord take).
 
 ## What a take checks, and what it cannot
 
 | the preset says | measured by | when it cannot be checked |
 |---|---|---|
-| gain character (clean → high gain) | `analyze --recipe`, `gain_class` | a part played without dynamics reads as edge |
-| reverb length | `analyze`, `fx.reverb_rt60_s` | no exposed note-off: the fit is the note stopping, not a room |
+| amp gain character (clean → high gain) | `analyze --recipe`, `gain_class`, richness/slope/odd-even | a chord or a window under ~2 s reads with confidence 0; playing without dynamics reads as edge |
+| cabinet present vs bypassed | `analyze`, `tone.cab_low_cut_hz`, `usable_bandwidth_hz` | the two takes were not the same riff, pickup and session |
+| drive/distortion clipping as claimed | `gain_class` one band up, richness up, crest down | a drive barely on: the class stays in the same band |
+| reverb length | `analyze`, `fx.reverb_rt60_s` | no exposed note-off, or a tail longer than the take (`fx.unmeasured` names it) |
 | echo time | `analyze`, `fx.delay_ms` | the notes run together (`fx.unmeasured` says so) |
 | compression | `analyze`, `dynamics.decay_db_s`, `loudness.range_lu` | the take has one dynamic level |
 | level (G4/T4/M4) | `analyze`, `loudness.integrated_lufs` | **never across takes** — one capture is one fixed gain |
-| cabinet, knob positions, model names | **nothing a take can say** | the screen is the check: compare it to `read` |
+| which model, which cabinet, which pedal, knob positions | **nothing a take can say** | the screen is the check: compare it to `read` |
 
 ## Measuring
 
