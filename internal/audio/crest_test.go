@@ -23,3 +23,18 @@ func TestCrestFallsAsTheSignalIsClipped(t *testing.T) {
 		t.Fatalf("a clipped sine's crest (%.2f dB) must sit below the sine's (%.2f dB)", squashed.Value, pure.Value)
 	}
 }
+
+func TestSilenceAroundANoteDoesNotLiftItsCrest(t *testing.T) {
+	// A take that is one note and then four seconds of silence is the same tone
+	// as the note itself: the silence does not make it a dynamic performance.
+	note := sine(220, 1, testRate)
+	padded := make([]float64, 4*testRate)
+	copy(padded[testRate:], note)
+
+	alone := EstimateCrestFactor(signalAt(testRate, note))
+	inTake := EstimateCrestFactor(signalAt(testRate, padded))
+	if math.Abs(inTake.Value-alone.Value) > 0.5 {
+		t.Fatalf("crest = %.1f dB with silence around the note, %.1f dB for the note alone: "+
+			"the rests must not count as the tone", inTake.Value, alone.Value)
+	}
+}
