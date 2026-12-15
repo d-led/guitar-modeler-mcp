@@ -107,11 +107,12 @@ richness up, crest down. Which pedal it is is the screen and the ear.
 
 The playing stays the session's own phrase and gesture — nothing about the
 recording procedure changes. What the player plays decides what the tool can
-say: a strummed chord has no single pitch, so the harmonic measures (richness,
-slope, odd/even, and with them `gain_class`) come back with confidence 0 on
-chords, and the class has to come from a single-note passage instead. That is a
-limit of the reading, not a rule for the player: ask for a single-note line
-only when the claim is the gain character.
+say: a strummed chord has no single pitch, and the harmonic measures (richness,
+slope, odd/even, and with them `gain_class`) are read against whatever f0 the
+track settled on. On the 2026-12-15 ladder takes the pitch confidence was
+0.04–0.58 and the harmonic measures still came back confidence 1: a chord's
+class is not evidence. ask for a single note (one string, plucked twice) when
+the claim is the gain character.
 
 Every number a check rests on comes from this project's own `analyze` /
 `compare` / `describe`. If a reading the session needs has no field there, add
