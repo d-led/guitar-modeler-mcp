@@ -150,6 +150,15 @@ type Stereo struct {
 	// wide value means the sides carry different lines, not one part through a
 	// stereo effect.
 	PartSplitCents Measurement `json:"part_split_cents"`
+	// Windows walks Correlation across the take a second at a time. One number
+	// for the whole file cannot tell a mono chord from the wide tail behind it.
+	Windows []WindowCorrelation `json:"windows,omitempty"`
+}
+
+// WindowCorrelation is the channels' correlation over one second of the take.
+type WindowCorrelation struct {
+	AtSeconds   float64     `json:"at_s"`
+	Correlation Measurement `json:"correlation"`
 }
 
 // FX is the time-based and modulation content of the sample.
@@ -161,12 +170,17 @@ type FX struct {
 	// ReverbMethod says which measurement produced the room time: "tail" when a
 	// note-off left one to fit, "gap bed" when the room was read from the level
 	// between notes because the playing never stopped.
-	ReverbMethod  string      `json:"reverb_method,omitempty"`
-	DampingRatio  Measurement `json:"reverb_damping"` // high-band RT60 over low-band RT60
-	DRRDB         Measurement `json:"drr_db"`
-	GapLevelDB    Measurement `json:"gap_level_db"` // gaps below the notes; the room standing in them
-	TremoloRateHz Measurement `json:"tremolo_rate_hz"`
-	TremoloDepth  Measurement `json:"tremolo_depth"`
+	ReverbMethod string      `json:"reverb_method,omitempty"`
+	DampingRatio Measurement `json:"reverb_damping"` // high-band RT60 over low-band RT60
+	DRRDB        Measurement `json:"drr_db"`
+	GapLevelDB   Measurement `json:"gap_level_db"` // gaps below the notes; the room standing in them
+	// TailDecayDBPerS is the fall after a stop, in dB per second. It is reported
+	// even when the RT60 fit refuses the tail: a room longer than the take, or
+	// one that wobbles too much to extrapolate sixty decibels from, still fell
+	// at this rate.
+	TailDecayDBPerS Measurement `json:"tail_decay_db_s"`
+	TremoloRateHz   Measurement `json:"tremolo_rate_hz"`
+	TremoloDepth    Measurement `json:"tremolo_depth"`
 	// Unmeasured names the effect entries this recording could not support,
 	// e.g. "fx.delay_ms" under a wall of notes. An unmeasured effect is not an
 	// absent one, and a caller must not read the two alike.
@@ -268,6 +282,7 @@ var features = []feature{
 	{"fx.reverb_damping", 0.1, func(p Profile) Measurement { return p.FX.DampingRatio }},
 	{"fx.drr_db", 0.5, func(p Profile) Measurement { return p.FX.DRRDB }},
 	{"fx.gap_level_db", 1, func(p Profile) Measurement { return p.FX.GapLevelDB }},
+	{"fx.tail_decay_db_s", 1, func(p Profile) Measurement { return p.FX.TailDecayDBPerS }},
 	{"fx.tremolo_rate_hz", 0.2, func(p Profile) Measurement { return p.FX.TremoloRateHz }},
 	{"fx.tremolo_depth", 0.03, func(p Profile) Measurement { return p.FX.TremoloDepth }},
 }

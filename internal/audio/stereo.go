@@ -27,7 +27,34 @@ func EstimateStereo(ctx context.Context, s Signal, frameLen int) (Stereo, error)
 		LowWidthDB:  bands[0],
 		MidWidthDB:  bands[1],
 		HighWidthDB: bands[2],
+		Windows:     correlationWindows(s),
 	}, nil
+}
+
+// stereoWindowSeconds is the length of one step of the correlation walk.
+const stereoWindowSeconds = 1
+
+// correlationWindows walks the channel correlation across the take, one second
+// at a time: one number for the whole file cannot tell a mono chord from the
+// wide tail behind it.
+func correlationWindows(s Signal) []WindowCorrelation {
+	size := stereoWindowSeconds * s.SampleRate
+	if size <= 0 || len(s.Left) < size {
+		return nil
+	}
+	windows := make([]WindowCorrelation, 0, len(s.Left)/size)
+	for start := 0; start+size <= len(s.Left); start += size {
+		correlation, _ := stereoCorrelation(Signal{
+			SampleRate: s.SampleRate,
+			Left:       s.Left[start : start+size],
+			Right:      s.Right[start : start+size],
+		})
+		windows = append(windows, WindowCorrelation{
+			AtSeconds:   float64(start) / float64(s.SampleRate),
+			Correlation: correlation,
+		})
+	}
+	return windows
 }
 
 // stereoCorrelation is the channel correlation and the broadband width.

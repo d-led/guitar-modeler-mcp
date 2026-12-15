@@ -41,6 +41,60 @@ func TestEstimateStereoOnIndependentNoise(t *testing.T) {
 	}
 }
 
+func TestStereoWindowsTellAMonoChordFromAWideTail(t *testing.T) {
+	// One whole-file number hides what the take did: here the part is mono and
+	// the tail behind it is out of phase, and the windows have to say so.
+	mono := sine(220, 1, testRate)
+	tailLeft, tailRight := wideTail(testRate)
+	left := append(append([]float64{}, mono...), tailLeft...)
+	right := append(append([]float64{}, mono...), tailRight...)
+	stereo, err := EstimateStereo(context.Background(),
+		Signal{SampleRate: testRate, Samples: left, Left: left, Right: right}, DefaultSpectrumFrame)
+	if err != nil {
+		t.Fatalf("stereo: %v", err)
+	}
+
+	if len(stereo.Windows) != 2 {
+		t.Fatalf("windows = %d, want one per second of the take", len(stereo.Windows))
+	}
+	if stereo.Windows[0].AtSeconds != 0 || stereo.Windows[1].AtSeconds != 1 {
+		t.Fatalf("window times = %v, %v, want 0 s and 1 s",
+			stereo.Windows[0].AtSeconds, stereo.Windows[1].AtSeconds)
+	}
+	if math.Abs(stereo.Windows[0].Correlation.Value-1) > 1e-6 {
+		t.Fatalf("first window correlation = %.3f, want 1 for the mono part",
+			stereo.Windows[0].Correlation.Value)
+	}
+	if stereo.Windows[1].Correlation.Value > -0.5 {
+		t.Fatalf("second window correlation = %.3f, want the out-of-phase tail",
+			stereo.Windows[1].Correlation.Value)
+	}
+}
+
+func TestStereoWindowsNeedTwoChannels(t *testing.T) {
+	stereo, err := EstimateStereo(context.Background(),
+		signalAt(testRate, sine(220, 2, testRate)), DefaultSpectrumFrame)
+	if err != nil {
+		t.Fatalf("stereo: %v", err)
+	}
+	if len(stereo.Windows) != 0 {
+		t.Fatalf("windows = %+v, want none for a mono signal", stereo.Windows)
+	}
+}
+
+// wideTail is a second of sound on both channels, mostly out of phase: what a
+// stereo reverb returns.
+func wideTail(sampleRate int) (left, right []float64) {
+	for i := 0; i < sampleRate; i++ {
+		sec := float64(i) / float64(sampleRate)
+		front := math.Sin(2 * math.Pi * 330 * sec)
+		back := 0.5 * math.Sin(2*math.Pi*900*sec)
+		left = append(left, front)
+		right = append(right, -front+back)
+	}
+	return left, right
+}
+
 func TestEstimateStereoNeedsTwoChannels(t *testing.T) {
 	signal := signalAt(testRate, sine(220, 1, testRate))
 	stereo, err := EstimateStereo(context.Background(), signal, DefaultSpectrumFrame)
