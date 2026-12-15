@@ -7,6 +7,24 @@ what would answer it.
 
 ## Open, with the answer named
 
+- **The 2026-12-15 session used readings the analyzer does not carry.** The
+  numbers that settled the two room-time takes were computed outside the tool:
+  the tail's partials followed over time (the chord's 78/117/157 Hz kept 45 s,
+  highs damping out), the L/R correlation per window (0.92 at the chord → 0.15
+  at 45 s; L and R identical in the dry take), and the tail's trend in dB/s
+  when the RT60 fit is refused for want of a 15 dB span (0.4 dB/s → RT60 of
+  order 150 s). Everything a validation session quotes has to come from
+  `analyze` / `describe` / `compare`; these three are the fields to add, each
+  with its own test, and the profile's `uncertain` must say when one of them is
+  refused. (The rest of that session — per-second level, stops, whole-file
+  correlation, loudness — the tool already reported.)
+- **Validation order: THR-II 10 first, the modelers later.** The amp ladder and
+  the cab pair run on the THR-II 10 in the session's usual take (the player's
+  own phrase and gesture; a take that quotes a gain class needs a single-note
+  passage, because a chord has no single pitch and the harmonic measures come
+  back confidence 0). The HeadRush Gigboard follows much later, driven by the
+  agent, covering as many of G1–G4 as one recording can hold; the drive pair
+  belongs there, since the THR-II has no drive block.
 - **A room time fitted on a take's last decay cannot check itself.** On the
   2026-12-13 phone take the whole file read 3.4 s and the same take trimmed
   before its fade read 0.9 s. On the 2026-12-14 THR-II USB takes the same Spring

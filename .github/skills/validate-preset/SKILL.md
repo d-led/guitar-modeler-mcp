@@ -105,9 +105,18 @@ a screen check where the unit names voicings.
 amp and riff, drive off vs on. The claim: `gain_class` one band up, harmonic
 richness up, crest down. Which pedal it is is the screen and the ear.
 
-Keep the riff mono — single notes or a short phrase, not a strummed chord:
-chords have no single pitch and the harmonic measures come back with confidence
-0 (seen on the 2026-12-14 three-chord take).
+The playing stays the session's own phrase and gesture — nothing about the
+recording procedure changes. What the player plays decides what the tool can
+say: a strummed chord has no single pitch, so the harmonic measures (richness,
+slope, odd/even, and with them `gain_class`) come back with confidence 0 on
+chords, and the class has to come from a single-note passage instead. That is a
+limit of the reading, not a rule for the player: ask for a single-note line
+only when the claim is the gain character.
+
+Every number a check rests on comes from this project's own `analyze` /
+`compare` / `describe`. If a reading the session needs has no field there, add
+the field to the analyzer (with its test) — do not compute it outside the tool
+and quote it as if the tool said it.
 
 ## What a take checks, and what it cannot
 
