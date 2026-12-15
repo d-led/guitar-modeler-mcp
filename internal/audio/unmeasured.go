@@ -15,6 +15,10 @@ const (
 	// recording's own quiet before it counts as sound that is still going when
 	// the recorder stops.
 	tailOverQuietDB = 10
+
+	// tailBlockSeconds is the length of the block each end-of-take level is
+	// summed over.
+	tailBlockSeconds = 0.05
 )
 
 // unmeasuredEffects names the effect entries this recording did not support.
@@ -41,7 +45,7 @@ func unmeasuredEffects(s Signal, fx FX) []string {
 // fifteen decibels it extrapolates from, so the room is not absent — it is
 // still going when the recorder stops, and no length can be named.
 func aTailOutlivesTheTake(s Signal) bool {
-	levels := envelopeLevels(s, envelopeStepSeconds)
+	levels := plainBlockLevels(s.Samples, maxInt(1, int(tailBlockSeconds*float64(s.SampleRate))))
 	if len(levels) == 0 {
 		return false
 	}
@@ -56,6 +60,25 @@ func aTailOutlivesTheTake(s Signal) bool {
 		return end > 0
 	}
 	return 20*math.Log10(end/quiet) > tailOverQuietDB
+}
+
+// plainBlockLevels is the RMS of successive blocks of samples, each summed on
+// its own. The judgement is about the take's last block, and a sliding sum
+// leaves its own rounding behind there: the same zero silence came back as a
+// small positive level on one platform and as zero on another.
+func plainBlockLevels(samples []float64, block int) []float64 {
+	if block <= 0 || len(samples) < block {
+		return nil
+	}
+	levels := make([]float64, 0, len(samples)/block)
+	for start := 0; start+block <= len(samples); start += block {
+		sum := 0.0
+		for _, value := range samples[start : start+block] {
+			sum += value * value
+		}
+		levels = append(levels, math.Sqrt(sum/float64(block)))
+	}
+	return levels
 }
 
 // repeatDensity is the share of the envelope loud enough to count as one note
