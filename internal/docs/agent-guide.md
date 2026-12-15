@@ -1129,7 +1129,8 @@ design tool.
   reads -8.2 dB and `reverb_rt60_s` still stays unmeasured, because the room
   filled every gap that would have shown the tail.
 - **Stereo.** Channel correlation (1 mono, 0 uncorrelated, -1 out of phase),
-  broadband side-to-mid width in dB, and the width of three bands (below
+  walked a second at a time in `stereo.windows`, broadband side-to-mid width
+  in dB, and the width of three bands (below
   250 Hz, 250 Hz to 2 kHz, above 2 kHz), when the file has two channels. A
   mono source leaves all of them unmeasured. Use the band split to tell a
   centred bass or kick from wide guitars: a mix can be mono below 250 Hz
