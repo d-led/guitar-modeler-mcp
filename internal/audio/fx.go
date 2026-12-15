@@ -198,9 +198,13 @@ func repeatSpacingMS(events []envelopeEvent) float64 {
 // tail. A string's own exponential decay has no such step and is not reverb.
 const (
 	noteOffWindowSeconds = 0.02
-	noteOffMinDropDB     = 6
+	// reverbStopWindowSeconds is the window the reverb's own note-off is read
+	// over: a hand damps a chord over a tenth of a second while the room
+	// already answers, so the twenty-millisecond step of a gate never appears.
+	reverbStopWindowSeconds = 0.1
+	noteOffMinDropDB        = 6
 	// noteOffMinLevelShare is the quietest level a note-off can fall from: a
-	// fifth of the loudest moment, 20 dB down. Without it a dip in the
+	// tenth of the loudest moment, 20 dB down. Without it a dip in the
 	// recorder's own hiss (sharp in dB, 50 dB below any note) is the sharpest
 	// stop in the take and the note's tail behind the real mute is never fitted.
 	noteOffMinLevelShare = 0.1
@@ -242,7 +246,12 @@ func EstimateReverbTail(s Signal) (rt60, drr Measurement) {
 // fall, so the second or third stop is the one that shows the room.
 const reverbStopLimit = 6
 
-// reverbNoteOffs returns the abrupt stops a reverb tail can follow, sharpest
+// reverbStopWindows are the drop windows the reverb's note-offs are looked for
+// over: the sharp step of a gate first, whose index is exact, then the tenth of
+// a second a hand takes to damp a chord while the room already answers.
+var reverbStopWindows = [2]float64{noteOffWindowSeconds, reverbStopWindowSeconds}
+
+// reverbNoteOffs returns the stops a reverb tail can follow, the sharp ones
 // first, and the envelope they were found in.
 func reverbNoteOffs(s Signal) (envelope []float64, stops []int, ok bool) {
 	if s.SampleRate <= 0 || len(s.Samples) == 0 {
@@ -254,7 +263,10 @@ func reverbNoteOffs(s Signal) (envelope []float64, stops []int, ok bool) {
 	if peak < 1e-3 {
 		return nil, nil, false
 	}
-	stops = dropCandidates(envelope, peak*noteOffMinLevelShare, 0, maxInt(1, int(noteOffWindowSeconds*float64(s.SampleRate))))
+	for _, seconds := range reverbStopWindows {
+		size := maxInt(1, int(seconds*float64(s.SampleRate)))
+		stops = append(stops, dropCandidates(envelope, peak*noteOffMinLevelShare, 0, size)...)
+	}
 	for _, stop := range stops {
 		if stop+int(0.05*float64(s.SampleRate)) >= len(envelope) {
 			continue
@@ -316,15 +328,8 @@ func absInt(v int) int {
 // where the tail meets the noise floor: a recording never falls 60 dB, and
 // fitting into its own floor ruins the line.
 func reverbDecay(envelope []float64, noteOff int, sampleRate int) (slope, fit float64, ok bool) {
-	end := tailEnd(envelope, noteOff, sampleRate)
-	if end <= noteOff {
-		return 0, 0, false
-	}
-	slope, fit = decaySlopeDBPerSecond(envelope[:end], noteOff, 0, sampleRate)
-	if slope >= 0 || fit < decayMinFitR2 {
-		return 0, 0, false
-	}
-	if -60/slope < reverbMinRT60 {
+	slope, fit, end, ok := tailSlope(envelope, noteOff, sampleRate)
+	if !ok || fit < decayMinFitR2 || -60/slope < reverbMinRT60 {
 		return 0, 0, false
 	}
 	spanDB, spanOK := decaySpanDB(envelope[:end], noteOff, 0)
@@ -334,10 +339,53 @@ func reverbDecay(envelope []float64, noteOff int, sampleRate int) (slope, fit fl
 	return slope, fit, true
 }
 
+// tailMinSeconds is the shortest tail that has a rate: a stop whose fall is over
+// in a few frames is the note stopping, not a tail to measure.
+const tailMinSeconds = 0.5
+
+// EstimateTailDecay measures how fast the level falls after the stop a reverb
+// fit would use, in dB per second. It answers what a refused RT60 leaves open:
+// a tail longer than the take, or one that wobbles too much for a straight line
+// to be trusted, still has a rate — and that rate is what the room time would
+// have been read from. A take with no tail behind a stop has none to give.
+func EstimateTailDecay(s Signal) Measurement {
+	envelope, stops, ok := reverbNoteOffs(s)
+	if !ok {
+		return Measurement{}
+	}
+	for _, stop := range stops {
+		slope, fit, end, tailOK := tailSlope(envelope, stop, s.SampleRate)
+		if tailOK && float64(end-stop)/float64(s.SampleRate) >= tailMinSeconds {
+			return Measured(-slope, fit)
+		}
+	}
+	return Measurement{}
+}
+
+// tailSlope fits the fall after a stop for as long as the tail stays above the
+// recording's own floor, and reports where that region ends. A level that rises
+// after the stop has no fall to rate.
+func tailSlope(envelope []float64, noteOff, sampleRate int) (slope, fit float64, end int, ok bool) {
+	end = tailEnd(envelope, noteOff, sampleRate)
+	if end <= noteOff {
+		return 0, 0, end, false
+	}
+	slope, fit = decaySlopeDBPerSecond(envelope[:end], noteOff, 0, sampleRate)
+	if slope >= 0 {
+		return 0, 0, end, false
+	}
+	return slope, fit, end, true
+}
+
 // tailEnd is where the tail meets the recording's own noise floor: the first
-// smoothed window that sits within 6 dB of the quietest one after the note-off.
+// smoothed window that sits within 6 dB of the quietest one in the whole take.
 // A fit that runs into the floor turns a real decay into a shallow line, and a
 // recording never falls the 60 dB a fixed floor would ask for.
+//
+// The quietest moment is the take's own and not the quietest after the stop: a
+// hall longer than the take keeps its tail far above the silence the recording
+// began in, and a floor taken after the stop would be a dip in the tail itself,
+// which ends the fit in the first second of a ten-second decay.
 //
 // A floor of exactly zero is not a floor at all: a microphone never hears
 // silence, so a take whose quietest window is zero was faded or gated by the
@@ -349,7 +397,7 @@ func tailEnd(envelope []float64, noteOff int, sampleRate int) int {
 		return len(envelope)
 	}
 	floor := math.Inf(1)
-	for i := noteOff; i+step <= len(envelope); i += step {
+	for i := 0; i+step <= len(envelope); i += step {
 		floor = math.Min(floor, meanRange(envelope, i, i+step))
 	}
 	if floor <= 0 {

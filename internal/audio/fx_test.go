@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"context"
 	"math"
 	"math/rand/v2"
 	"testing"
@@ -107,6 +108,57 @@ func TestEstimateReverbTailMeasuresTheDecay(t *testing.T) {
 	}
 	if !drr.Valid() || drr.Value <= 0 {
 		t.Fatalf("DRR = %+v, want a positive direct-to-reverb ratio", drr)
+	}
+}
+
+func TestATailLongerThanTheTakeStillHasARate(t *testing.T) {
+	// The sixty-decibel extrapolation needs a tail that spans fifteen decibels,
+	// and a hall longer than the take never does. How fast it fell is still
+	// measurable, and it is the number a room time would have come from:
+	// 60 dB over 120 s is half a decibel a second.
+	fx, err := fxFrom(context.Background(),
+		signalAt(testRate, tailOutlivingTake(testRate, 8, 120)), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if fx.ReverbRT60S.Valid() {
+		t.Fatalf("RT60 = %+v, want unmeasured for a tail the take ends in", fx.ReverbRT60S)
+	}
+	if !fx.TailDecayDBPerS.Valid() {
+		t.Fatal("no tail decay, want the fall the refused RT60 could not be extrapolated from")
+	}
+	if math.Abs(fx.TailDecayDBPerS.Value-0.5) > 0.1 {
+		t.Fatalf("tail decay = %.2f dB/s, want about 0.5 dB/s", fx.TailDecayDBPerS.Value)
+	}
+}
+
+func TestAMeasuredRoomReadsTheSameRateAsItsRoomTime(t *testing.T) {
+	// A room the fit accepts and the rate agree: sixty decibels over the room
+	// time is the slope in dB per second.
+	fx, err := fxFrom(context.Background(), signalAt(testRate, reverbSignal(testRate, 0.15)), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !fx.ReverbRT60S.Valid() || !fx.TailDecayDBPerS.Valid() {
+		t.Fatalf("RT60 = %+v tail decay = %+v, want both measured", fx.ReverbRT60S, fx.TailDecayDBPerS)
+	}
+	want := 60 / fx.ReverbRT60S.Value
+	if math.Abs(fx.TailDecayDBPerS.Value-want) > 0.1*want {
+		t.Fatalf("tail decay = %.1f dB/s, want %.1f dB/s from RT60 %.2f s",
+			fx.TailDecayDBPerS.Value, want, fx.ReverbRT60S.Value)
+	}
+}
+
+func TestADryTakeHasNoTailToRate(t *testing.T) {
+	fx, err := fxFrom(context.Background(), signalAt(testRate, dryNoteThenFloor(testRate)), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if fx.TailDecayDBPerS.Valid() {
+		t.Fatalf("tail decay = %+v, want unmeasured: the take stops dead onto its floor", fx.TailDecayDBPerS)
 	}
 }
 
@@ -247,6 +299,43 @@ func addScaled(destination, source []float64, offset int, gain float64) {
 		}
 		destination[offset+i] += gain * value
 	}
+}
+
+func TestEstimateReverbTailFollowsAHandMuteNotOnlyAGate(t *testing.T) {
+	// Nobody stops a chord in twenty milliseconds: a hand damps it over a tenth
+	// of a second while the room already answers, and the tail behind that mute
+	// is still the room.
+	rt60, _ := EstimateReverbTail(signalAt(testRate, handMutedTail(testRate, 1.0)))
+
+	if !rt60.Valid() {
+		t.Fatal("no RT60, want the tail behind a mute that took a tenth of a second")
+	}
+	if math.Abs(rt60.Value-1.0) > 0.25 {
+		t.Fatalf("RT60 = %.2f s, want about 1.0 s", rt60.Value)
+	}
+}
+
+// handMutedTail is a note held for a second, damped over a tenth of a second
+// and followed by a room of the given RT60.
+func handMutedTail(sampleRate int, rt60 float64) []float64 {
+	const noteSeconds, muteSeconds = 1.0, 0.1
+	samples := make([]float64, int((noteSeconds+muteSeconds+1.5*rt60)*float64(sampleRate)))
+	noteEnd := int(noteSeconds * float64(sampleRate))
+	muteEnd := noteEnd + int(muteSeconds*float64(sampleRate))
+	tau := rt60 / 6.907755
+	for i := range samples {
+		t := float64(i) / float64(sampleRate)
+		level := 1.0
+		switch {
+		case i >= muteEnd:
+			level = 0.25 * math.Exp(-float64(i-muteEnd)/float64(sampleRate)/tau)
+		case i >= noteEnd:
+			level = math.Pow(0.25, float64(i-noteEnd)/float64(muteEnd-noteEnd))
+		}
+		samples[i] = level * math.Sin(2*math.Pi*220*t)
+	}
+	normalize(samples, 0.8)
+	return samples
 }
 
 // hissWithDips is what an idle amp leaves on a take: the recorder's own noise,
