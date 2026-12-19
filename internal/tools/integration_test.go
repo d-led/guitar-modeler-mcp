@@ -133,6 +133,7 @@ func TestIntegrationInitializeAndToolList(t *testing.T) {
 		"waza_catalog_list_amps", "waza_catalog_list_fx", "waza_setup_card", "waza_write_tsl", "waza_read_tsl",
 		"waza_catalog_list_modes",
 		"thr_catalog_list_amps", "thr_catalog_list_fx", "thr_setup_card", "thr_read_preset",
+		"thr_usb",
 		"gp200_catalog_list_amps", "gp200_catalog_list_cabs", "gp200_catalog_list_fx",
 		"gp200_design", "gp200_read_prst", "gp200_list_model_params", "gp200_setup_card",
 		"qc_catalog_list_amps", "qc_catalog_list_cabs", "qc_catalog_list_fx",
@@ -1470,6 +1471,34 @@ func parseQCDesign(t *testing.T, design string) (path, card, caveat string) {
 		t.Fatalf("qc_design caveat missing the hardware note: %v", caveat)
 	}
 	return path, card, caveat
+}
+
+func TestIntegrationThrUSBRequiresConfirmationAndValidatesFirst(t *testing.T) {
+	s := newIntegrationServer(t)
+
+	resp := rpc(t, s, 1, "tools/call", map[string]any{
+		"name":      "thr_usb",
+		"arguments": map[string]any{"command": "status"},
+	})
+	result := resp["result"].(map[string]any)
+	if isErr, _ := result["isError"].(bool); !isErr {
+		t.Fatalf("expected isError without confirm, got: %v", resp)
+	}
+	if text, _ := result["content"].([]any); len(text) > 0 {
+		block := text[0].(map[string]any)
+		if !strings.Contains(block["text"].(string), "confirm") {
+			t.Fatalf("thr_usb refusal should mention confirm: %v", block["text"])
+		}
+	}
+
+	resp = rpc(t, s, 2, "tools/call", map[string]any{
+		"name":      "thr_usb",
+		"arguments": map[string]any{"command": "select", "setting": 9, "confirm": true},
+	})
+	result = resp["result"].(map[string]any)
+	if isErr, _ := result["isError"].(bool); !isErr {
+		t.Fatalf("expected isError for out-of-range setting, got: %v", resp)
+	}
 }
 
 func TestIntegrationQCUSBRequiresConfirmation(t *testing.T) {

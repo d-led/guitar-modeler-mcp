@@ -21,7 +21,7 @@ func newThrCmd() *cobra.Command {
 			".thrl6p preset THR Remote imports. The knobs are the ones the chosen model " +
 			"actually has, so a knob the model lacks is refused rather than written.",
 	}
-	cmd.AddCommand(newThrCardCmd())
+	cmd.AddCommand(newThrCardCmd(), newThrUsbCmd())
 	return cmd
 }
 

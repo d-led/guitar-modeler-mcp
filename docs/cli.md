@@ -823,10 +823,12 @@ Flags:
   -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
       --duration float         analyze only this many seconds after --start (0 = to the end)
   -h, --help[=true|false]      help for sketch
+      --input string           capture kind: di, amp, mic or mix (an amp or mic take is classed by its crest factor)
       --ir-only[=true|false]   write only the neutral preset, no device file
   -m, --model string           device model, where the device has more than one (mooer: GE150)
   -n, --name string            preset name (default: the recording's file name)
   -o, --out string             output directory (default: the recording's own)
+      --pickup string          pickup the recording used: bridge, middle or neck
       --start float            skip this many seconds from the beginning
 ```
 
@@ -840,6 +842,7 @@ Usage:
 
 Available Commands:
   card        Write the THR setup card, and the .thrl6p for the THR-II
+  usb         Control a connected THR-II over USB-MIDI
 
 Flags:
   -h, --help[=true|false]   help for thr
@@ -891,6 +894,65 @@ Flags:
       --reverb-predelay int       REVERB pre-delay in milliseconds (Hall, Plate, Room) (default -1)
       --reverb-tone int           REVERB tone (0-100) (default -1)
       --treble int                amp treble (0-100) (default -1)
+```
+
+## `guitar-modeler-mcp thr usb`
+
+```text
+Activate the THR-II's USB-MIDI interface with the symbol table's CRC-32 key, upload a .thrl6p patch to the active settings or one of the five user memories, and recall a user memory. The amp answers only when its control interface is free: quit THR Remote first if it holds the amp over Bluetooth.
+
+Usage:
+  guitar-modeler-mcp thr usb [command]
+
+Available Commands:
+  select      Recall one of the THR-II's five user memory settings
+  status      Handshake with the THR-II and report firmware and symbol table
+  upload      Upload a .thrl6p preset to the active settings or a user memory
+
+Flags:
+  -h, --help[=true|false]   help for usb
+
+Use "guitar-modeler-mcp thr usb [command] --help" for more information about a command.
+```
+
+## `guitar-modeler-mcp thr usb select`
+
+```text
+Recall one of the THR-II's five user memory settings
+
+Usage:
+  guitar-modeler-mcp thr usb select <1..5> [flags]
+
+Flags:
+      --device string       CoreMIDI endpoint name (default: the USB THR endpoint)
+  -h, --help[=true|false]   help for select
+```
+
+## `guitar-modeler-mcp thr usb status`
+
+```text
+Handshake with the THR-II and report firmware and symbol table
+
+Usage:
+  guitar-modeler-mcp thr usb status [flags]
+
+Flags:
+      --device string       CoreMIDI endpoint name (default: the USB THR endpoint)
+  -h, --help[=true|false]   help for status
+```
+
+## `guitar-modeler-mcp thr usb upload`
+
+```text
+Upload a .thrl6p preset to the active settings or a user memory
+
+Usage:
+  guitar-modeler-mcp thr usb upload <preset.thrl6p> [flags]
+
+Flags:
+      --device string       CoreMIDI endpoint name (default: the USB THR endpoint)
+  -h, --help[=true|false]   help for upload
+      --slot int            target slot: 0 = active settings, 1..5 = user memory
 ```
 
 ## `guitar-modeler-mcp translate`

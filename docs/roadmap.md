@@ -25,16 +25,28 @@ what would answer it.
   comb, which none of the five takes identified.
 
   On the Gigboard there is no such skeleton to hold still — every knob is in
-  the chain — so closure has to be built: a `.rig` pins the whole chain, the
-  input has to be the same signal for every preset (a reamped take over USB,
-  or presets switched inside one continuous recording), and each probe
-  differs in one thing. First set: a clean amp at low Gain with one cab, then
-  amp Master 100→50, cab OutGain 0→−6, InputGain 0→+6, RigVolume 0→−10, a
-  volume pedal 100→50, a drive bypassed against engaged, compressor level
-  50→100, and two equal parallel paths against one — each testing one
-  assumption of `estimate_rig_level` (the percent conversion, the dB knobs,
-  the compressor's unity at 50, the "louder path carries the net" sum).
+  the chain — so closure is built: a `.rig` pins the whole chain, and the
+  input is one DI note reamped over USB repeatedly while the `.setlist` steps
+  through the probes inside one continuous recording — the same signal for
+  every preset and one capture gain. Each probe differs in one thing.
+  `scripts/gigboard-probes` writes the first set into `rigs/probes/gigboard`
+  (`PB Level Probes.setlist`): a clean amp at low Gain (`67 Black Duo`,
+  GainA/B 25, Master 100) with one cab, then amp Master 100→50, cab OutGain
+  0→−6, InputGain 0→+6, RigVolume 0→−10, a volume block 100→50, a drive
+  bypassed against engaged, compressor level 50→100, and one active parallel
+  path against two equal paths — each testing one assumption of
+  `estimate_rig_level` (the percent conversion, the dB knobs, the
+  compressor's unity at 50, the "louder path carries the net" sum).
   Then the same gain ladder for the crest bands and the drive pair.
+
+  THR USB control is implemented as `guitar-modeler-mcp thr usb status|upload|select`
+  (and the `thr_usb` MCP tool): inquiry, firmware query, symbol-table download,
+  CRC-32 activation key (`CRC32(Y2MainSymTab.dat)` = the magic key), patch-dump
+  upload from a `.thrl6p` (active settings or user memories 1–5), and user-memory
+  recall. Verified against the reference protocol and THR Remote's own symbol
+  table; on 2026-12-19 the connected THR10II answered identity requests but
+  ignored every control frame while THR Remote held the amp over Bluetooth —
+  quit THR Remote and run `thr usb status` before relying on a take.
 - **A room time fitted on a take's last decay cannot check itself.** On the
   2026-12-13 phone take the whole file read 3.4 s and the same take trimmed
   before its fade read 0.9 s. On the 2026-12-14 THR-II USB takes the same Spring

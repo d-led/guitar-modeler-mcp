@@ -297,7 +297,7 @@ func (r *Registrar) registerThrTools(s *mcp.Server) {
 	})
 	s.Register(mcp.Tool{
 		Name:        "thr_read_preset",
-		Description: "Decode a Yamaha THR-II .thrl6p preset file into its amp, cabinet, effect selections and knob values, so an existing preset can be analyzed or fixed. Its `parameters` object is the same preset spelled in thr_setup_card's own argument names: hand it back unchanged (plus name and output_dir) and the preset is rewritten as it was.",
+		Description: "Decode a THR-II .thrl6p into its amp, cabinet, effects and knobs. `parameters` spells the same preset in thr_setup_card's arguments: hand it back unchanged (plus name and output_dir) to rewrite it.",
 		InputSchema: objectSchema(map[string]any{
 			"preset_file": stringSchema("Path to the .thrl6p file."),
 		}),
@@ -305,4 +305,5 @@ func (r *Registrar) registerThrTools(s *mcp.Server) {
 			return r.thrReadPreset(args)
 		},
 	})
+	r.registerThrUSBTool(s)
 }

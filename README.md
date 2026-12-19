@@ -365,6 +365,10 @@ mindmap
     sketch
     thr
       card
+      usb
+        select
+        status
+        upload
     translate
       amp
       cab

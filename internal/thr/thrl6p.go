@@ -37,6 +37,63 @@ const (
 	thrl6pAmpDefault    = "THR10C_Deluxe"
 )
 
+// EnginePreset is a .thrl6p in the device's own terms: the engine asset keys
+// and the stored normalized knob values. UnmarshalThrl6p resolves these into
+// the human-facing Spec; the USB patch uploader needs the raw form so a preset
+// reaches the amp without an unscale/rescale round trip.
+type EnginePreset struct {
+	Name   string
+	Tnid   int
+	Tempo  int
+	Device int
+	Amp    EngineAmp
+	Cab    int
+	Comp   EngineCompressor
+	Mod    EngineMod
+	Echo   EngineEcho
+	Reverb EngineReverb
+	Gate   EngineGate
+}
+
+// EngineAmp is the raw amp section of a .thrl6p (knobs 0..1, asset key).
+type EngineAmp struct {
+	Asset                            string
+	Drive, Bass, Mid, Treble, Master float64
+}
+
+// EngineCompressor is the raw compressor section of a .thrl6p.
+type EngineCompressor struct {
+	Enabled        bool
+	Sustain, Level float64
+}
+
+// EngineMod is the raw EFFECT section of a .thrl6p.
+type EngineMod struct {
+	Asset                                     string
+	Enabled                                   bool
+	WetDry, Depth, Feedback, Freq, Pre, Speed float64
+}
+
+// EngineEcho is the raw ECHO section of a .thrl6p.
+type EngineEcho struct {
+	Asset                                string
+	Enabled                              bool
+	WetDry, Time, Bass, Treble, Feedback float64
+}
+
+// EngineReverb is the raw REVERB section of a .thrl6p.
+type EngineReverb struct {
+	Asset                               string
+	Enabled                             bool
+	WetDry, Decay, PreDelay, Time, Tone float64
+}
+
+// EngineGate is the raw noise-gate section of a .thrl6p.
+type EngineGate struct {
+	Enabled       bool
+	Thresh, Decay float64
+}
+
 // thrl6pDoc is a .thrl6p file.
 type thrl6pDoc struct {
 	Schema  string     `json:"schema"`
@@ -453,6 +510,73 @@ func UnmarshalThrl6p(data []byte) (Spec, error) {
 		Decay:     unscaleKnob(t.Gate.Decay),
 	}
 	return s, nil
+}
+
+// UnmarshalThrl6pEngine parses a .thrl6p into the raw engine form the USB
+// patch dump carries: asset keys and normalized knob values, without resolving
+// them to the human-facing Spec.
+func UnmarshalThrl6pEngine(data []byte) (EnginePreset, error) {
+	var doc thrl6pDoc
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return EnginePreset{}, fmt.Errorf("parse .thrl6p: %w", err)
+	}
+	if doc.Schema != thrl6pSchema {
+		return EnginePreset{}, fmt.Errorf("not a THR preset: schema %q", doc.Schema)
+	}
+	t := doc.Data.Tone
+	return EnginePreset{
+		Name:   doc.Data.Meta.Name,
+		Tnid:   doc.Data.Meta.Tnid,
+		Tempo:  t.Global.Tempo,
+		Device: doc.Data.Device,
+		Amp: EngineAmp{
+			Asset:  t.Amp.Asset,
+			Drive:  t.Amp.Drive,
+			Bass:   t.Amp.Bass,
+			Mid:    t.Amp.Mid,
+			Treble: t.Amp.Treble,
+			Master: t.Amp.Master,
+		},
+		Cab: t.Cab.SpkSimType,
+		Comp: EngineCompressor{
+			Enabled: t.Compressor.Enabled,
+			Sustain: t.Compressor.Sustain,
+			Level:   t.Compressor.Level,
+		},
+		Mod: EngineMod{
+			Asset:    t.Mod.Asset,
+			Enabled:  t.Mod.Enabled,
+			WetDry:   t.Mod.WetDry,
+			Depth:    t.Mod.Depth,
+			Feedback: t.Mod.Feedback,
+			Freq:     t.Mod.Freq,
+			Pre:      t.Mod.Pre,
+			Speed:    t.Mod.Speed,
+		},
+		Echo: EngineEcho{
+			Asset:    t.Echo.Asset,
+			Enabled:  t.Echo.Enabled,
+			WetDry:   t.Echo.WetDry,
+			Time:     t.Echo.Time,
+			Bass:     t.Echo.Bass,
+			Treble:   t.Echo.Treble,
+			Feedback: t.Echo.Feedback,
+		},
+		Reverb: EngineReverb{
+			Asset:    t.Reverb.Asset,
+			Enabled:  t.Reverb.Enabled,
+			WetDry:   t.Reverb.WetDry,
+			Decay:    t.Reverb.Decay,
+			PreDelay: t.Reverb.PreDelay,
+			Time:     t.Reverb.Time,
+			Tone:     t.Reverb.Tone,
+		},
+		Gate: EngineGate{
+			Enabled: t.Gate.Enabled,
+			Thresh:  t.Gate.Thresh,
+			Decay:   t.Gate.Decay,
+		},
+	}, nil
 }
 
 // invert returns a name→key map's inverse (key→name).
