@@ -153,7 +153,7 @@ func TestBuildPatchDumpWithCachedTableAndARealPreset(t *testing.T) {
 	if len(dump) < 300 {
 		t.Fatalf("dump is only %d bytes", len(dump))
 	}
-	for i, frame := range patchUploadFrames(dump, 0xffffffff) {
+	for i, frame := range patchUploadFrames(dump, 0xffffffff, 0x00) {
 		if len(frame) > 256 {
 			t.Fatalf("frame %d is %d bytes, too long for one CoreMIDI packet", i, len(frame))
 		}
@@ -162,7 +162,7 @@ func TestBuildPatchDumpWithCachedTableAndARealPreset(t *testing.T) {
 
 func TestPatchUploadFramesSplitIntoHeaderAnd210ByteBodies(t *testing.T) {
 	data := make([]byte, 500)
-	frames := patchUploadFrames(data, 0xffffffff)
+	frames := patchUploadFrames(data, 0xffffffff, 0x00)
 	if len(frames) != 4 {
 		t.Fatalf("frames = %d, want 1 header + 3 slices", len(frames))
 	}

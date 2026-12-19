@@ -31,7 +31,10 @@ var identityRequest = []byte{0xf0, 0x7e, 0x7f, 0x06, 0x01, 0xf7}
 
 // encodeFrame builds one THR SysEx frame around a raw (unbucketed) payload.
 // raw must be non-empty; its length determines the two-digit length field.
-func encodeFrame(family, ab, counter, index byte, raw []byte) []byte {
+// model is the model byte from the amp's universal identity reply: 0x00 for a
+// THR10II, 0x02 for a THR30II. The THR10II ignores frames addressed to the
+// THR30II's model byte.
+func encodeFrame(model, family, request, counter, index byte, raw []byte) []byte {
 	if len(raw) == 0 {
 		return nil
 	}
@@ -42,8 +45,8 @@ func encodeFrame(family, ab, counter, index byte, raw []byte) []byte {
 
 	out := make([]byte, 0, 12+len(encoded)+1)
 	out = append(out,
-		sysexStart, 0x00, 0x01, 0x0c, family, 0x02, deviceByte,
-		ab, counter, index, l2, l1,
+		sysexStart, 0x00, 0x01, 0x0c, family, model, deviceByte,
+		request, counter, index, l2, l1,
 	)
 	out = append(out, encoded...)
 	out = append(out, sysexEnd)
@@ -52,18 +55,18 @@ func encodeFrame(family, ab, counter, index byte, raw []byte) []byte {
 
 // inFrame is one decoded THR-to-PC frame.
 type inFrame struct {
-	ab      byte
+	request byte
 	counter byte
 	index   byte
 	payload []byte
 }
 
-var framePrefix = []byte{sysexStart, 0x00, 0x01, 0x0c, familyCommand, 0x02, deviceByte}
+var framePrefix = []byte{sysexStart, 0x00, 0x01, 0x0c, familyCommand}
 
 // parseFrame decodes a THR-to-PC frame. Identity replies and other non-THR
 // SysEx are not frames, so false is returned for them.
 func parseFrame(msg []byte) (inFrame, bool) {
-	if len(msg) < 21 || !bytes.HasPrefix(msg, framePrefix) || msg[len(msg)-1] != sysexEnd {
+	if len(msg) < 21 || !bytes.HasPrefix(msg, framePrefix) || msg[6] != deviceByte || msg[len(msg)-1] != sysexEnd {
 		return inFrame{}, false
 	}
 	payloadLen := int(msg[10])*16 + int(msg[11]) + 1
@@ -72,7 +75,7 @@ func parseFrame(msg []byte) (inFrame, bool) {
 		return inFrame{}, false
 	}
 	return inFrame{
-		ab:      msg[7],
+		request: msg[7],
 		counter: msg[8],
 		index:   msg[9],
 		payload: raw,

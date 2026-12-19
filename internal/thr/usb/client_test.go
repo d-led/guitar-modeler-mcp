@@ -39,22 +39,64 @@ func (f *fakeTransport) Close() error {
 	return nil
 }
 
-const imageVersionReply = "\xf0\x00\x01\x0c\x24\x00\x7e\x7f\x06\x02L6ImageType:main\x00L6ImageVersion:1.5.0.0.b\x00\xf7"
+const (
+	modelIdentityReply = "\xf0\x7e\x7f\x06\x02\x00\x01\x0c\x24\x00\x00\x00\x62\x00\x32\x01\xf7"
+	imageVersionReply  = "\xf0\x00\x01\x0c\x24\x00\x7e\x7f\x06\x02L6ImageType:main\x00L6ImageVersion:1.5.0.0.b\x00\xf7"
+	firmwareCodeV150   = 0x01500062 // 1.50.0b, the firmware the amp reports
+)
 
-func queueActivation(f *fakeTransport, symRaw []byte, ack uint32) {
-	f.in <- []byte(imageVersionReply)
-	f.in <- encodeFrame(familyCommand, 0, 2, 0, wordPayload(0x01, 4, 0x01320062))
-	tablePayload := append(append(rawWord(0x01), rawWord(uint32(len(symRaw)))...), symRaw...)
-	f.in <- encodeFrame(familyCommand, 0, 1, 0, tablePayload)
-	f.in <- encodeFrame(familyCommand, 0, 3, 0, wordPayload(0x01, 4, ack))
+func newTestClient(f *fakeTransport, symRaw []byte) *Client {
+	c := NewClient(f)
+	c.symbolTableCache = func() ([]byte, error) { return symRaw, nil }
+	return c
 }
 
-func TestActivateRunsTheInquirySymbolTableAndKeySequence(t *testing.T) {
+func queueActivation(f *fakeTransport, ack uint32) {
+	queueActivationModel(f, ack, 0x00, modelIdentityReply, imageVersionReply)
+}
+
+func queueActivationModel(f *fakeTransport, ack uint32, model byte, identity, image string) {
+	f.in <- []byte(identity)
+	f.in <- []byte(image)
+	f.in <- encodeFrame(model, familyCommand, 0, 0x1b, 0, wordPayload(0x01, 4, firmwareCodeV150))
+	f.in <- encodeFrame(model, familyCommand, 0, 0x03, 0, wordPayload(0x01, 4, ack))
+	f.in <- encodeFrame(model, familyCommand, 0, 0x1c, 0, wordPayload(0x01, 4, firmwareCodeV150))
+}
+
+func queueSymbolTable(f *fakeTransport, model byte, symRaw []byte) {
+	tablePayload := append(append(rawWord(0x01), rawWord(uint32(len(symRaw)))...), symRaw...)
+	f.in <- encodeFrame(model, familyCommand, 0, 0, 0, tablePayload)
+}
+
+func TestActivateUsesTheIdentityModelByte(t *testing.T) {
 	f := newFakeTransport()
 	symRaw := syntheticSymbolTable(patchSymbolNames...)
-	queueActivation(f, symRaw, 0)
+	const (
+		thr30Identity = "\xf0\x7e\x7f\x06\x02\x00\x01\x0c\x24\x00\x02\x00\x63\x00\x1e\x01\xf7"
+		thr30Image    = "\xf0\x00\x01\x0c\x24\x02\x7e\x7f\x06\x02L6ImageVersion:1.3.0.0.c\x00\xf7"
+	)
+	queueActivationModel(f, 0, 0x02, thr30Identity, thr30Image)
 
-	c := NewClient(f)
+	c := newTestClient(f, symRaw)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := c.Activate(ctx); err != nil {
+		t.Fatalf("Activate: %v", err)
+	}
+
+	for i, frame := range f.sent[1:] {
+		if frame[5] != 0x02 {
+			t.Fatalf("frame %d model byte = 0x%02x, want 0x02 (THR30II)", i+1, frame[5])
+		}
+	}
+}
+
+func TestActivateRunsTheInquiryActivationAndSymbolTableSequence(t *testing.T) {
+	f := newFakeTransport()
+	symRaw := syntheticSymbolTable(patchSymbolNames...)
+	queueActivation(f, 0)
+
+	c := newTestClient(f, symRaw)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	if err := c.Activate(ctx); err != nil {
@@ -64,15 +106,37 @@ func TestActivateRunsTheInquirySymbolTableAndKeySequence(t *testing.T) {
 	key := MagicKey(symRaw)
 	assertFrames(t, f.sent, [][]byte{
 		identityRequest,
-		encodeFrame(familyQuery, 0, 0, 0, headPayload(0x01, 0)),
-		encodeFrame(familyCommand, 0, 1, 0, headPayload(0x03, 0)),
-		encodeFrame(familyCommand, 0, 2, 0, headPayload(0x04, 4)),
-		encodeFrame(familyCommand, 0, 3, 0, rawWord(key)),
+		encodeFrame(0x00, familyQuery, 0, 0, 0, headPayload(0x01, 0)),
+		encodeFrame(0x00, familyCommand, 0, 1, 0, headPayload(0x04, 4)),
+		encodeFrame(0x00, familyCommand, 0, 2, 0, rawWord(key)),
+		encodeFrame(0x00, familyQuery, 1, 0, 0, headPayload(0x01, 0)),
 	})
 	assertStatus(t, c.Status(), key)
 	if !c.activated {
 		t.Error("client not marked activated")
 	}
+}
+
+func TestActivateFallsBackToTheDeviceSymbolTable(t *testing.T) {
+	f := newFakeTransport()
+	symRaw := syntheticSymbolTable(patchSymbolNames...)
+	queueActivation(f, 0)
+	queueSymbolTable(f, 0x00, symRaw)
+
+	c := NewClient(f)
+	c.symbolTableCache = func() ([]byte, error) { return nil, errors.New("no cache") }
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := c.Activate(ctx); err != nil {
+		t.Fatalf("Activate: %v", err)
+	}
+
+	last := f.sent[len(f.sent)-1]
+	want := encodeFrame(0x00, familyCommand, 0, 3, 0, headPayload(0x03, 0))
+	if !bytes.Equal(last, want) {
+		t.Fatalf("last frame = %x, want symbol-table request %x", last, want)
+	}
+	assertStatus(t, c.Status(), MagicKey(symRaw))
 }
 
 func assertFrames(t *testing.T, got, want [][]byte) {
@@ -89,7 +153,7 @@ func assertFrames(t *testing.T, got, want [][]byte) {
 
 func assertStatus(t *testing.T, st Status, key uint32) {
 	t.Helper()
-	if st.Firmware != "1.5.0.0.b" || st.FirmwareCode != "0x01320062" {
+	if st.Firmware != "1.5.0.0.b" || st.FirmwareCode != "0x01500062" {
 		t.Errorf("status firmware = %q (%s)", st.Firmware, st.FirmwareCode)
 	}
 	if st.Symbols != len(patchSymbolNames) || !st.Activated {
@@ -111,8 +175,9 @@ func TestActivateReportsNackAndWrongKey(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFakeTransport()
-			queueActivation(f, syntheticSymbolTable(patchSymbolNames...), tc.ack)
-			c := NewClient(f)
+			symRaw := syntheticSymbolTable(patchSymbolNames...)
+			queueActivation(f, tc.ack)
+			c := newTestClient(f, symRaw)
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
 			if err := c.Activate(ctx); !errors.Is(err, tc.want) {
@@ -125,10 +190,10 @@ func TestActivateReportsNackAndWrongKey(t *testing.T) {
 func TestSelectUserSettingSendsTheBCommandAndWaitsForAck(t *testing.T) {
 	f := newFakeTransport()
 	symRaw := syntheticSymbolTable(patchSymbolNames...)
-	queueActivation(f, symRaw, 0)
-	f.in <- encodeFrame(familyCommand, 0, 9, 0, wordPayload(0x01, 4, 0))
+	queueActivation(f, 0)
+	f.in <- encodeFrame(0x00, familyCommand, 0, 9, 0, wordPayload(0x01, 4, 0))
 
-	c := NewClient(f)
+	c := newTestClient(f, symRaw)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	if err := c.SelectUserSetting(ctx, 3); err != nil {
@@ -140,8 +205,8 @@ func TestSelectUserSettingSendsTheBCommandAndWaitsForAck(t *testing.T) {
 	if !ok {
 		t.Fatal("select frame did not decode")
 	}
-	if frame.ab != 1 {
-		t.Fatalf("select frame ab = %d, want B-command (1)", frame.ab)
+	if frame.request != 1 {
+		t.Fatalf("select frame request = %d, want 1 (B-command)", frame.request)
 	}
 	wantPayload := wordPayload(0x0e, 4, 2) // setting 3 is zero-based 2
 	if !bytes.Equal(frame.payload, wantPayload) {
@@ -162,10 +227,10 @@ func TestSelectUserSettingRefusesAnOutOfRangeSetting(t *testing.T) {
 func TestUploadPatchTargetsTheRequestedSlot(t *testing.T) {
 	f := newFakeTransport()
 	symRaw := syntheticSymbolTable(patchSymbolNames...)
-	queueActivation(f, symRaw, 0)
-	f.in <- encodeFrame(familyCommand, 0, 4, 0, wordPayload(0x01, 4, 0))
+	queueActivation(f, 0)
+	f.in <- encodeFrame(0x00, familyCommand, 0, 4, 0, wordPayload(0x01, 4, 0))
 
-	c := NewClient(f)
+	c := newTestClient(f, symRaw)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	if err := c.UploadPatch(ctx, sampleEnginePreset(), 2); err != nil {

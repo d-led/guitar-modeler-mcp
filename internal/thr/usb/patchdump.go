@@ -259,9 +259,9 @@ func thresholdBits(threshDB float64) uint32 {
 // header frame carrying the total lengths and the target slot, then 210-byte
 // body frames. The body frames all share counter 7, matching the device's
 // upload expectations.
-func patchUploadFrames(data []byte, slot uint32) [][]byte {
+func patchUploadFrames(data []byte, slot uint32, model byte) [][]byte {
 	header := wordPayload(0x0d, metaWord(len(data)+20), slot, metaWord(len(data)+12), 0, 1, 0)
-	frames := [][]byte{encodeFrame(familyCommand, 1, 0x06, 0, header)}
+	frames := [][]byte{encodeFrame(model, familyCommand, requestRead, 0x06, 0, header)}
 
 	const sliceSize = 210
 	for i, idx := 0, byte(0); i < len(data); i, idx = i+sliceSize, idx+1 {
@@ -269,7 +269,7 @@ func patchUploadFrames(data []byte, slot uint32) [][]byte {
 		if end > len(data) {
 			end = len(data)
 		}
-		frames = append(frames, encodeFrame(familyCommand, 1, 7, idx%128, data[i:end]))
+		frames = append(frames, encodeFrame(model, familyCommand, requestRead, 7, idx%128, data[i:end]))
 	}
 	return frames
 }

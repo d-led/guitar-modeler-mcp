@@ -40,3 +40,25 @@ func TestLiveTHRIdentity(t *testing.T) {
 		}
 	}
 }
+
+// TestLiveTHRActivation runs the full USB handshake against a connected
+// THR-II and checks that the amp reports activated with a symbol table. Run it
+// with THR_LIVE=1.
+func TestLiveTHRActivation(t *testing.T) {
+	if os.Getenv("THR_LIVE") != "1" {
+		t.Skip("set THR_LIVE=1 to probe a connected THR-II")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, err := Open(ctx, "")
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer func() { _ = c.Close() }()
+
+	st := c.Status()
+	if !st.Activated || st.Symbols == 0 || st.FirmwareCode == "" {
+		t.Fatalf("status = %+v, want activated with firmware and symbols", st)
+	}
+	t.Logf("status: %+v", st)
+}

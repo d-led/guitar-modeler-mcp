@@ -4,6 +4,7 @@
 package usb
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -28,22 +29,44 @@ var (
 	ErrWrongKey = errors.New("the THR rejected the symbol-table activation key")
 )
 
-const symbolDownloadTimeout = 2 * time.Second
+const (
+	symbolDownloadTimeout = 2 * time.Second
+	requestWrite          = 0
+	requestRead           = 1
+	activationHeaderID    = 0x01
+	activationKeyID       = 0x02
+	symbolTableRequestID  = 0x03
+)
+
+// knownMagicKeys are the activation keys for firmware whose symbol table is
+// not available from THR Remote's cache.
+var knownMagicKeys = map[uint32]uint32{
+	0x01300063: 0x686FBEEB,
+	0x0131006B: 0x9809EB24,
+	0x01400061: 0x7986615C,
+	0x01420067: 0xDD54CD72,
+	0x01430062: 0xDD54CD72,
+	0x01440061: 0xDD54CD72,
+	0x01500062: 0xDD54CD72,
+}
 
 // Client drives one THR-II over a Transport.
 type Client struct {
-	tr           Transport
-	aCounter     byte
-	bCounter     byte
-	firmware     uint32
-	imageVersion string
-	sym          *SymbolTable
-	magicKey     uint32
-	activated    bool
+	tr               Transport
+	symbolTableCache func() ([]byte, error)
+	model            byte
+	requestCounter   byte
+	firmware         uint32
+	imageVersion     string
+	sym              *SymbolTable
+	magicKey         uint32
+	activated        bool
 }
 
 // NewClient wraps a transport.
-func NewClient(tr Transport) *Client { return &Client{tr: tr} }
+func NewClient(tr Transport) *Client {
+	return &Client{tr: tr, symbolTableCache: cachedSymbolTable}
+}
 
 // Open connects to the named MIDI endpoint (empty picks the USB THR endpoint)
 // and activates the protocol.
@@ -91,41 +114,112 @@ func (c *Client) Status() Status {
 	}
 }
 
-// Activate performs the inquiry, firmware query, symbol-table download and
-// magic-key activation handshake. It is safe to call more than once.
+// Activate performs the identity exchange, firmware queries, magic-key
+// activation and symbol-table download. It is safe to call more than once.
 func (c *Client) Activate(ctx context.Context) error {
 	if c.activated {
 		return nil
 	}
-	if err := c.tr.Send(identityRequest); err != nil {
-		return fmt.Errorf("send identity request: %w", err)
+	if err := c.identify(ctx); err != nil {
+		return err
 	}
-	fw, err := c.queryFirmware(ctx)
+	fw, err := c.queryFirmware(ctx, requestWrite)
 	if err != nil {
 		return err
 	}
 	c.firmware = fw
 
-	raw, err := c.symbolTableBytes(ctx)
+	key, sym, err := c.activationKey(fw)
 	if err != nil {
 		return err
 	}
-	sym, err := ParseSymbolTable(raw)
-	if err != nil {
-		return err
-	}
+	c.magicKey = key
 	c.sym = sym
-	c.magicKey = MagicKey(raw)
 
-	if err := c.sendActivation(ctx, c.magicKey); err != nil {
+	if err := c.sendActivation(ctx); err != nil {
 		return err
+	}
+	if _, err := c.queryFirmware(ctx, requestRead); err != nil {
+		return err
+	}
+	if c.sym == nil {
+		if raw, err := c.symbolTableBytes(ctx); err == nil {
+			if parsed, parseErr := ParseSymbolTable(raw); parseErr == nil {
+				c.sym = parsed
+				c.magicKey = MagicKey(raw)
+			}
+		}
 	}
 	c.activated = true
 	return nil
 }
 
-func (c *Client) queryFirmware(ctx context.Context) (uint32, error) {
-	frame := encodeFrame(familyQuery, 0, c.nextA(), 0, headPayload(0x01, 0))
+// identify sends the universal inquiry and waits for both replies: the
+// identity reply carrying the model byte and the image-version reply.
+func (c *Client) identify(ctx context.Context) error {
+	if err := c.tr.Send(identityRequest); err != nil {
+		return fmt.Errorf("send identity request: %w", err)
+	}
+	var gotModel, gotImage bool
+	for !gotModel || !gotImage {
+		msg, err := c.tr.Receive(ctx)
+		if err != nil {
+			return fmt.Errorf("wait for identity reply: %w", err)
+		}
+		if model, ok := identityModel(msg); ok {
+			c.model = model
+			gotModel = true
+		}
+		if isImageVersionReply(msg) {
+			c.noteIdentity(msg)
+			gotImage = true
+		}
+	}
+	return nil
+}
+
+var (
+	identityReplyPrefix = []byte{0xf0, 0x7e, 0x7f, 0x06, 0x02}
+	imageReplyPrefix    = []byte{0xf0, 0x00, 0x01, 0x0c, 0x24}
+)
+
+// identityModel extracts the model byte from the THR's universal identity
+// reply (0x00 for THR10II, 0x02 for THR30II).
+func identityModel(msg []byte) (byte, bool) {
+	if len(msg) < 12 || !bytes.HasPrefix(msg, identityReplyPrefix) {
+		return 0, false
+	}
+	return msg[10], true
+}
+
+func isImageVersionReply(msg []byte) bool {
+	return len(msg) >= 10 && bytes.HasPrefix(msg, imageReplyPrefix) &&
+		msg[6] == 0x7e && msg[7] == 0x7f && msg[8] == 0x06 && msg[9] == 0x02
+}
+
+// activationKey uses THR Remote's cached symbol table (whose CRC-32 is the
+// magic key), falling back to a key known for the firmware.
+func (c *Client) activationKey(fw uint32) (uint32, *SymbolTable, error) {
+	if raw, err := c.cachedSymbols(); err == nil {
+		if sym, parseErr := ParseSymbolTable(raw); parseErr == nil {
+			return MagicKey(raw), sym, nil
+		}
+	}
+	if key, ok := knownMagicKeys[fw]; ok {
+		return key, nil, nil
+	}
+	return 0, nil, fmt.Errorf("no symbol table or known activation key for firmware 0x%08X", fw)
+}
+
+func (c *Client) cachedSymbols() ([]byte, error) {
+	if c.symbolTableCache != nil {
+		return c.symbolTableCache()
+	}
+	return cachedSymbolTable()
+}
+
+func (c *Client) queryFirmware(ctx context.Context, request byte) (uint32, error) {
+	frame := encodeFrame(c.model, familyQuery, request, 0, 0, headPayload(0x01, 0))
 	if err := c.tr.Send(frame); err != nil {
 		return 0, fmt.Errorf("send firmware query: %w", err)
 	}
@@ -134,7 +228,7 @@ func (c *Client) queryFirmware(ctx context.Context) (uint32, error) {
 		if err != nil {
 			return 0, fmt.Errorf("wait for firmware answer: %w", err)
 		}
-		if v, ok := firmwareCode(f.payload); ok {
+		if v, ok := firmwareCode(f.payload); ok && v != 0 {
 			return v, nil
 		}
 	}
@@ -164,7 +258,7 @@ func (c *Client) symbolTableBytes(ctx context.Context) ([]byte, error) {
 	if err == nil {
 		return raw, nil
 	}
-	cached, cacheErr := cachedSymbolTable()
+	cached, cacheErr := c.cachedSymbols()
 	if cacheErr == nil {
 		return cached, nil
 	}
@@ -172,7 +266,7 @@ func (c *Client) symbolTableBytes(ctx context.Context) ([]byte, error) {
 }
 
 func (c *Client) downloadSymbolTable(ctx context.Context) ([]byte, error) {
-	frame := encodeFrame(familyCommand, 0, c.nextA(), 0, headPayload(0x03, 0))
+	frame := encodeFrame(c.model, familyCommand, requestWrite, symbolTableRequestID, 0, headPayload(0x03, 0))
 	if err := c.tr.Send(frame); err != nil {
 		return nil, fmt.Errorf("send symbol-table request: %w", err)
 	}
@@ -230,9 +324,9 @@ func (d *tableDump) start(f inFrame) (bool, error) {
 
 func (d *tableDump) bytes() []byte { return d.buf[:d.total] }
 
-func (c *Client) sendActivation(ctx context.Context, key uint32) error {
-	header := encodeFrame(familyCommand, 0, c.nextA(), 0, headPayload(0x04, 4))
-	body := encodeFrame(familyCommand, 0, c.nextA(), 0, rawWord(key))
+func (c *Client) sendActivation(ctx context.Context) error {
+	header := encodeFrame(c.model, familyCommand, requestWrite, activationHeaderID, 0, headPayload(0x04, 4))
+	body := encodeFrame(c.model, familyCommand, requestWrite, activationKeyID, 0, rawWord(c.magicKey))
 	if err := c.tr.Send(header); err != nil {
 		return fmt.Errorf("send activation header: %w", err)
 	}
@@ -254,7 +348,7 @@ func (c *Client) SelectUserSetting(ctx context.Context, setting int) error {
 		return err
 	}
 	payload := wordPayload(0x0e, 4, uint32(setting-1))
-	frame := encodeFrame(familyCommand, 1, c.nextB(), 0, payload)
+	frame := encodeFrame(c.model, familyCommand, requestRead, c.nextRequest(), 0, payload)
 	if err := c.tr.Send(frame); err != nil {
 		return fmt.Errorf("send select-setting: %w", err)
 	}
@@ -274,11 +368,14 @@ func (c *Client) UploadPatch(ctx context.Context, ep thr.EnginePreset, slot int)
 	if err := c.Activate(ctx); err != nil {
 		return err
 	}
+	if c.sym == nil {
+		return errors.New("THR symbol table is unavailable; cannot build the patch dump")
+	}
 	dump, err := BuildPatchDump(ep, c.sym)
 	if err != nil {
 		return err
 	}
-	for _, frame := range patchUploadFrames(dump, target) {
+	for _, frame := range patchUploadFrames(dump, target, c.model) {
 		if err := c.tr.Send(frame); err != nil {
 			return fmt.Errorf("send patch frame: %w", err)
 		}
@@ -366,11 +463,8 @@ func (c *Client) noteIdentity(msg []byte) {
 	c.imageVersion = strings.TrimSpace(rest)
 }
 
-func (c *Client) nextA() byte { return nextCounter(&c.aCounter) }
-func (c *Client) nextB() byte { return nextCounter(&c.bCounter) }
-
-func nextCounter(counter *byte) byte {
-	v := *counter
-	*counter = (*counter + 1) & 0x7f
+func (c *Client) nextRequest() byte {
+	v := c.requestCounter
+	c.requestCounter = (v + 1) & 0x7f
 	return v
 }

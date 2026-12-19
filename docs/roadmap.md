@@ -40,15 +40,17 @@ what would answer it.
   Then the same gain ladder for the crest bands and the drive pair.
 
   THR USB control is implemented as `guitar-modeler-mcp thr usb status|upload|select`
-  (and the `thr_usb` MCP tool): inquiry, firmware query, symbol-table download,
+  (and the `thr_usb` MCP tool): inquiry, firmware query, symbol-table lookup,
   CRC-32 activation key (`CRC32(Y2MainSymTab.dat)` = the magic key), patch-dump
   upload from a `.thrl6p` (active settings or user memories 1–5), and user-memory
-  recall. Verified against the reference protocol and THR Remote's own symbol
-  table; the CoreMIDI receive path is confirmed by the opt-in
-  `THR_LIVE=1 go test ./internal/thr/usb -run TestLiveTHRIdentity` probe. On
-  2026-12-19 the connected THR10II answered identity requests but ignored every
-  control frame while THR Remote held the amp over Bluetooth — quit THR Remote
-  and run `thr usb status` before relying on a take.
+  recall. The frame header carries the model byte from the amp's universal
+  identity reply: `24 00 4d` for the THR10II and `24 02 4d` for the THR30II
+  (the THR30II-only `02 4d` header gets no reply from a THR10II). Verified live
+  on 2026-12-19 against the connected THR10II, firmware 1.50.0b (`0x01500062`):
+  `thr usb status` activates with 373 symbols and key `0xDD54CD72`,
+  `thr usb select 1` recalls user memory 1, and `thr usb upload kj1.thrl6p
+  --slot 0` is acknowledged. THR Remote must be quit first. The opt-in probes
+  are `THR_LIVE=1 go test ./internal/thr/usb -run TestLiveTHR`.
 - **A room time fitted on a take's last decay cannot check itself.** On the
   2026-12-13 phone take the whole file read 3.4 s and the same take trimmed
   before its fade read 0.9 s. On the 2026-12-14 THR-II USB takes the same Spring
