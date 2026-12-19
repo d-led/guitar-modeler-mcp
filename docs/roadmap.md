@@ -44,9 +44,11 @@ what would answer it.
   CRC-32 activation key (`CRC32(Y2MainSymTab.dat)` = the magic key), patch-dump
   upload from a `.thrl6p` (active settings or user memories 1–5), and user-memory
   recall. Verified against the reference protocol and THR Remote's own symbol
-  table; on 2026-12-19 the connected THR10II answered identity requests but
-  ignored every control frame while THR Remote held the amp over Bluetooth —
-  quit THR Remote and run `thr usb status` before relying on a take.
+  table; the CoreMIDI receive path is confirmed by the opt-in
+  `THR_LIVE=1 go test ./internal/thr/usb -run TestLiveTHRIdentity` probe. On
+  2026-12-19 the connected THR10II answered identity requests but ignored every
+  control frame while THR Remote held the amp over Bluetooth — quit THR Remote
+  and run `thr usb status` before relying on a take.
 - **A room time fitted on a take's last decay cannot check itself.** On the
   2026-12-13 phone take the whole file read 3.4 s and the same take trimmed
   before its fade read 0.9 s. On the 2026-12-14 THR-II USB takes the same Spring
