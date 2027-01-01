@@ -29,16 +29,15 @@ at the user's cache
 (`~/Library/Caches/guitar-modeler-mcp/llm/smollm2-135m-instruct` on macOS,
 `~/.cache/...` on Linux) unless it is set already.
 
-- `TestALanguageModelPlaysThePlayer` is the chat test: the model is told the tone
-  a player would ask for and writes it back in one English sentence, the chat
-  hears every answer the sentence names (crunch, plate, slapback, Mooer GE200),
-  and the preset they draft is written as the GE200's `.mo`.
-- `TestChatMLMakesTheIdsTheModelWasTrainedOn` holds the ChatML lay-out to the ids
-  Hugging Face's tokenizer makes of the same prompt.
-- `TestTheModelAnswersInProperEnglish` holds the greedy reply to the one Hugging
-  Face's own model gives, token for token: a near miss means the forward pass
-  reads the weights wrong.
-- `TestReadSafetensorsRoundTrips` needs no model and always runs.
+- `TestALanguageModelPlaysThePlayer` is the chat test: the model writes the tone
+  a player would ask for in one English sentence; `chat --say` is handed that
+  sentence and has to hear gain crunch, space plate, echo slapback and the Mooer
+  GE200, report what it wrote, and leave the GE200's `.mo` on disk with the J800
+  amp in its chain. The MCP then reads that file (`mooer_detect`), carries it
+  onto the Gigboard (`map_preset` writes a `.rig`) and decodes the amp there
+  (`rig_decode` names 82 Lead 800).
+- `TestReadSafetensorsRoundTrips` holds the weight reader to the file format and
+  needs no model, so it always runs.
 
 ## Why the weights are read in Go
 
