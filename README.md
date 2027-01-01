@@ -602,3 +602,8 @@ UPDATE_GOLDEN=1 go test ./...   # regenerate approval snapshots after a change
 - **Integration tests** (`internal/tools/integration_test.go`) drive the real
   MCP server over the JSON-RPC stdio transport: initialize, tools/list, and a
   full `design_rig` → `rig_decode` → `render_report` round trip.
+- **The opt-in chat test with a language model** lives in
+  [smol](smol/README.md): SmolLM2-135M-Instruct runs in Go, writes the tone a
+  player would ask for in proper English, and the chat has to write the preset
+  the sentence names. `scripts/build-chat-llm.sh` fetches the model (262 MB);
+  without `CHAT_LLM_DIR` the tests skip.
