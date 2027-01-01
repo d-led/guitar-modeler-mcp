@@ -8,12 +8,16 @@ import (
 )
 
 // loadModel opens the model these tests need. CI has no weights, so they skip
-// unless CHAT_LLM_DIR points at a directory scripts/build-chat-llm.sh filled.
+// unless CHAT_LLM_DIR points at a directory; the first run fetches the model
+// into it and every later run reuses what is there.
 func loadModel(t *testing.T) (*Model, *Tokenizer) {
 	t.Helper()
 	dir := os.Getenv("CHAT_LLM_DIR")
 	if dir == "" {
-		t.Skip("set CHAT_LLM_DIR to a model directory to run the local language model tests")
+		t.Skip("set CHAT_LLM_DIR to a directory to run the local language model tests (the first run fetches the model into it)")
+	}
+	if err := ensureModel(dir); err != nil {
+		t.Fatalf("fetch the model into %s: %v", dir, err)
 	}
 	model, err := Load(dir)
 	if err != nil {

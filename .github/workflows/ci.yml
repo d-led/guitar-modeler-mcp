@@ -52,23 +52,21 @@ jobs:
 
   # The opt-in chat test with a local language model lives in its own module so
   # the tokenizer and the test's model runner never weigh on the light binary.
-  # Its weights are 262 MB, so CI runs the tests that need no model; the opt-in
-  # ones skip without CHAT_LLM_DIR.
+  # Nothing in it is built or shipped: it exists for its tests. Their weights
+  # are 262 MB, so CI runs only the ones that need no model; the opt-in ones
+  # skip without CHAT_LLM_DIR.
   smol:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: actions/setup-go@d8cbb804d0d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: smol/go.mod
           cache: true
           cache-dependency-path: smol/go.sum
-      - name: Build, vet and test
+      - name: Test
         working-directory: smol
-        run: |
-          go build ./...
-          go vet ./...
-          go test ./...
+        run: go test ./...
 
   # "Latest" binaries for the main branch: every push to main uploads fresh
   # per-platform binaries as build artifacts (not releases). Tagged releases

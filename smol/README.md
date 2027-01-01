@@ -12,27 +12,22 @@ once the three files are on disk nothing here touches the network.
 It is its own module so the tokenizer and the tests' model runner never weigh on
 the light binary, and nothing of it ships in a release.
 
-## Get the model
-
-```console
-scripts/build-chat-llm.sh
-```
-
-The script fetches `config.json`, `tokenizer.json` and `model.safetensors` (262
-MB) from one pinned revision into the user's cache
-(`~/Library/Caches/guitar-modeler-mcp/llm/smollm2-135m-instruct` on macOS,
-`~/.cache/guitar-modeler-mcp/llm/smollm2-135m-instruct` on Linux) and downloads
-nothing on a second run. `CHAT_LLM_DIR` overrides the directory.
-
 ## Run the opt-in tests
 
-The tests that need the model skip unless `CHAT_LLM_DIR` points at that
-directory:
+The tests that need the model skip unless `CHAT_LLM_DIR` points at a directory:
 
 ```console
 cd smol
-CHAT_LLM_DIR=~/Library/Caches/guitar-modeler-mcp/llm/smollm2-135m-instruct go test ./...
+CHAT_LLM_DIR=~/some/dir go test ./...
 ```
+
+The first run fetches `config.json`, `tokenizer.json` and `model.safetensors`
+(262 MB) from one pinned revision of the model into that directory and checks
+the weights against the hub's sha256; every later run reuses what is there.
+`scripts/test.sh` runs these tests after the fast suite, pointing `CHAT_LLM_DIR`
+at the user's cache
+(`~/Library/Caches/guitar-modeler-mcp/llm/smollm2-135m-instruct` on macOS,
+`~/.cache/...` on Linux) unless it is set already.
 
 - `TestALanguageModelPlaysThePlayer` is the chat test: the model is told the tone
   a player would ask for and writes it back in one English sentence, the chat
