@@ -13,9 +13,10 @@
 > AI assistants use the device catalogs and preset formats to dial in the sound you seek.
 
 **What it does:** designs guitar presets for real modelers — HeadRush Gigboard,
-Mooer GE150 Pro / GE200 / GE100 Pro, BOSS Waza Air, Yamaha THR and Neural DSP
-Quad Cortex. Describe a tone ("Master of Puppets rhythm for a Mooer GE200") and
-it writes the device's preset file plus a printable setup card.
+Mooer GE150 Pro / GE200 / GE100 Pro, BOSS Waza Air, Yamaha THR, NUX Mighty
+Plug Pro / Mighty Space and Neural DSP Quad Cortex. Describe a tone ("Master of
+Puppets rhythm for a Mooer GE200") and it writes the device's preset file plus
+a printable setup card.
 
 **How to use it:** download the binary, install it into your AI assistant, and
 ask for a tone. No programming needed.
@@ -65,6 +66,7 @@ finer details (CLI, tool list, internals) for anyone who wants them.
 | Mooer GE150 | GE150 | `.mo` (read & write, JSON) | printable setup card |
 | BOSS Waza Air | — | `.tsl` (read & write) | printable setup card |
 | Yamaha THR | THR-II, THR10, THR10C, THR10X | `.thrl6p` (read & write; THR-II only) | printable setup card |
+| NUX Mighty | Mighty Plug Pro, Mighty Space | `.mppropatch` / `.mspatch` (read & write) | — (see [NUX Mighty](docs/nux-mighty.md)) |
 | Neural DSP Quad Cortex | — | — (see [Quad Cortex](docs/quad-cortex.md)) | setup card + `.pb` reference archive |
 
 ### Accessories
@@ -163,6 +165,9 @@ per-device backend supplies the model catalog and preset file format:
   external `qcctl` helper).
 - **GP-200 backend** — `internal/gp200` (catalogs, the `.prst` preset file and
   setup cards).
+- **NUX Mighty backend** — `internal/nux` (the Mighty Plug Pro / Mighty Space
+  catalog, the 128-byte preset payload and the `.mppropatch` / `.mspatch`
+  MightyAmp patch container; see [NUX Mighty](docs/nux-mighty.md)).
 - The HeadRush adapter owns `internal/headrush/params` (capability keywords
   derived from the editor's parameter names).
 - Shared pieces: `internal/device` (catalog model + name resolution),
@@ -582,6 +587,8 @@ supplies its own catalog, file format and card. Roughly, in order:
 ## Testing
 
 ```sh
+scripts/test.sh           # tests + the full lint suite (one command)
+scripts/test.sh --no-lint # tests only
 go test ./...             # unit + approval + integration tests
 go test -race ./...       # with the race detector
 UPDATE_GOLDEN=1 go test ./...   # regenerate approval snapshots after a change

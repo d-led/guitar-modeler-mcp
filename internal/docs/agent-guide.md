@@ -1,7 +1,6 @@
 # guitar-modeler-mcp — agent guide
 
-You are designing guitar presets for hardware modelers. Four device families
-are supported:
+You are designing guitar presets for hardware modelers. Supported families:
 
 - **HeadRush Gigboard** — preset is a `.rig` file (JSON). Design with
   `design_rig`.
@@ -57,11 +56,10 @@ are supported:
   way (percent, ms, Hz, option index) or when the source value is unitless and
   the target knob is a percentage, where it travels as its dial position; any
   other knob is reported in the conversion's "knob not carried" lines rather
-  than guessed. An amplifier's output level travels between the names the two
-  devices give it — Master on the Gigboard and the THR, Volume on the Waza Air —
-  because inside an amp block they are one control. Setup cards and reports are named
-  `<preset>.<device>.html` (e.g. `Brown Sound.ge200.html`), while preset files
-  keep the terse `<preset>.mo` / `.rig` / `.tsl` scheme.
+  than guessed. An amp's output level travels between the names devices give it
+  (Master on the Gigboard/THR, Volume on the Waza Air) — it is one control inside
+  the amp block. Cards are named `<preset>.<device>.html`, preset files
+  `<preset>.mo` / `.rig` / `.tsl`.
 
   **Expression pedal is a device setting, not in the `.mo`.** A Wah or Volume
   in the FX module still needs the device's EXP pedal assigned to it by hand
@@ -226,9 +224,12 @@ are supported:
   chain, a draft's unused blocks written disabled, gain classes from the manual's
   Type column. `gp200_design` writes it; `gp200_read_prst` and
   `gp200_setup_card` print it.
+- **NUX Mighty** (Mighty Plug Pro, Mighty Space; `map_preset` target `nux`) —
+  `.mppropatch` / `.mspatch` patch: reorderable nine-head chain; see
+  `docs/nux-mighty.md`.
 
-Every parameter you pass is validated before a file is written, so an invalid
-preset is never produced. `design_rig` is Gigboard-only; Mooer presets go
+Every parameter is validated before a file is written: an invalid preset is
+never produced. `design_rig` is Gigboard-only; Mooer presets go
 through `mooer_design`, Waza Air presets through `waza_write_tsl`, THR cards
 through `thr_setup_card`, Quad Cortex presets through `qc_design`, and
 cross-device conversion through `map_preset`.
