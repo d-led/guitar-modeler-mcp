@@ -8,6 +8,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 	xmooer "github.com/d-led/guitar-modeler-mcp/internal/xchange/mooer"
+	xnux "github.com/d-led/guitar-modeler-mcp/internal/xchange/nux"
 	xthr "github.com/d-led/guitar-modeler-mcp/internal/xchange/thr"
 	xwaza "github.com/d-led/guitar-modeler-mcp/internal/xchange/waza"
 )
@@ -30,6 +31,8 @@ func Carries(device, model string, param xchange.Param) bool {
 		return xthr.Carries(model, param)
 	case DeviceWaza:
 		return xwaza.Carries(model, param)
+	case DeviceNUX:
+		return xnux.Carries(model, param)
 	}
 	// A Mooer's catalogs are per model, so the device id is the model name and
 	// the block name says which of its modules to ask.

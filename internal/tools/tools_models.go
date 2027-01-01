@@ -15,7 +15,7 @@ func (r *Registrar) registerModelsTool(s *mcp.Server) {
 			"passing `amp` or `cab` to sketch_preset or recipe, since several catalogs do not tag " +
 			"their amps by gain character and a draft then returns their first amp.",
 		InputSchema: objectSchema(map[string]any{
-			"device": stringSchema("Device whose models to list: gigboard, mooer (with its model, e.g. GE150), gp200, thr or wazaair."),
+			"device": stringSchema("Device whose models to list: gigboard, mooer (with its model, e.g. GE150), gp200, thr, wazaair or nux."),
 			"kind":   stringSchema("Optional: amp (with the bass amps), cab or fx."),
 			"words":  arraySchema("Optional words that must each appear in the model's name, the hardware it emulates or a tag.", stringSchema("One word.")),
 		}),

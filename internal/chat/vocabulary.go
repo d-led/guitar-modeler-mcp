@@ -91,7 +91,7 @@ func deviceValues(taken []Value) []Value {
 	}
 	for _, family := range []string{
 		devices.FamilyGigboard, devices.FamilyMooer, devices.FamilyGP200,
-		devices.FamilyTHR, devices.FamilyWaza, devices.FamilyQC,
+		devices.FamilyTHR, devices.FamilyWaza, devices.FamilyNUX, devices.FamilyQC,
 	} {
 		if !seen[family] {
 			seen[family] = true

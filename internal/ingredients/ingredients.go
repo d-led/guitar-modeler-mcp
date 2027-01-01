@@ -15,6 +15,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/catalog"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/params"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
+	"github.com/d-led/guitar-modeler-mcp/internal/nux"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
 	"github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -282,7 +283,7 @@ func CabinetClassOf(hardware string) (Cabinet, bool) {
 // able to read a character no single device states.
 func catalogs() [][]cookbook.Ingredient {
 	others := otherCatalogs()
-	out := [][]cookbook.Ingredient{others[0], others[1], others[2], fromGP200(others)}
+	out := [][]cookbook.Ingredient{others[0], others[1], others[2], fromGP200(others), fromNUX(others)}
 	return append(out, others[3:]...)
 }
 
@@ -314,6 +315,10 @@ func familyCatalog(device string) ([]cookbook.Ingredient, bool) {
 		// name resolves to the default one's catalog.
 		m := mooer.Default()
 		return fromMooer(m, mooerSources(m)), true
+	case "nux":
+		// Both NUX Mighty units share one catalog, so the family name resolves to
+		// the default unit's list.
+		return fromNUX(otherCatalogs()), true
 	}
 	return nil, false
 }
@@ -334,6 +339,11 @@ func modelCatalog(device string) ([]cookbook.Ingredient, bool) {
 	for _, t := range thr.Models() {
 		if strings.EqualFold(t.Name, device) {
 			return fromTHR(t), true
+		}
+	}
+	for _, n := range nux.Models() {
+		if strings.EqualFold(n.Name, device) {
+			return fromNUX(otherCatalogs()), true
 		}
 	}
 	return nil, false
@@ -612,6 +622,71 @@ func gp200Ingredient(device, kind, primary string, e gp200.Effect, others [][]co
 	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Module)
 	in.Params = gp200ParamNames(e.Code)
 	return in
+}
+
+// fromNUX reduces the NUX Mighty catalog to ingredients. Its heads are
+// fixed-function modules, so the head a model sits on carries the primary
+// feature tag (the amp head amps, the delay head delays, …) the way a Mooer
+// module or a GP-200 block does.
+func fromNUX(others [][]cookbook.Ingredient) []cookbook.Ingredient {
+	d := nux.Default()
+	var out []cookbook.Ingredient
+	for _, a := range nux.Amps() {
+		kind := cookbook.KindAmp
+		if nux.IsBassAmp(a.Name) {
+			kind = cookbook.KindBassAmp
+		}
+		out = append(out, nuxIngredient(d.Name, kind, kind, a, others))
+	}
+	for _, c := range nux.Cabs() {
+		out = append(out, nuxIngredient(d.Name, cookbook.KindCab, cookbook.KindCab, c, others))
+	}
+	for _, h := range nux.Heads() {
+		if h.Key == nux.HeadAmp || h.Key == nux.HeadCab || h.Key == nux.HeadWah {
+			continue
+		}
+		for _, e := range nux.Effects(h.Key) {
+			out = append(out, nuxIngredient(d.Name, cookbook.KindFX, nuxPrimaryFX(h.Key), e, others))
+		}
+	}
+	return out
+}
+
+// nuxIngredient reduces one catalog entry. An amp's gain class is not stated
+// by the NUX catalog itself, so it is whatever another device's catalog says
+// about the hardware the model stands for — the same rule the GP-200 borrows
+// for an amp its manual leaves uncategorised.
+func nuxIngredient(device, kind, primary string, e nux.Effect, others [][]cookbook.Ingredient) cookbook.Ingredient {
+	ref := nux.InspiredBy(e)
+	gain := ""
+	if kind == cookbook.KindAmp {
+		if character, ok := characterFrom(others, e.Name+" "+ref); ok {
+			gain = character.Gain
+		}
+	}
+	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Category+" "+e.Head)
+	in.Params = nuxParamNames(e)
+	return in
+}
+
+// nuxPrimaryFX is the primary feature tag of a NUX head: the head's own key is
+// the tag the cookbook speaks, except the drive head, which is named for what
+// it holds.
+func nuxPrimaryFX(head string) string {
+	if head == nux.HeadEFX {
+		return cookbook.PrimaryFX("drive")
+	}
+	return cookbook.PrimaryFX(head)
+}
+
+// nuxParamNames returns a model's parameter names in a stable order.
+func nuxParamNames(e nux.Effect) []string {
+	out := make([]string, 0, len(e.Params))
+	for _, p := range e.Params {
+		out = append(out, p.Name)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // gp200Gain is the gain class of an amp. The manual's own category wins over a

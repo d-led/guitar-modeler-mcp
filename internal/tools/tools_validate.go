@@ -19,7 +19,7 @@ func (r *Registrar) registerValidateTool(s *mcp.Server) {
 			"be unplayable.",
 		InputSchema: objectSchema(map[string]any{
 			"preset_file": stringSchema("Path to the preset to check."),
-			"device":      stringSchema("Optional source device, when the extension does not say: gigboard, mooer, gp200, thr, wazaair, quad-cortex or ir."),
+			"device":      stringSchema("Optional source device, when the extension does not say: gigboard, mooer, gp200, thr, wazaair, nux, quad-cortex or ir."),
 		}),
 		Handler: r.validatePreset,
 	})

@@ -110,7 +110,9 @@ func TestATightDjentConversationSaysWhereAndDrawsTheChain(t *testing.T) {
 	amp := blockOfRoleIn(t, draft, "amp")
 
 	for _, want := range []string{
-		"heard: gain highgain",
+		"heard: ",
+		"gain highgain",
+		"device ge200",
 		`wrote "` + draft.Name + `" for Mooer GE200`,
 		report.Intermediate,
 		report.DeviceFile,
@@ -149,7 +151,7 @@ func TestAConversationChangesItsMind(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read the draft: %v", err)
 	}
-	if !strings.Contains(stderr, "heard: gain crunch") || !strings.Contains(stderr, "heard: gain highgain") {
+	if !strings.Contains(stderr, "gain crunch") || !strings.Contains(stderr, "gain highgain") {
 		t.Fatalf("the console should report both gain changes:\n%s", stderr)
 	}
 	if draft.Name != "Highgain plate" {

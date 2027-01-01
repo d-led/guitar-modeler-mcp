@@ -9,6 +9,7 @@ import (
 
 	"github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
+	"github.com/d-led/guitar-modeler-mcp/internal/nux"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
 	"github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -55,6 +56,9 @@ func All() []Info {
 	for _, g := range gp200.Models() {
 		list = append(list, Info{Name: g.Name, Description: g.Display, FileExchange: g.FileExchange, FileExt: g.FileExt, FixedChain: true})
 	}
+	for _, n := range nux.Models() {
+		list = append(list, Info{Name: n.Name, Description: n.Display, FileExchange: n.FileExchange, FileExt: n.FileExt, FixedChain: true})
+	}
 	q := qc.Default()
 	list = append(list, Info{Name: q.Name, Description: q.Display, FileExchange: q.FileExchange, FileExt: q.FileExt, FixedChain: true})
 	return list
@@ -82,6 +86,8 @@ const (
 	FamilyTHR      = "thr"
 	FamilyWaza     = "wazaair"
 	FamilyQC       = "quad-cortex"
+	// FamilyNUX is the NUX Mighty family: one preset payload, two units.
+	FamilyNUX = "nux"
 )
 
 // Note is what the device's catalog is known to leave out, or "" when it lists the
@@ -131,27 +137,56 @@ func ID(name string) string {
 // to make.
 func Family(name string) (family, model string, ok bool) {
 	trimmed := ID(name)
-	for _, m := range mooer.Models() {
-		if strings.EqualFold(m.Name, trimmed) {
-			return FamilyMooer, m.Name, true
-		}
+	if family, model, ok := modelFamily(trimmed); ok {
+		return family, model, true
 	}
-	for _, g := range gp200.Models() {
-		if strings.EqualFold(g.Name, trimmed) {
-			return FamilyGP200, g.Name, true
-		}
-	}
-	for _, t := range thr.Models() {
-		if strings.EqualFold(t.Name, trimmed) {
-			return FamilyTHR, t.Name, true
-		}
-	}
-	for _, family := range []string{FamilyGigboard, FamilyMooer, FamilyGP200, FamilyTHR, FamilyWaza, FamilyQC} {
+	for _, family := range families {
 		if strings.EqualFold(family, trimmed) {
 			return family, "", true
 		}
 	}
 	return "", "", false
+}
+
+// families are every family id the registry knows, in the order they are listed.
+var families = []string{
+	FamilyGigboard, FamilyMooer, FamilyGP200, FamilyTHR, FamilyWaza, FamilyQC, FamilyNUX,
+}
+
+// modelFamily resolves a model id the registry lists to its family: the
+// per-model families (a Mooer model, a GP-200 model, a THR unit, a NUX Mighty
+// unit) name their units one by one.
+func modelFamily(name string) (family, model string, ok bool) {
+	for _, m := range modelIDs() {
+		if strings.EqualFold(m.name, name) {
+			return m.family, m.name, true
+		}
+	}
+	return "", "", false
+}
+
+// familyModel is one unit of a per-model family.
+type familyModel struct {
+	family string
+	name   string
+}
+
+// modelIDs is every unit of the per-model families, as the registry lists them.
+func modelIDs() []familyModel {
+	var out []familyModel
+	for _, m := range mooer.Models() {
+		out = append(out, familyModel{FamilyMooer, m.Name})
+	}
+	for _, g := range gp200.Models() {
+		out = append(out, familyModel{FamilyGP200, g.Name})
+	}
+	for _, t := range thr.Models() {
+		out = append(out, familyModel{FamilyTHR, t.Name})
+	}
+	for _, n := range nux.Models() {
+		out = append(out, familyModel{FamilyNUX, n.Name})
+	}
+	return out
 }
 
 // TakesPresetFile reports whether the device a person named writes a preset file

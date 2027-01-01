@@ -75,12 +75,12 @@ func TestParseFootswitchFlags(t *testing.T) {
 }
 
 func TestSupportedDevices(t *testing.T) {
-	byName := make(map[string]devices.Info, 13)
+	byName := make(map[string]devices.Info, 15)
 	for _, d := range supportedDevices() {
 		byName[d.Name] = d
 	}
-	if len(byName) != 13 {
-		t.Fatalf("supportedDevices returned %d devices, want 13", len(byName))
+	if len(byName) != 15 {
+		t.Fatalf("supportedDevices returned %d devices, want 15", len(byName))
 	}
 
 	tests := []struct {
@@ -98,6 +98,8 @@ func TestSupportedDevices(t *testing.T) {
 		{"quad-cortex", false, "", "Neural DSP Quad Cortex"},
 		{"gp200", true, ".prst", "Valeton GP-200"},
 		{"gp200lt", true, ".prst", "Valeton GP-200 LT"},
+		{"mightyplugpro", true, ".mppropatch", "NUX Mighty Plug Pro"},
+		{"mightyspace", true, ".mspatch", "NUX Mighty Space"},
 	}
 	for _, tc := range tests {
 		g, ok := byName[tc.name]

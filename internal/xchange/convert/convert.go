@@ -17,6 +17,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	mo "github.com/d-led/guitar-modeler-mcp/internal/mooer"
+	nx "github.com/d-led/guitar-modeler-mcp/internal/nux"
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -24,6 +25,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/gigboard"
 	xgp200 "github.com/d-led/guitar-modeler-mcp/internal/xchange/gp200"
 	xmooer "github.com/d-led/guitar-modeler-mcp/internal/xchange/mooer"
+	xnux "github.com/d-led/guitar-modeler-mcp/internal/xchange/nux"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange/plan"
 	xqc "github.com/d-led/guitar-modeler-mcp/internal/xchange/qc"
 	xthr "github.com/d-led/guitar-modeler-mcp/internal/xchange/thr"
@@ -49,6 +51,9 @@ const (
 	DeviceGP200 = xgp200.Device
 	DeviceTHR   = xthr.Device
 	DeviceWaza  = xwaza.Device
+	// DeviceNUX names the NUX Mighty family; the unit itself is chosen by name
+	// (the Mighty Plug Pro and the Mighty Space share one preset payload).
+	DeviceNUX = xnux.Device
 	// DeviceQC is a source only: the unit takes presets through Cortex Cloud,
 	// not a file.
 	DeviceQC = "quad-cortex"
@@ -146,6 +151,8 @@ func DeclaredSource(path string) (string, bool) {
 		return DeviceWaza, true
 	case ".pb":
 		return DeviceQC, true
+	case ".mppropatch", ".mspatch", ".syx":
+		return DeviceNUX, true
 	case ".json":
 		return DeviceIR, true
 	}
@@ -164,7 +171,7 @@ func DefaultTarget(source string) string {
 // Sources lists the identifiers Read accepts: every device a preset can be read
 // off, and the neutral form itself.
 func Sources() []string {
-	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceQC, DeviceIR}
+	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX, DeviceQC, DeviceIR}
 }
 
 // Read decodes any preset file this tool can read into the neutral form,
@@ -188,13 +195,15 @@ func decodeSource(source, input, serial string) (xchange.Preset, error) {
 		return readTHR(input)
 	case DeviceWaza:
 		return readWaza(input)
+	case DeviceNUX:
+		return readNUX(input)
 	case DeviceQC:
 		return readQC(input, serial)
 	case DeviceIR:
 		return xchange.ReadFile(input)
 	default:
-		return xchange.Preset{}, fmt.Errorf("cannot read a %q preset; the sources are %s, %s, %s, %s and %s",
-			source, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza)
+		return xchange.Preset{}, fmt.Errorf("cannot read a %q preset; the sources are %s, %s, %s, %s, %s, %s and %s",
+			source, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX, DeviceQC)
 	}
 }
 
@@ -211,11 +220,13 @@ func encodeTarget(target string, neutral xchange.Preset, outDir, model string) (
 		return toTHR(neutral, outDir)
 	case DeviceWaza:
 		return toWaza(neutral, outDir)
+	case DeviceNUX:
+		return toNUX(neutral, outDir, model)
 	case DeviceQC:
 		return Result{}, fmt.Errorf("the Quad Cortex takes presets through Cortex Cloud, not a file, so it is a source only")
 	default:
-		return Result{}, fmt.Errorf("cannot write a %q preset; the targets are %s, %s, %s, %s and %s",
-			target, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza)
+		return Result{}, fmt.Errorf("cannot write a %q preset; the targets are %s, %s, %s, %s, %s and %s",
+			target, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX)
 	}
 }
 
@@ -301,6 +312,16 @@ func readGP200(input string) (xchange.Preset, error) {
 	return xgp200.Decode(preset)
 }
 
+// readNUX reads a NUX Mighty patch (.mppropatch / .mspatch) or a captured
+// SysEx preset frame (.syx) into the neutral form.
+func readNUX(input string) (xchange.Preset, error) {
+	preset, err := nx.ReadFile(input)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
+	}
+	return xnux.Decode(preset)
+}
+
 // readTHR reads a .thrl6p into the neutral form.
 func readTHR(input string) (xchange.Preset, error) {
 	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
@@ -366,6 +387,47 @@ func toGP200(neutral xchange.Preset, outDir string) (Result, error) {
 		Path: path, Source: neutral.Source, Target: DeviceGP200,
 		Plan: report, Lost: append(encoded.Lost, rejected...), Verbatim: encoded.Verbatim,
 	}, nil
+}
+
+// toNUX plans the neutral preset for the named NUX Mighty unit and writes its
+// MightyAmp patch file.
+func toNUX(neutral xchange.Preset, outDir, model string) (Result, error) {
+	d, err := nuxModel(model)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, d.Name, ingredients.Lookup)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := xnux.Encode(d, neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	path := filepath.Join(outDir, baseName(encoded.Preset.Name)+d.FileExt)
+	if err := nx.WriteFile(path, encoded.Preset); err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Path: path, Source: neutral.Source, Target: d.Name,
+		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
+	}, nil
+}
+
+// nuxModel resolves the NUX Mighty unit a conversion writes into: the named
+// one, or the default unit the cross-device mapping was built around.
+func nuxModel(name string) (nx.Model, error) {
+	if strings.TrimSpace(name) == "" {
+		return nx.Default(), nil
+	}
+	d, ok := nx.ModelByName(name)
+	if !ok {
+		return nx.Model{}, fmt.Errorf("unknown NUX Mighty model %q; see device_list", name)
+	}
+	if !d.FileExchange {
+		return nx.Model{}, fmt.Errorf("the %s does not exchange preset files", d.Display)
+	}
+	return d, nil
 }
 
 // toTHR plans the neutral preset for the THR and writes its .thrl6p.

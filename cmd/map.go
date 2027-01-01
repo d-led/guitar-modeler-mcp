@@ -30,10 +30,10 @@ func newMapCmd() *cobra.Command {
 			return runMap(cmd.OutOrStdout(), args[0], from, to, out, model, serial)
 		},
 	}
-	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200, thr, wazaair or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)")
-	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer, gp200, thr or wazaair; mooer for a .rig source and gigboard for any other when omitted)")
+	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200, thr, wazaair, nux or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)")
+	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer, gp200, thr, wazaair or nux; mooer for a .rig source and gigboard for any other when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
-	cmd.Flags().StringVar(&model, "model", "", "Mooer model to write when the target is mooer (ge150pro, ge200, ge150 or ge100pro; default ge150pro)")
+	cmd.Flags().StringVar(&model, "model", "", "model to write when the target names several units: a Mooer model (ge150pro, ge200, ge150 or ge100pro; default ge150pro) or a NUX Mighty unit (mightyplugpro or mightyspace; default mightyplugpro)")
 	cmd.Flags().StringVar(&serial, "serial", "", "Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file")
 	return cmd
 }
@@ -100,5 +100,6 @@ const (
 	gp200Device    = convert.DeviceGP200
 	thrDevice      = convert.DeviceTHR
 	wazaDevice     = convert.DeviceWaza
+	nuxDevice      = convert.DeviceNUX
 	qcDevice       = convert.DeviceQC
 )

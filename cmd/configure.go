@@ -13,7 +13,7 @@ import (
 // configurableDevices are the targets a configured preset can be written for.
 func configurableDevices() []string {
 	return []string{convert.DeviceGigboard, convert.DeviceMooer, convert.DeviceGP200,
-		convert.DeviceTHR, convert.DeviceWaza, convert.DeviceQC}
+		convert.DeviceTHR, convert.DeviceWaza, convert.DeviceNUX, convert.DeviceQC}
 }
 
 // configureFlags are the configurator's answers, given ahead of time.

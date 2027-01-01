@@ -10,6 +10,7 @@ import (
 	gp "github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	mo "github.com/d-led/guitar-modeler-mcp/internal/mooer"
+	nx "github.com/d-led/guitar-modeler-mcp/internal/nux"
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -18,7 +19,7 @@ import (
 // writableDevices are the devices a conversion can write, which is every
 // device it can also read.
 func writableDevices() []string {
-	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza}
+	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX}
 }
 
 // The roadmap promises that any pair of the writable devices works, and that a
@@ -37,7 +38,7 @@ func TestEveryDevicePairConverts(t *testing.T) {
 			t.Run(source+"-to-"+target, func(t *testing.T) {
 				out := t.TempDir()
 
-				result, err := Convert(source, target, seeds[source], out, "ge200", "")
+				result, err := Convert(source, target, seeds[source], out, targetModel(target), "")
 				if err != nil {
 					t.Fatalf("Convert(%s -> %s): %v", source, target, err)
 				}
@@ -67,15 +68,31 @@ func TestEveryDevicePairConverts(t *testing.T) {
 // device_list reports — for a Mooer preset, whose file layout depends on it.
 func assertTargetNamed(t *testing.T, target, reported string) {
 	t.Helper()
-	if target != DeviceMooer {
+	switch target {
+	case DeviceMooer:
+		if _, ok := mo.ModelByName(reported); !ok {
+			t.Fatalf("result target = %q, want a Mooer model", reported)
+		}
+	case DeviceNUX:
+		if _, ok := nx.ModelByName(reported); !ok {
+			t.Fatalf("result target = %q, want a NUX Mighty unit", reported)
+		}
+	default:
 		if reported != target {
 			t.Fatalf("result target = %q, want %q", reported, target)
 		}
-		return
 	}
-	if _, ok := mo.ModelByName(reported); !ok {
-		t.Fatalf("result target = %q, want a Mooer model", reported)
+}
+
+// targetModel is the --model a conversion to this target is given: a Mooer
+// model for the Mooer target and a NUX unit for the NUX target, where the unit
+// chooses the file extension.
+func targetModel(target string) string {
+	switch target {
+	case DeviceNUX:
+		return nx.Default().Name
 	}
+	return "ge200"
 }
 
 // assertTargetReads decodes a written preset with the decoder of the device it
@@ -99,6 +116,7 @@ var targetReaders = map[string]func(t *testing.T, path string){
 	DeviceGP200:    assertGP200Reads,
 	DeviceTHR:      assertTHRReads,
 	DeviceWaza:     assertWazaReads,
+	DeviceNUX:      assertNUXReads,
 }
 
 func assertRigReads(t *testing.T, path string) {
@@ -156,6 +174,13 @@ func assertWazaReads(t *testing.T, path string) {
 	}
 }
 
+func assertNUXReads(t *testing.T, path string) {
+	t.Helper()
+	if _, err := nx.ReadFile(path); err != nil {
+		t.Fatalf("read NUX patch %s: %v", path, err)
+	}
+}
+
 // seedPresets writes one preset per source device: the Gigboard rig the other
 // tests use, that same tone converted onto each other device, and a Cortex
 // preset built directly, since the unit is a source only.
@@ -167,7 +192,7 @@ func seedPresets(t *testing.T, dir string) map[string]string {
 		if device == DeviceGigboard {
 			continue
 		}
-		result, err := Convert(DeviceGigboard, device, rigPath, dir, "ge200", "")
+		result, err := Convert(DeviceGigboard, device, rigPath, dir, targetModel(device), "")
 		if err != nil {
 			t.Fatalf("seed a %s preset: %v", device, err)
 		}
