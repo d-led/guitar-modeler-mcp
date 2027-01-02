@@ -19,7 +19,7 @@ func TestANUXAmpCarriesTheGainClassItsCatalogStates(t *testing.T) {
 		"Budda":       "clean", // the Mighty's own list of its hidden amps
 	}
 	for name, class := range want {
-		amp, ok := nuxModelNamed(t, name)
+		amp, ok := nuxModelNamed(t, "mightyplugpro", name)
 		if !ok {
 			t.Fatalf("the NUX catalog has no %s", name)
 		}
@@ -34,12 +34,30 @@ func TestANUXAmpCarriesTheGainClassItsCatalogStates(t *testing.T) {
 // on one.
 func TestANUXModelThatIsNotAGuitarAmpCarriesNoGainClass(t *testing.T) {
 	for _, name := range []string{"AGL", "Optima Air"} {
-		item, ok := nuxModelNamed(t, name)
+		item, ok := nuxModelNamed(t, "mightyplugpro", name)
 		if !ok {
 			t.Fatalf("the NUX catalog has no %s", name)
 		}
 		if gain := cookbook.GainOf(item.Tags); gain != "" {
 			t.Errorf("%s carries gain %q, want none", name, gain)
+		}
+	}
+}
+
+// TestBothMightyUnitsShareOneModelList: the Space is the Plug Pro with a
+// speaker and a looper, so both units answer for the same models, under the
+// same aliases and with the same gain classes.
+func TestBothMightyUnitsShareOneModelList(t *testing.T) {
+	for _, device := range []string{"mightyplugpro", "mightyspace"} {
+		amp, ok := nuxModelNamed(t, device, "Match D30")
+		if !ok {
+			t.Fatalf("%s has no Match D30", device)
+		}
+		if len(amp.Aliases) == 0 {
+			t.Errorf("%s: Match D30 carries no alias", device)
+		}
+		if gain := cookbook.GainOf(amp.Tags); gain != "crunch" {
+			t.Errorf("%s: Match D30 carries gain %q, want crunch", device, gain)
 		}
 	}
 }
@@ -115,10 +133,11 @@ func TestASloppyModelNameFindsTheModel(t *testing.T) {
 	}
 }
 
-// nuxModelNamed is the Mighty ingredient a model name stands for.
-func nuxModelNamed(t *testing.T, name string) (cookbook.Ingredient, bool) {
+// nuxModelNamed is the ingredient of one Mighty unit that a model name stands
+// for.
+func nuxModelNamed(t *testing.T, device, name string) (cookbook.Ingredient, bool) {
 	t.Helper()
-	items, err := Lookup("mightyplugpro")
+	items, err := Lookup(device)
 	if err != nil {
 		t.Fatalf("Lookup: %v", err)
 	}
