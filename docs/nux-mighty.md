@@ -60,19 +60,40 @@ carries the other names it goes by (`modelAliases`): `Match D30` is the
 Matchless DC30, `Plexi 45` a Marshall JTM45, and a query such as `jtm45` or
 `matchless dc30` finds them.
 
-## The modelling amps
+## The modelling amps: Mighty Lite MKII and Mighty 8BT MKII
 
-The amps share the SysEx header but not the preset layout, so each layout is
-another model of the same family: Plug/Air (MP-2/MA-1) 34 bytes; Lite BT /
-Lite MKII / 8 BT MKII 36 bytes (`PresetDataIndexLite`); 20/40 BT 28 bytes;
-the current Mighty 20 MKII (NGA-20) 128 bytes plus three scenes, where the
-CC number is the internal parameter index. The v1 20/40 BT and 8 BT are
-untested upstream.
+The Mighty Amp units share the SysEx framing but not the Plug Pro's preset,
+so they are a backend of their own (`internal/nuxmk2`). A patch travels as the
+link the MightyAmp app reads out of a QR code:
+
+```text
+nux://MightyAmp:<base64>
+     base64 = [unit id, format version 1, 113-byte payload]
+     unit id 0x13 = Lite MKII, 0x14 = 8BT MKII (each unit reads either)
+```
+
+This tool writes that link into a `.nuxqr` text file; any QR generator turns
+it back into the code the app scans. The 113 bytes are the **first 113 bytes
+of the Plug Pro layout** — seven head bytes (NG, EFX, AMP, IR, MOD, DLY, RVB),
+the parameter slots and the patch level at 84 — with the units' own effect
+lists and the shared Mighty amplifier and cabinet models (29 amps, 34 cabs).
+The chain is fixed: the payload carries no chain order, no preset name and no
+tempo. `internal/nuxmk2/catalog_data.go` is generated:
+
+```sh
+node scripts/extract-nux-mk2-catalog.cjs <mightier_amp-dir> internal/nuxmk2/catalog_data.go
+```
+
+The older Lite BT / 8 BT and the 20/40 BT write 40 bytes of their own
+(`PresetDataIndexLite` / `PresetDataIndex2040BT`), and the Mighty 20 MKII
+(NGA-20) is CC-indexed: 128 bytes plus three scenes, the CC number being the
+internal parameter index. Those units are not supported.
 
 ## For later
 
-Validation on a real unit: golden preset vectors, `nux usb` live control,
-a `nux_design` tool with a setup card, and the modelling-amp layouts.
+Validation on a real unit: golden preset vectors, `nux usb` live control, a
+`nux_design` tool with a setup card, the MKII pair wired into the converter
+(reading and writing `.nuxqr` presets), and the older modelling-amp layouts.
 
 ## Sources
 

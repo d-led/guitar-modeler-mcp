@@ -3,6 +3,8 @@ package nux
 import (
 	"math"
 	"strings"
+
+	"github.com/d-led/guitar-modeler-mcp/internal/device"
 )
 
 // The heads a preset places blocks in. The payload's head bytes are the head
@@ -49,13 +51,7 @@ func HeadAt(index int) (Head, bool) {
 
 // Effects returns every model on a head, in wire-index order.
 func Effects(head string) []Effect {
-	out := make([]Effect, 0, len(effects))
-	for _, e := range effects {
-		if strings.EqualFold(e.Head, head) {
-			out = append(out, e)
-		}
-	}
-	return out
+	return device.Where(effects, func(e Effect) bool { return strings.EqualFold(e.Head, head) })
 }
 
 // Amps returns the amplifier models (the amp head holds both guitar and bass

@@ -71,9 +71,7 @@ func Unmarshal(data []byte) (Preset, error) {
 	copy(p.raw[:], data)
 	p.Name = readASCII(data[nameOffset : nameOffset+NameLimit])
 	p.Tempo = uint16(data[bpmHigh]&0x7f)<<7 | uint16(data[bpmLow]&0x7f)
-	for _, h := range heads {
-		p.Heads[h.Index] = decodeHead(data[h.Index])
-	}
+	ReadHeads(data, heads, p.Heads[:])
 	p.Chain = readChain(data)
 	return p, nil
 }
@@ -81,9 +79,7 @@ func Unmarshal(data []byte) (Preset, error) {
 // Marshal encodes the preset back into its 128-byte payload.
 func (p Preset) Marshal() []byte {
 	buf := p.raw
-	for _, h := range heads {
-		buf[h.Index] = encodeHead(p.Heads[h.Index])
-	}
+	WriteHeads(buf[:], heads, p.Heads[:])
 	writeChain(buf[:], p.Chain)
 	writeASCII(buf[nameOffset:nameOffset+NameLimit], p.Name)
 	buf[bpmHigh] = byte((p.Tempo >> 7) & 0x7f) // #nosec G115 -- masked to the 7-bit tempo pair
@@ -96,18 +92,29 @@ func (p Preset) Marshal() []byte {
 // Byte returns the stored payload byte at a slot, so a decoder reads a knob
 // where the device keeps it.
 func (p Preset) Byte(slot int) byte {
-	if slot < 0 || slot >= NumBytes {
-		return 0
-	}
-	return p.raw[slot]
+	return SlotByte(p.raw[:], slot)
 }
 
 // SetByte writes a stored payload byte at a slot.
 func (p *Preset) SetByte(slot int, b byte) {
-	if slot < 0 || slot >= NumBytes {
+	SetSlotByte(p.raw[:], slot, b)
+}
+
+// SlotByte reads the byte a slot names, and answers 0 for a slot the payload
+// does not have. Every Mighty payload is addressed this way.
+func SlotByte(payload []byte, slot int) byte {
+	if slot < 0 || slot >= len(payload) {
+		return 0
+	}
+	return payload[slot]
+}
+
+// SetSlotByte writes a byte at a slot the payload has.
+func SetSlotByte(payload []byte, slot int, b byte) {
+	if slot < 0 || slot >= len(payload) {
 		return
 	}
-	p.raw[slot] = b
+	payload[slot] = b
 }
 
 // New returns a blank preset: every modeled head at the first model of its
@@ -133,15 +140,33 @@ func firstModelOn(head string) int {
 	return first
 }
 
-// decodeHead splits a head byte into its model index and bypass state. The
+// ReadHeads sets every head's model choice and bypass state from a payload.
+// Every Mighty unit stores a head byte this way, so a payload reader of any
+// of them reads its heads through here.
+func ReadHeads(data []byte, heads []Head, states []HeadState) {
+	for _, h := range heads {
+		states[h.Index] = DecodeHead(data[h.Index])
+	}
+}
+
+// WriteHeads is the inverse of ReadHeads: it puts the head states back into
+// the payload's head bytes.
+func WriteHeads(buf []byte, heads []Head, states []HeadState) {
+	for _, h := range heads {
+		buf[h.Index] = EncodeHead(states[h.Index])
+	}
+}
+
+// DecodeHead splits a head byte into its model index and bypass state. The
 // device stores bypass in bit 6 — set means off — the opposite of what a
-// reader expects, so the bit is read back inverted here.
-func decodeHead(b byte) HeadState {
+// reader expects, so the bit is read back inverted here. Every Mighty unit
+// stores a head byte this way, the MKII pair included.
+func DecodeHead(b byte) HeadState {
 	return HeadState{Model: int(b & modelMask), On: b&bypassMask == 0}
 }
 
-// encodeHead is the inverse of decodeHead.
-func encodeHead(st HeadState) byte {
+// EncodeHead is the inverse of DecodeHead.
+func EncodeHead(st HeadState) byte {
 	b := byte(st.Model & modelMask) // #nosec G115 -- masked to the head byte's index field
 	if !st.On {
 		b |= bypassMask
