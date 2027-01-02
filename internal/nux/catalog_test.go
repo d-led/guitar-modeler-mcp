@@ -227,17 +227,20 @@ func TestTempoKnobsSpanTheirDelayTable(t *testing.T) {
 	}
 }
 
-func TestModelRegistryNamesTheTwoUnits(t *testing.T) {
-	// given the model registry (when), then both units are listed with their
-	// own patch extension and the plug pro is the default
+func TestModelRegistryNamesTheMightyUnits(t *testing.T) {
+	// given the model registry (when), then every unit is listed with its own
+	// file exchange and the plug pro is the default
 	names := nux.Models()
-	if len(names) != 2 {
-		t.Fatalf("models = %v, want two units", names)
+	if len(names) != 3 {
+		t.Fatalf("models = %v, want the Plug Pro, the Space and the Mighty 40 MKII", names)
 	}
 	if nux.Default().Name != "mightyplugpro" {
 		t.Fatalf("default = %q, want mightyplugpro", nux.Default().Name)
 	}
 	if m, ok := nux.ModelByName("NUX Mighty Space"); !ok || m.FileExt != ".mspatch" {
 		t.Fatalf("Space = %+v (ok=%v)", m, ok)
+	}
+	if m, ok := nux.ModelByName("NUX Mighty 40 MKII"); !ok || m.QRID == 0 {
+		t.Fatalf("Mighty 40 MKII = %+v (ok=%v), want the QR unit", m, ok)
 	}
 }

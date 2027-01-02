@@ -66,6 +66,16 @@ of the preset SysEx exchange are documented by:
   (GATE, COMP, EFX, AMP, IR, EQ, MOD, DLY, RVB), which is `defaultChain` in
   `catalog_data.go`. The reference app's `defaultEffects` list is the order it
   fills a preset with before one is read, so it is not used for this.
+- [cordfuse/nux-qr-tool](https://github.com/cordfuse/nux-qr-tool) — the QR
+  unit ids (`DEVICES`: Plug Pro / Space 15, Lite MKII 19, 8BT MKII 20,
+  20 BT MKII 21, 40 BT MKII 22, 60 BT MKII 23) and the `nux://MightyAmp:` frame
+  `[unit id, format version 1]` followed by the 113-byte Plug Pro payload.
+- NUX Mighty Editor 2.4.7.5, the catalog embedded for the Mighty 40 MKII — that
+  unit's amplifier list (28: the shared 25, then Vivo, Princeton, L Star), its
+  shorter compressor / efx / mod / delay / reverb lists, the 6- and 10-band EQ,
+  no cabinet models, and the `.mighty40mk2patch` extension.
+- [Leonidas-from-XIV/nux-qr-format](https://github.com/Leonidas-from-XIV/nux-qr-format)
+  — the QR link's text form.
 
 Only facts about the file format are transcribed. None of the sources' code or
 prose is reproduced.

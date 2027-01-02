@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/nux"
 	mk2 "github.com/d-led/guitar-modeler-mcp/internal/nuxmk2"
 	"github.com/d-led/guitar-modeler-mcp/internal/xchange"
 )
@@ -88,4 +89,44 @@ func blocksByRole(p xchange.Preset) map[xchange.Role]string {
 		}
 	}
 	return out
+}
+
+// The Mighty 40 MKII belongs to the Plug Pro family but exchanges presets as a
+// QR link of its own: the file carries the unit's id and its own amplifier
+// list, and reads back through the same catalogue.
+func TestTheMighty40GetsItsOwnQRUnit(t *testing.T) {
+	// given a rig and the Mighty 40 MKII as the model of the NUX target
+	written, err := Convert(DeviceGigboard, DeviceNUX, rigFixture(t, t.TempDir()), t.TempDir(), "mighty40mk2", "")
+	if err != nil {
+		t.Fatalf("Convert onto the Mighty 40 MKII: %v", err)
+	}
+
+	// then the file is the unit's own QR link
+	preset, unit, err := nux.ReadQRFile(written.Path)
+	if err != nil {
+		t.Fatalf("the written file is not a MightyAmp link: %v", err)
+	}
+	if unit.Name != "mighty40mk2" {
+		t.Fatalf("the link names %s, want the Mighty 40 MKII", unit.Display)
+	}
+
+	// and the amp landed on a model the unit runs, at its own wire index
+	head, _ := nux.HeadByKey(nux.HeadAmp)
+	state := preset.Heads[head.Index]
+	if !state.On {
+		t.Fatal("the amp block the rig carries did not land on the unit")
+	}
+	if _, ok := nux.Mighty40.EffectOn(nux.HeadAmp, state.Model); !ok {
+		t.Errorf("the amp head holds wire index %d, which the Mighty 40 does not run", state.Model)
+	}
+
+	// and the link reads back into the neutral preset through that catalogue
+	neutral, err := Read(DeviceNUX, written.Path, "")
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	amp := blocksByRole(neutral)[xchange.RoleAmp]
+	if amp == "" {
+		t.Fatalf("no amp block was read off the link; it holds %v", blocksByRole(neutral))
+	}
 }

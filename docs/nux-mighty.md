@@ -1,4 +1,4 @@
-# NUX Mighty: Mighty Plug Pro, Mighty Space and the Mighty modelling amps
+# NUX Mighty: Mighty Plug Pro, Mighty Space, the Mighty modelling amps and the Mighty 40 MKII
 
 The Mighty Plug Pro (MP-3) and Mighty Space (MS-1) share one preset payload
 and one catalog; the Space adds a speaker EQ and a looper. The preset is the
@@ -93,19 +93,35 @@ as a parameter). `internal/nuxmk2/catalog_data.go` is generated:
 node scripts/extract-nux-mk2-catalog.cjs <mightier_amp-dir> internal/nuxmk2/catalog_data.go
 ```
 
-The **Mighty 40** comes in two generations that share nothing: the legacy
-**Mighty 40 BT** (and 20 BT) writes 40 bytes of its own
-(`PresetDataIndex2040BT`) with eight generic amp channels, no named amps; the
-current **Mighty 40 MKII** runs the Plug Pro's TS/AC-2K engine with eight
-reorderable blocks (GATE, COMP, EFX, AMP, EQ, MOD, DLY, RVB — no cab block, a
-cab sim toggled for USB) and its own 21-amp guitar list. No preset layout for
-the 40 MKII is published (the reference app does not know the unit), so
-neither is supported.
+## The Mighty 40 MKII
+
+The Mighty 40 MKII is a **Plug Pro family** unit that exchanges presets as a
+QR link: `nux` maps to it with `--model mighty40mk2` and writes `.nuxqr`
+instead of the patch container. The link is the same `nux://MightyAmp:` form as
+the MKII pair's, with the 40's unit id **22** (the Lite MKII 19, 8BT MKII 20,
+Mighty 20 BT MKII 21, 60 BT MKII 23) and the **113-byte Plug Pro payload**
+after it — heads, parameter slots, patch level at 84, the name's first 13 bytes
+at 100–112. So a preset for the 40 is the Plug Pro's bytes in a link.
+
+Its effect lists are its own (`internal/nux/mk40.go`, the Mighty Editor 2.4.7.5
+per-device catalog): **28 amps** — the shared Plug Pro amplifiers at their
+shared wire indices 1–25, then three the unit alone runs, **Vivo* 26,
+**Princeton** 27 and **L Star** 28 — 3 compressors, 14 efx, 11 mod, 5 delay
+(Analog, Digital, Mod Delay, Tape Echo, Phi Delay — no Analog Delay), 5 reverb
+(Room, Hall, Plate, Spring, Damp), the 6-band and 10-band EQ and the noise gate.
+**It has no cabinet models**: the neutral conversion drops a cab and the amp's
+cabinet slot stays empty. The three unit-only amplifiers carry their names
+only — no source states the hardware they stand for.
+
+## The other Mighty modelling amps
+
+The legacy **Mighty 40 BT** (and 20 BT) writes 40 bytes of its own
+(`PresetDataIndex2040BT`) with eight generic amp channels, no named amps.
 
 The older Lite BT / 8 BT write 40 bytes of their own (`PresetDataIndexLite`),
 and the Mighty 20 MKII (NGA-20) is CC-indexed: 128 bytes plus three scenes, the
 CC number being the internal parameter index. Those units are not supported
-either.
+here.
 
 ## For later
 
@@ -123,7 +139,9 @@ Validation on a real unit: golden preset vectors, `nux usb` live control, a
 | `jbromley/mpp-librarian` | USB preset read/write/verify | facts only |
 | `slundi/nux-audio` | `full_name` hardware attributions | MIT |
 | `clemabro/RustyMightyNux` | Mighty 20 MKII CC-index protocol | facts only |
-| NUX Mighty Editor 2.4.7.5 | MKII per-device catalog: indices, knob offsets, amp picker | facts only |
+| NUX Mighty Editor 2.4.7.5 | MKII and Mighty 40 MKII per-device catalogs: indices, knob offsets, amp picker | facts only |
+| `cordfuse/nux-qr-tool` | The QR unit ids (Plug Pro 15, Lite MKII 19, 8BT MKII 20, 20/40/60 BT MKII 21/22/23) and the `[unit id, 1]` + 113-byte payload frame | facts only |
+| `Leonidas-from-XIV/nux-qr-format` | The QR link's text form | facts only |
 
 Protocol frames, byte offsets and model indices are facts about a file
 format (the GP-200 `NOTICE.md` posture): tables are transcribed, prose and

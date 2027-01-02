@@ -33,7 +33,7 @@ func newMapCmd() *cobra.Command {
 	cmd.Flags().StringVar(&from, "from", "", "source device (gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2 or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)")
 	cmd.Flags().StringVar(&to, "to", "", "target device (gigboard, mooer, gp200, thr, wazaair, nux or nux-mk2; mooer for a .rig source and gigboard for any other when omitted)")
 	cmd.Flags().StringVar(&out, "out", ".", "output directory")
-	cmd.Flags().StringVar(&model, "model", "", "model to write when the target names several units: a Mooer model (ge150pro, ge200, ge150 or ge100pro; default ge150pro), a NUX Mighty unit (mightyplugpro or mightyspace; default mightyplugpro) or a Mighty Amp unit (mightylitemk2 or mighty8btmk2; default mightylitemk2)")
+	cmd.Flags().StringVar(&model, "model", "", "model to write when the target names several units: a Mooer model (ge150pro, ge200, ge150 or ge100pro; default ge150pro), a NUX Mighty unit (mightyplugpro, mightyspace or mighty40mk2; default mightyplugpro) or a Mighty Amp unit (mightylitemk2 or mighty8btmk2; default mightylitemk2)")
 	cmd.Flags().StringVar(&serial, "serial", "", "Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file")
 	return cmd
 }

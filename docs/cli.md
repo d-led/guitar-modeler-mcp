@@ -550,7 +550,7 @@ Usage:
 Flags:
       --from string         source device (gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2 or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
   -h, --help[=true|false]   help for map
-      --model string        model to write when the target names several units: a Mooer model (ge150pro, ge200, ge150 or ge100pro; default ge150pro), a NUX Mighty unit (mightyplugpro or mightyspace; default mightyplugpro) or a Mighty Amp unit (mightylitemk2 or mighty8btmk2; default mightylitemk2)
+      --model string        model to write when the target names several units: a Mooer model (ge150pro, ge200, ge150 or ge100pro; default ge150pro), a NUX Mighty unit (mightyplugpro, mightyspace or mighty40mk2; default mightyplugpro) or a Mighty Amp unit (mightylitemk2 or mighty8btmk2; default mightylitemk2)
       --out string          output directory (default ".")
       --serial string       Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
       --to string           target device (gigboard, mooer, gp200, thr, wazaair, nux or nux-mk2; mooer for a .rig source and gigboard for any other when omitted)

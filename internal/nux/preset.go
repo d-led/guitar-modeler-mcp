@@ -22,6 +22,10 @@ const (
 	nameOffset  = 100 // UserName1..16
 	// NameLimit is the length of the preset's name field in the payload.
 	NameLimit = 16
+	// MasterSlot is the patch level byte, and LevelUnity the position that
+	// level is 0 dB at — a written preset carries it when nothing set a level.
+	MasterSlot = 84
+	LevelUnity = 50
 
 	bypassMask = 0x40 // set when the head is bypassed
 	modelMask  = 0x3f // the head's model wire index

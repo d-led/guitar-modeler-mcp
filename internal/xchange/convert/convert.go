@@ -322,6 +322,13 @@ func readGP200(input string) (xchange.Preset, error) {
 // readNUX reads a NUX Mighty patch (.mppropatch / .mspatch) or a captured
 // SysEx preset frame (.syx) into the neutral form.
 func readNUX(input string) (xchange.Preset, error) {
+	if strings.EqualFold(filepath.Ext(input), ".nuxqr") {
+		preset, unit, err := nx.ReadQRFile(input)
+		if err != nil {
+			return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
+		}
+		return xnux.DecodeWith(nuxTables(unit), preset)
+	}
 	preset, err := nx.ReadFile(input)
 	if err != nil {
 		return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
@@ -329,13 +336,25 @@ func readNUX(input string) (xchange.Preset, error) {
 	return xnux.Decode(preset)
 }
 
+// nuxTables is the model catalogue of a Mighty unit: the shared Mighty tables
+// for the Plug Pro and the Space, the unit's own for a guitar combo that runs a
+// shorter list.
+func nuxTables(m nx.Model) xnux.Tables {
+	if strings.EqualFold(m.Name, "mighty40mk2") {
+		return nx.Mighty40
+	}
+	return nx.Mighty
+}
+
 // readNUXMK2 reads a Mighty Amp QR link (.nuxqr) into the neutral form. The
 // link carries the unit's own 113-byte payload, which is the shared Mighty
-// payload's head bytes and slots, so it is read through the MKII catalog.
+// payload's head bytes and slots, so it is read through the MKII catalog; a
+// link of the Plug Pro family's other QR unit (the Mighty 40 MKII) is read
+// through its own.
 func readNUXMK2(input string) (xchange.Preset, error) {
 	preset, _, err := mk2.ReadFile(input)
 	if err != nil {
-		return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
+		return readNUX(input)
 	}
 	shared, err := mk2.Shared(preset)
 	if err != nil {
@@ -422,11 +441,18 @@ func toNUX(neutral xchange.Preset, outDir, model string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	encoded, err := xnux.Encode(d, neutral, report)
+	encoded, err := xnux.EncodeWith(nuxTables(d), d.Name, neutral, report)
 	if err != nil {
 		return Result{}, err
 	}
 	path := filepath.Join(outDir, baseName(encoded.Preset.Name)+d.FileExt)
+	if d.QRID != 0 {
+		// a unit the MightyAmp app hands presets to as a QR link
+		if err := nx.WriteQRFile(path, d, encoded.Preset); err != nil {
+			return Result{}, err
+		}
+		return resultOf(neutral, d.Name, path, report, encoded.Lost, encoded.Verbatim), nil
+	}
 	if err := nx.WriteFile(path, encoded.Preset); err != nil {
 		return Result{}, err
 	}

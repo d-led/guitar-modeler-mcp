@@ -357,8 +357,10 @@ func modelCatalog(device string) ([]cookbook.Ingredient, bool) {
 // a unit of the Plug Pro family answers with the shared Mighty list, a unit of
 // the Mighty Amp family with its own.
 func mightyCatalog(device string) ([]cookbook.Ingredient, bool) {
-	if unitListed(device, nux.Models(), func(m nux.Model) string { return m.Name }) {
-		return fromNUX(otherCatalogs()), true
+	for _, m := range nux.Models() {
+		if strings.EqualFold(m.Name, device) {
+			return fromMightyUnit(m, otherCatalogs()), true
+		}
 	}
 	if unitListed(device, nuxmk2.Models(), func(m nuxmk2.Model) string { return m.Name }) {
 		return fromNUXMK2(otherCatalogs()), true
@@ -744,6 +746,38 @@ func nuxmk2Ingredient(device, kind, primary string, e nux.Effect, others [][]coo
 	in.Aliases = nuxmk2.Aliases(e)
 	in.Params = nuxParamNames(e)
 	return in
+}
+
+// fromMightyUnit reduces one Mighty unit: the shared Mighty catalog for the
+// Plug Pro and the Space, the unit's own tables for a guitar combo that runs a
+// shorter list (the Mighty 40 MKII).
+func fromMightyUnit(m nux.Model, others [][]cookbook.Ingredient) []cookbook.Ingredient {
+	if strings.EqualFold(m.Name, "mighty40mk2") {
+		return fromMighty40(m.Name, others)
+	}
+	return fromNUX(others)
+}
+
+// fromMighty40 reduces the Mighty 40 MKII catalog: its guitar-only amplifier
+// list, no cabinets, and its shorter effect lists.
+func fromMighty40(device string, others [][]cookbook.Ingredient) []cookbook.Ingredient {
+	var out []cookbook.Ingredient
+	for _, a := range nux.Mighty40.Effects(nux.HeadAmp) {
+		kind := cookbook.KindAmp
+		if nux.Mighty40.IsBassAmp(a.Name) {
+			kind = cookbook.KindBassAmp
+		}
+		out = append(out, nuxIngredient(device, kind, kind, a, others))
+	}
+	for _, h := range nux.Heads() {
+		if h.Key == nux.HeadAmp || h.Key == nux.HeadCab || h.Key == nux.HeadWah {
+			continue
+		}
+		for _, e := range nux.Mighty40.Effects(h.Key) {
+			out = append(out, nuxIngredient(device, cookbook.KindFX, nuxPrimaryFX(h.Key), e, others))
+		}
+	}
+	return out
 }
 
 // nuxPrimaryFX is the primary feature tag of a NUX head: the head's own key is

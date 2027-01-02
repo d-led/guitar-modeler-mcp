@@ -22,6 +22,10 @@ type Model struct {
 	FileExchange bool `json:"file_exchange"`
 	// FileExt is the patch container's extension for this unit.
 	FileExt string `json:"file_ext,omitempty"`
+	// QRID is the unit id the MightyAmp app's QR link carries in its first
+	// byte, for a unit that exchanges presets as a QR link rather than a
+	// MightyAmp patch container; 0 for a unit that writes the container.
+	QRID byte `json:"qr_id,omitempty"`
 }
 
 // models is the registry of supported NUX Mighty units, in display order. The
@@ -30,6 +34,7 @@ type Model struct {
 var models = []Model{
 	{Name: "mightyplugpro", Display: "NUX Mighty Plug Pro", FileExchange: true, FileExt: ".mppropatch"},
 	{Name: "mightyspace", Display: "NUX Mighty Space", FileExchange: true, FileExt: ".mspatch"},
+	{Name: "mighty40mk2", Display: "NUX Mighty 40 MKII", FileExchange: true, FileExt: ".nuxqr", QRID: qrID40},
 }
 
 // Models returns the supported NUX Mighty units.

@@ -59,6 +59,9 @@ func EncodeWith(t Tables, target string, p xchange.Preset, report plan.Report) (
 		return encoded.place(entry, block, taken)
 	})...)
 
+	// the patch level the neutral preset does not carry: written at the position
+	// the byte is 0 dB at, rather than the payload's silent zero
+	encoded.Preset.SetByte(device.MasterSlot, device.LevelUnity)
 	if !taken[device.HeadAmp] {
 		return Encoded{}, fmt.Errorf("no amp block could be placed on %s", target)
 	}
@@ -92,8 +95,19 @@ func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]
 
 	e.Preset.Heads[head.Index] = device.HeadState{Model: effect.Index, On: true}
 	e.placed = append(e.placed, head.Index)
+	e.setDefaults(effect)
 	e.carryKnobs(effect, block, entry.Carried)
 	return nil
+}
+
+// setDefaults writes the model's own knob defaults, so a block the source could
+// not carry a knob to still plays as the unit would set it — a tone knob at the
+// payload's zero is a closed knob, not a default. The carried knobs are written
+// over them afterwards.
+func (e *Encoded) setDefaults(effect device.Effect) {
+	for _, def := range effect.Params {
+		e.Preset.SetByte(def.Slot, def.Byte(def.Default))
+	}
 }
 
 // carryKnobs writes every carried knob the target block's own knob can take,
