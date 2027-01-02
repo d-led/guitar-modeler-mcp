@@ -1,6 +1,7 @@
 package nuxmk2
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/d-led/guitar-modeler-mcp/internal/device"
@@ -32,11 +33,6 @@ const (
 	FormatHertzLog = nux.FormatHertzLog
 	FormatSwitch   = nux.FormatSwitch
 )
-
-// NoSlot marks a knob the unit takes over MIDI CC only: the reference app
-// declares the MKII Touch Wah's three knobs at preset byte 0, and byte 0
-// carries no block on this unit's payload.
-const NoSlot = -1
 
 // The heads a MKII preset places blocks on. A MKII chain is fixed, so these
 // seven are the whole chain, in the order the unit runs them.
@@ -79,8 +75,14 @@ func Effects(head string) []Effect {
 	return device.Where(effects, func(e Effect) bool { return strings.EqualFold(e.Head, head) })
 }
 
-// Amps returns the amplifier models.
-func Amps() []Effect { return Effects(HeadAmp) }
+// Amps returns the amplifier models the unit offers. The unit runs the shared
+// Mighty amplifier list but its picker leaves eight of them out; the wire
+// indices stay the shared ones, so a preset that carries one of the eight still
+// reads (see EffectOn).
+func Amps() []Effect {
+	return slices.DeleteFunc(append([]Effect(nil), nux.Amps()...),
+		func(e Effect) bool { return !slices.Contains(ampIndices, e.Index) })
+}
 
 // Cabs returns the cabinet models.
 func Cabs() []Effect { return Effects(HeadCab) }
@@ -95,9 +97,16 @@ func EffectByName(name string) (Effect, bool) {
 	return nux.EffectByName(q)
 }
 
-// EffectOn returns the model at a wire index on a head.
+// EffectOn returns the model at a wire index on a head. The amp head addresses
+// the whole shared Mighty amplifier list: a preset carrying an amp the unit's
+// picker leaves out still names its model, and reading is not the place to drop
+// it.
 func EffectOn(head string, index int) (Effect, bool) {
-	return device.Find(Effects(head), func(e Effect) bool { return e.Index == index })
+	set := Effects(head)
+	if strings.EqualFold(head, HeadAmp) {
+		set = nux.Amps()
+	}
+	return device.Find(set, func(e Effect) bool { return e.Index == index })
 }
 
 // IsBassAmp reports whether a model stands for a bass amplifier.

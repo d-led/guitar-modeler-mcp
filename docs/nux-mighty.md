@@ -79,8 +79,11 @@ and read a link as a source by its `.nuxqr` extension.
 
 The 113 bytes are the **first 113 bytes of the Plug Pro layout** — seven head
 bytes (NG, EFX, AMP, IR, MOD, DLY, RVB), the parameter slots and the patch
-level at 84 — with the units' own effect lists and the shared Mighty amplifier
-and cabinet models (29 amps, 34 cabs). The chain is fixed: the payload carries
+level at 84 — with the units' own effect lists, the shared 34 Mighty cabinets
+and 21 of the shared amplifier rows (the unit's picker leaves eight out; the
+wire indices are the shared ones). NUX's own Mighty Editor, which embeds a
+per-device catalog, agrees on every index and slot but the K Comp's and the
+Touch Wah's (see `internal/nuxmk2/NOTICE.md`). The chain is fixed: the payload carries
 no chain order, no preset name and no tempo, so a preset written for a unit
 leaves those bytes empty. The neutral conversion is the Plug Pro's, read
 through the unit's own catalog (`internal/xchange/nux` takes the model tables
@@ -120,6 +123,7 @@ Validation on a real unit: golden preset vectors, `nux usb` live control, a
 | `jbromley/mpp-librarian` | USB preset read/write/verify | facts only |
 | `slundi/nux-audio` | `full_name` hardware attributions | MIT |
 | `clemabro/RustyMightyNux` | Mighty 20 MKII CC-index protocol | facts only |
+| NUX Mighty Editor 2.4.7.5 | MKII per-device catalog: indices, knob offsets, amp picker | facts only |
 
 Protocol frames, byte offsets and model indices are facts about a file
 format (the GP-200 `NOTICE.md` posture): tables are transcribed, prose and

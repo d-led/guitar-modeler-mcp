@@ -139,9 +139,6 @@ func writeBlock(t *testing.T, payload []byte, e Effect, on bool) {
 	}
 	payload[head.Index] = b
 	for _, def := range e.Params {
-		if def.Slot == NoSlot {
-			continue
-		}
 		payload[def.Slot] = def.Byte(def.Default)
 	}
 }

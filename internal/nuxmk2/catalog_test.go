@@ -3,6 +3,7 @@ package nuxmk2
 import (
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/device"
 	"github.com/d-led/guitar-modeler-mcp/internal/nux"
 )
 
@@ -31,24 +32,70 @@ func TestBothMightyAmpUnitsShareOnePayload(t *testing.T) {
 	}
 }
 
-// The MKII units run the shared Mighty amplifier and cabinet models.
+// The MKII units run the shared Mighty amplifier and cabinet models. The
+// amplifier list is the unit's own: the shared list minus the eight the unit's
+// picker leaves out, keeping the shared wire indices.
 func TestTheMKIIRunsTheSharedMightyModels(t *testing.T) {
-	if got, want := len(Amps()), len(nux.Amps()); got != want {
-		t.Errorf("the MKII runs %d amps, the shared Mighty list has %d", got, want)
+	amps := Amps()
+	if len(amps) != 21 {
+		t.Fatalf("the MKII offers %d amps, want the 21 its editor lists", len(amps))
 	}
 	if got, want := len(Cabs()), len(nux.Cabs()); got != want {
 		t.Errorf("the MKII runs %d cabs, the shared Mighty list has %d", got, want)
 	}
 	for _, head := range []string{HeadAmp, HeadCab} {
 		for _, e := range Effects(head) {
-			shared, ok := nux.EffectByName(e.Name)
+			shared, ok := nux.EffectOn(e.Head, e.Index)
 			if !ok {
-				t.Errorf("the MKII %s %q is not on the shared Mighty list", head, e.Name)
+				t.Errorf("the MKII %s %q is not on the shared Mighty list at index %d", head, e.Name, e.Index)
 				continue
+			}
+			if e.Name != shared.Name {
+				t.Errorf("index %d is %q on the MKII, %q on the Plug Pro", e.Index, e.Name, shared.Name)
 			}
 			if InspiredBy(e) != nux.InspiredBy(shared) {
 				t.Errorf("%q names %q on the MKII, %q on the Plug Pro",
 					e.Name, InspiredBy(e), nux.InspiredBy(shared))
+			}
+		}
+	}
+}
+
+// The eight amplifiers the unit's picker leaves out are not offered, but a
+// preset that carries one of them still names its model.
+func TestAnAmpTheUnitLeavesOutIsReadButNotOffered(t *testing.T) {
+	for _, name := range []string{"Twin Reverb", "Match D30", "Uber HiGain"} {
+		shared, ok := nux.EffectByName(name)
+		if !ok {
+			t.Fatalf("the shared Mighty list has no %s", name)
+		}
+		if _, ok := EffectByName(name); !ok {
+			t.Errorf("%s does not read on the MKII, though the payload can carry it", name)
+		}
+		if got, ok := EffectOn(HeadAmp, shared.Index); !ok || got.Name != name {
+			t.Errorf("the amp at index %d reads as %q, want %s", shared.Index, got.Name, name)
+		}
+		if _, offered := device.Find(Amps(), func(e Effect) bool { return e.Name == name }); offered {
+			t.Errorf("%s is offered on the MKII, though its picker lists 21 amps", name)
+		}
+	}
+}
+
+// The unit's compressor and the Touch Wah sit on its efx slots: the reference
+// app puts the K Comp on the Plug Pro's compressor slots, which this unit does
+// not have, and leaves the Touch Wah's knobs on no slot at all.
+func TestTheCompressorAndTouchWahSitOnTheUnitsEfxSlots(t *testing.T) {
+	for _, name := range []string{"K Comp", "Touch Wah"} {
+		e, ok := EffectByName(name)
+		if !ok {
+			t.Fatalf("the MKII has no %s", name)
+		}
+		if e.Head != HeadEFX {
+			t.Errorf("%s sits on the %s head, want efx", name, e.Head)
+		}
+		for i, def := range e.Params {
+			if want := 20 + i; def.Slot != want {
+				t.Errorf("%s.%s sits at byte %d, want the efx slot %d", name, def.Name, def.Slot, want)
 			}
 		}
 	}

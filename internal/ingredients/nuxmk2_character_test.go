@@ -12,7 +12,7 @@ import (
 // carries the same hardware name, gain class and aliases the Plug Pro's does.
 func TestAMightyAmpCarriesTheSameModelsAsTheMighty(t *testing.T) {
 	for _, device := range []string{"mightylitemk2", "mighty8btmk2"} {
-		for _, name := range []string{"Match D30", "Plexi 100", "Brit 800"} {
+		for _, name := range []string{"Plexi 100", "Brit 800", "Deluxe Rvb"} {
 			mine, ok := nuxModelNamed(t, device, name)
 			if !ok {
 				t.Fatalf("%s has no %s", device, name)
@@ -31,6 +31,17 @@ func TestAMightyAmpCarriesTheSameModelsAsTheMighty(t *testing.T) {
 			if len(mine.Aliases) != len(theirs.Aliases) {
 				t.Errorf("%s: %s goes by %v, the Mighty's by %v", device, name, mine.Aliases, theirs.Aliases)
 			}
+		}
+	}
+}
+
+// TestAMightyAmpLeavesOutTheAmpsItsPickerLeavesOut: the Mighty Amp amplifier
+// list is the shared list minus eight models, so a draft for the unit cannot
+// pick one the unit does not offer.
+func TestAMightyAmpLeavesOutTheAmpsItsPickerLeavesOut(t *testing.T) {
+	for _, name := range []string{"Twin Reverb", "Match D30", "Uber HiGain", "Vibro King"} {
+		if _, ok := nuxModelNamed(t, "mightylitemk2", name); ok {
+			t.Errorf("the Mighty Amp catalog offers %s, which its picker leaves out", name)
 		}
 	}
 }

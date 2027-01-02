@@ -162,9 +162,9 @@ function parseParams(body, cls) {
     }
     if (slotName && !(slotName in presetIndex)) fail(`${cls}: unknown preset slot ${slotName}`);
     if (!(ccName in midiCC)) fail(`${cls}: unknown midi CC ${ccName}`);
-    // A literal devicePresetIndex of 0 names no byte of the payload: the unit
-    // drives these knobs over MIDI CC only (the MKII Touch Wah declares all
-    // three that way).
+    // A literal devicePresetIndex of 0 names no byte: the reference app leaves
+    // those knobs on the wrong slot (the MKII Touch Wah), and EDITOR_FIXES puts
+    // them where the unit keeps them.
     if (slotLiteral !== null && Number(slotLiteral) !== 0) {
       fail(`${cls}: parameter ${name} addresses preset byte ${slotLiteral} by number`);
     }
@@ -255,6 +255,23 @@ function presetList(listName) {
   return [...m[1].matchAll(/(\w+)\(\)/g)].map(x => x[1]);
 }
 
+// NUX's own Mighty Editor (2.4.7.5) embeds a per-device catalog that states the
+// byte slot and default of every knob. It corrects the reference app in three
+// places for this unit: the MKII pair has no compressor head, so the K Comp sits
+// on the efx slots rather than the Plug Pro's CMP slots, and the Touch Wah's
+// slots are efx slots — the reference app leaves all three at 0 — with its own
+// defaults. The slot is the head's group base (EFX_Para1 = 20) plus the
+// editor's offset.
+const EDITOR_FIXES = {
+  'efx/K Comp': { slots: [20, 21, 22] },
+  'efx/Touch Wah': { slots: [20, 21, 22], defaults: [0, 35, 90] },
+};
+
+// ampIndices is the amplifier list the unit offers: the shared Mighty amplifier
+// indices, minus the eight the unit's picker leaves out (Twin Rvb 5, Class A15
+// 8, Vibro King 18, Budda 19, Brit Blues 22, Match 23, Brit 2000 24, Uber 25).
+const ampIndices = [1, 2, 3, 4, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 26, 27, 28, 29];
+
 const models = [];
 for (const { list, head } of LISTS) {
   for (const cls of presetList(list)) {
@@ -262,7 +279,16 @@ for (const { list, head } of LISTS) {
     if (!info) fail(`${list}: class ${cls} not found in effect files`);
     const family = familyHead(info, allClasses);
     if (family !== head) fail(`${list}: ${cls} extends ${info.base} (${family || 'unknown'}), expected the ${head} family`);
-    models.push(parseEffectClass(cls, info, head, allClasses));
+    const model = parseEffectClass(cls, info, head, allClasses);
+    const fix = EDITOR_FIXES[`${model.head}/${model.name}`];
+    if (fix) {
+      if (fix.slots.length !== model.params.length) fail(`${model.name}: the editor's fix names ${fix.slots.length} slots, the class has ${model.params.length} knobs`);
+      model.params.forEach((p, i) => {
+        p.slot = fix.slots[i];
+        if (fix.defaults) p.value = fix.defaults[i];
+      });
+    }
+    models.push(model);
   }
 }
 
@@ -346,6 +372,12 @@ ${headTable},
 // reorderable, so this is the only order there is.
 var defaultChain = []int{
 ${HEADS.map(h => `\t${presetIndex[h.head]},`).join('\n')}
+}
+
+// ampIndices is the amplifier list the unit offers, as wire indices of the
+// shared Mighty amplifier list.
+var ampIndices = []int{
+${ampIndices.map(i => `\t${i},`).join('\n')}
 }
 
 // The knob lists the models share, named for the layout they describe.

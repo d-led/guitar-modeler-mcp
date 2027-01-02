@@ -29,6 +29,17 @@ payload and one model list:
   takes that catalog's hardware name, so the two backends name the same gear
   the same way. Two models the MKII list spells differently ("Digital",
   "PH 100") are resolved to the shared rows they name.
+- **Cross-check against NUX's own Mighty Editor** (2.4.7.5, 2024): the desktop
+  editor embeds a per-device catalog that states, for every model, its wire
+  index, its knobs' byte offsets and their defaults. It agrees with the
+  transcription on every index and slot but two: the K Comp sits on the unit's
+  efx slots (20..22), not on the Plug Pro's compressor slots the unit does not
+  have, and the Touch Wah's three knobs are efx slots too (20..22) with the
+  editor's own defaults — the reference app leaves them at byte 0. Both are
+  corrected in `catalog_data.go` (`EDITOR_FIXES` in the extractor). The editor
+  also states the unit's amplifier picker: 21 of the shared Mighty amplifiers,
+  the wire indices unchanged (the eight it leaves out are rendered nowhere and
+  read but not offered).
 
 ## The preset payload and the QR link
 

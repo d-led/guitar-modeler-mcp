@@ -31,222 +31,248 @@ var defaultChain = []int{
 	8,
 }
 
+// ampIndices is the amplifier list the unit offers, as wire indices of the
+// shared Mighty amplifier list.
+var ampIndices = []int{
+	1,
+	2,
+	3,
+	4,
+	6,
+	7,
+	9,
+	10,
+	11,
+	12,
+	13,
+	14,
+	15,
+	16,
+	17,
+	20,
+	21,
+	26,
+	27,
+	28,
+	29,
+}
+
 // The knob lists the models share, named for the layout they describe.
-var distortionParams = []ParamDef{
+var efxDistortionParams = []ParamDef{
 	{Name: "Output", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 75},
 	{Name: "Sensitivity", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 80},
 }
 
-var rcBoostParams = []ParamDef{
+var efxRcBoostParams = []ParamDef{
 	{Name: "Volume", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 	{Name: "Gain", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 35},
 	{Name: "Bass", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 35},
 	{Name: "Treble", Slot: 23, CC: 20, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 }
 
-var acBoostParams = []ParamDef{
+var efxAcBoostParams = []ParamDef{
 	{Name: "Volume", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 	{Name: "Gain", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Bass", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 35},
 	{Name: "Treble", Slot: 23, CC: 20, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var distOneParams = []ParamDef{
+var efxDistOneParams = []ParamDef{
 	{Name: "Level", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Drive", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 	{Name: "Tone", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 55},
 }
 
-var tScreamerParams = []ParamDef{
+var efxTScreamerParams = []ParamDef{
 	{Name: "Level", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 55},
 	{Name: "Drive", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Tone", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 }
 
-var bluesDriveParams = []ParamDef{
+var efxBluesDriveParams = []ParamDef{
 	{Name: "Level", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 	{Name: "Gain", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
 	{Name: "Tone", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var morningDriveParams = []ParamDef{
+var efxMorningDriveParams = []ParamDef{
 	{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Drive", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 	{Name: "Tone", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
 }
 
-var eatDistParams = []ParamDef{
+var efxEatDistParams = []ParamDef{
 	{Name: "Volume", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Distortion", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
 	{Name: "Filter", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 }
 
-var redDirtParams = []ParamDef{
+var efxRedDirtParams = []ParamDef{
 	{Name: "Level", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Drive", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
 	{Name: "Tone", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var crunchParams = []ParamDef{
+var efxCrunchParams = []ParamDef{
 	{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 25},
 	{Name: "Gain", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 45},
 	{Name: "Tone", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var muffFuzzParams = []ParamDef{
+var efxMuffFuzzParams = []ParamDef{
 	{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 	{Name: "Sustain", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 	{Name: "Tone", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var katanaParams = []ParamDef{
+var efxKatanaParams = []ParamDef{
 	{Name: "Volume", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 45},
 	{Name: "Boost", Slot: 20, CC: 17, Kind: FormatSwitch, Min: 0, Max: 1, Options: []string{"Off", "On"}, Default: 0},
 }
 
-var stSingerParams = []ParamDef{
+var efxStSingerParams = []ParamDef{
 	{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Gain", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Filter", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 }
 
-var roseCompParams = []ParamDef{
+var efxRoseCompParams = []ParamDef{
 	{Name: "Sustain", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Level", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var kCompParams = []ParamDef{
-	{Name: "Sustain", Slot: 15, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
-	{Name: "Level", Slot: 16, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
+var efxKCompParams = []ParamDef{
+	{Name: "Sustain", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
+	{Name: "Level", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Clipping", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var touchWahParams = []ParamDef{
-	{Name: "Type", Slot: NoSlot, CC: 17, Kind: FormatSwitch, Min: 0, Max: 3, Options: []string{"Cry", "VX", "Full", "Talk"}, Default: 81},
-	{Name: "Wow", Slot: NoSlot, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
-	{Name: "Sense", Slot: NoSlot, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 27},
+var efxTouchWahParams = []ParamDef{
+	{Name: "Type", Slot: 20, CC: 17, Kind: FormatSwitch, Min: 0, Max: 3, Options: []string{"Cry", "VX", "Full", "Talk"}, Default: 0},
+	{Name: "Wow", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 35},
+	{Name: "Sense", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 90},
 }
 
-var tremoloParams = []ParamDef{
+var efxTremoloParams = []ParamDef{
 	{Name: "Rate", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 	{Name: "Depth", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 15},
 }
 
-var uVibeParams = []ParamDef{
+var efxUVibeParams = []ParamDef{
 	{Name: "Rate", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Depth", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 80},
 	{Name: "Mode", Slot: 22, CC: 19, Kind: FormatSwitch, Min: 0, Max: 1, Options: []string{"Chorus", "Vibrato"}, Default: 0},
 }
 
-var ph100Params = []ParamDef{
+var efxPh100Params = []ParamDef{
 	{Name: "Intensity", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Rate", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 39},
 }
 
-var ce1Params = []ParamDef{
+var modCe1Params = []ParamDef{
 	{Name: "Rate", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 39},
 	{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Intensity", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 32},
 }
 
-var ce2Params = []ParamDef{
+var modCe2Params = []ParamDef{
 	{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var stChorusParams = []ParamDef{
+var modStChorusParams = []ParamDef{
 	{Name: "Rate", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Width", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 36},
 	{Name: "Intensity", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 74},
 }
 
-var vibratoParams = []ParamDef{
+var modVibratoParams = []ParamDef{
 	{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 56},
 	{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 68},
 }
 
-var flangerParams = []ParamDef{
+var modFlangerParams = []ParamDef{
 	{Name: "Rate", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 59},
 	{Name: "Width", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 63},
 	{Name: "Level", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 59},
 	{Name: "Feedback", Slot: 57, CC: 50, Kind: FormatPercent, Min: 0, Max: 100, Default: 63},
 }
 
-var phase90Params = []ParamDef{
+var modPhase90Params = []ParamDef{
 	{Name: "Speed", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 }
 
-var phase100Params = []ParamDef{
+var modPhase100Params = []ParamDef{
 	{Name: "Speed", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 39},
 	{Name: "Intensity", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 }
 
-var sCFParams = []ParamDef{
+var modSCFParams = []ParamDef{
 	{Name: "Speed", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Width", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 	{Name: "Intensity", Slot: 57, CC: 50, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 	{Name: "Mode", Slot: 56, CC: 49, Kind: FormatSwitch, Min: 0, Max: 2, Options: []string{"Chorus", "P.M.", "Flanger"}, Default: 1},
 }
 
-var uVibeParams28 = []ParamDef{
+var modUVibeParams = []ParamDef{
 	{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 80},
 	{Name: "Mode", Slot: 56, CC: 49, Kind: FormatSwitch, Min: 0, Max: 1, Options: []string{"Chorus", "Vibrato"}, Default: 0},
 }
 
-var tremoloParams29 = []ParamDef{
+var modTremoloParams = []ParamDef{
 	{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 	{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 15},
 }
 
-var sch1Params = []ParamDef{
+var modSch1Params = []ParamDef{
 	{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 30},
 	{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 	{Name: "Tone", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 }
 
-var analogParams = []ParamDef{
+var delayAnalogParams = []ParamDef{
 	{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, TempoTable: []float64{0.0402708333333333, 0.1602916666666667, 0.2803125, 0.3307291666666667, 0.4007708333333333}, Default: 50},
 	{Name: "Repeat", Slot: 62, CC: 54, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Mix", Slot: 63, CC: 55, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var modulationParams = []ParamDef{
+var delayModulationParams = []ParamDef{
 	{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, TempoTable: []float64{0.01825, 0.198292, 0.5982083, 1.0399583, 1.1918125}, Default: 49},
 	{Name: "Repeat", Slot: 62, CC: 54, Kind: FormatPercent, Min: 0, Max: 100, Default: 48},
 	{Name: "Mix", Slot: 63, CC: 55, Kind: FormatPercent, Min: 0, Max: 100, Default: 68},
 	{Name: "Mod", Slot: 64, CC: 56, Kind: FormatPercent, Min: 0, Max: 100, Default: 68},
 }
 
-var tapeEchoParams = []ParamDef{
+var delayTapeEchoParams = []ParamDef{
 	{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, TempoTable: []float64{0.0533125, 0.1883125, 0.3980416666666667, 0.4881458333333333, 0.5459375}, Default: 61},
 	{Name: "Repeat", Slot: 62, CC: 54, Kind: FormatPercent, Min: 0, Max: 100, Default: 56},
 	{Name: "Mix", Slot: 63, CC: 55, Kind: FormatPercent, Min: 0, Max: 100, Default: 43},
 }
 
-var phiDelayParams = []ParamDef{
+var delayPhiDelayParams = []ParamDef{
 	{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, TempoTable: []float64{0.07972789115646259, 0.16124716553287982, 0.5031292517006802, 0.7398412698412699, 0.9902292}, Default: 50},
 	{Name: "Repeat", Slot: 62, CC: 54, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Mix", Slot: 63, CC: 55, Kind: FormatPercent, Min: 0, Max: 100, Default: 45},
 }
 
-var roomParams = []ParamDef{
+var reverbRoomParams = []ParamDef{
 	{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Level", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Tone", Slot: 72, CC: 63, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var plateParams = []ParamDef{
+var reverbPlateParams = []ParamDef{
 	{Name: "Level", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
 
-var springParams = []ParamDef{
+var reverbSpringParams = []ParamDef{
 	{Name: "Level", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 32},
 }
 
-var dampParams = []ParamDef{
+var reverbDampParams = []ParamDef{
 	{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 	{Name: "Level", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 }
@@ -254,162 +280,162 @@ var dampParams = []ParamDef{
 var effects = []Effect{
 	{
 		Head: "efx", Index: 1, Name: "Distortion+",
-		Params: distortionParams,
+		Params: efxDistortionParams,
 	},
 	{
 		Head: "efx", Index: 2, Name: "RC Boost",
-		Params: rcBoostParams,
+		Params: efxRcBoostParams,
 	},
 	{
 		Head: "efx", Index: 3, Name: "AC Boost",
-		Params: acBoostParams,
+		Params: efxAcBoostParams,
 	},
 	{
 		Head: "efx", Index: 4, Name: "Dist One",
-		Params: distOneParams,
+		Params: efxDistOneParams,
 	},
 	{
 		Head: "efx", Index: 5, Name: "T Screamer",
-		Params: tScreamerParams,
+		Params: efxTScreamerParams,
 	},
 	{
 		Head: "efx", Index: 6, Name: "Blues Drive",
-		Params: bluesDriveParams,
+		Params: efxBluesDriveParams,
 	},
 	{
 		Head: "efx", Index: 7, Name: "Morning Drive",
-		Params: morningDriveParams,
+		Params: efxMorningDriveParams,
 	},
 	{
 		Head: "efx", Index: 8, Name: "Eat Dist",
-		Params: eatDistParams,
+		Params: efxEatDistParams,
 	},
 	{
 		Head: "efx", Index: 9, Name: "Red Dirt",
-		Params: redDirtParams,
+		Params: efxRedDirtParams,
 	},
 	{
 		Head: "efx", Index: 10, Name: "Crunch",
-		Params: crunchParams,
+		Params: efxCrunchParams,
 	},
 	{
 		Head: "efx", Index: 11, Name: "Muff Fuzz",
-		Params: muffFuzzParams,
+		Params: efxMuffFuzzParams,
 	},
 	{
 		Head: "efx", Index: 12, Name: "Katana",
-		Params: katanaParams,
+		Params: efxKatanaParams,
 	},
 	{
 		Head: "efx", Index: 13, Name: "ST Singer",
-		Params: stSingerParams,
+		Params: efxStSingerParams,
 	},
 	{
 		Head: "efx", Index: 14, Name: "Rose Comp",
-		Params: roseCompParams,
+		Params: efxRoseCompParams,
 	},
 	{
 		Head: "efx", Index: 15, Name: "K Comp",
-		Params: kCompParams,
+		Params: efxKCompParams,
 	},
 	{
 		Head: "efx", Index: 16, Name: "Touch Wah",
-		Params: touchWahParams,
+		Params: efxTouchWahParams,
 	},
 	{
 		Head: "efx", Index: 17, Name: "Tremolo",
-		Params: tremoloParams,
+		Params: efxTremoloParams,
 	},
 	{
 		Head: "efx", Index: 18, Name: "U-Vibe",
-		Params: uVibeParams,
+		Params: efxUVibeParams,
 	},
 	{
 		Head: "efx", Index: 19, Name: "PH 100",
-		Params: ph100Params,
+		Params: efxPh100Params,
 	},
 	{
 		Head: "mod", Index: 1, Name: "CE-1",
-		Params: ce1Params,
+		Params: modCe1Params,
 	},
 	{
 		Head: "mod", Index: 2, Name: "CE-2",
-		Params: ce2Params,
+		Params: modCe2Params,
 	},
 	{
 		Head: "mod", Index: 3, Name: "ST Chorus",
-		Params: stChorusParams,
+		Params: modStChorusParams,
 	},
 	{
 		Head: "mod", Index: 4, Name: "Vibrato",
-		Params: vibratoParams,
+		Params: modVibratoParams,
 	},
 	{
 		Head: "mod", Index: 5, Name: "Flanger",
-		Params: flangerParams,
+		Params: modFlangerParams,
 	},
 	{
 		Head: "mod", Index: 6, Name: "Phase 90",
-		Params: phase90Params,
+		Params: modPhase90Params,
 	},
 	{
 		Head: "mod", Index: 7, Name: "Phase 100",
-		Params: phase100Params,
+		Params: modPhase100Params,
 	},
 	{
 		Head: "mod", Index: 8, Name: "S.C.F.",
-		Params: sCFParams,
+		Params: modSCFParams,
 	},
 	{
 		Head: "mod", Index: 9, Name: "U-Vibe",
-		Params: uVibeParams28,
+		Params: modUVibeParams,
 	},
 	{
 		Head: "mod", Index: 10, Name: "Tremolo",
-		Params: tremoloParams29,
+		Params: modTremoloParams,
 	},
 	{
 		Head: "mod", Index: 11, Name: "SCH-1",
-		Params: sch1Params,
+		Params: modSch1Params,
 	},
 	{
 		Head: "delay", Index: 1, Name: "Analog",
-		Params: analogParams,
+		Params: delayAnalogParams,
 	},
 	{
 		Head: "delay", Index: 2, Name: "Digital",
-		Params: analogParams,
+		Params: delayAnalogParams,
 	},
 	{
 		Head: "delay", Index: 3, Name: "Modulation",
-		Params: modulationParams,
+		Params: delayModulationParams,
 	},
 	{
 		Head: "delay", Index: 4, Name: "Tape Echo",
-		Params: tapeEchoParams,
+		Params: delayTapeEchoParams,
 	},
 	{
 		Head: "delay", Index: 5, Name: "Phi Delay",
-		Params: phiDelayParams,
+		Params: delayPhiDelayParams,
 	},
 	{
 		Head: "reverb", Index: 1, Name: "Room",
-		Params: roomParams,
+		Params: reverbRoomParams,
 	},
 	{
 		Head: "reverb", Index: 2, Name: "Hall",
-		Params: roomParams,
+		Params: reverbRoomParams,
 	},
 	{
 		Head: "reverb", Index: 3, Name: "Plate",
-		Params: plateParams,
+		Params: reverbPlateParams,
 	},
 	{
 		Head: "reverb", Index: 4, Name: "Spring",
-		Params: springParams,
+		Params: reverbSpringParams,
 	},
 	{
 		Head: "reverb", Index: 5, Name: "Damp",
-		Params: dampParams,
+		Params: reverbDampParams,
 	},
 }
