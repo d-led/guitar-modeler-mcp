@@ -90,10 +90,19 @@ as a parameter). `internal/nuxmk2/catalog_data.go` is generated:
 node scripts/extract-nux-mk2-catalog.cjs <mightier_amp-dir> internal/nuxmk2/catalog_data.go
 ```
 
-The older Lite BT / 8 BT and the 20/40 BT write 40 bytes of their own
-(`PresetDataIndexLite` / `PresetDataIndex2040BT`), and the Mighty 20 MKII
-(NGA-20) is CC-indexed: 128 bytes plus three scenes, the CC number being the
-internal parameter index. Those units are not supported.
+The **Mighty 40** comes in two generations that share nothing: the legacy
+**Mighty 40 BT** (and 20 BT) writes 40 bytes of its own
+(`PresetDataIndex2040BT`) with eight generic amp channels, no named amps; the
+current **Mighty 40 MKII** runs the Plug Pro's TS/AC-2K engine with eight
+reorderable blocks (GATE, COMP, EFX, AMP, EQ, MOD, DLY, RVB — no cab block, a
+cab sim toggled for USB) and its own 21-amp guitar list. No preset layout for
+the 40 MKII is published (the reference app does not know the unit), so
+neither is supported.
+
+The older Lite BT / 8 BT write 40 bytes of their own (`PresetDataIndexLite`),
+and the Mighty 20 MKII (NGA-20) is CC-indexed: 128 bytes plus three scenes, the
+CC number being the internal parameter index. Those units are not supported
+either.
 
 ## For later
 
