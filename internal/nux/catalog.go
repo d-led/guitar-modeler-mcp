@@ -118,12 +118,7 @@ func InspiredBy(e Effect) string {
 // community answer.
 //
 // A cabinet's speaker configuration comes from the list's type column, because
-// the matcher pairs cabinets by it, and a bass cabinet says so in words. Where
-// NUX's name for an amp differs from the one the other catalogs know the same
-// gear by, the common designation follows in brackets — "Matchless C-30
-// (DC30)", "Marshall 1962 Bluesbreaker (JTM45)", "Marshall JTM 45/100 (Super
-// Lead 100W)" — because a model travels on the designations its hardware is
-// written with.
+// the matcher pairs cabinets by it, and a bass cabinet says so in words.
 var modelListInspiredBy = map[string]string{
 	// Amplifier head.
 	"Jazz Clean":  "Roland JC-120",
@@ -135,11 +130,11 @@ var modelListInspiredBy = map[string]string{
 	"Cali Crunch": "Mesa/Boogie Mark I",
 	"Class A15":   "Vox AC15",
 	"Class A30":   "Vox AC30",
-	"Plexi 100":   "Marshall JTM 45/100 (Super Lead 100W)",
+	"Plexi 100":   "Marshall JTM 45/100",
 	"Plexi 45":    "Marshall JTM 45 2245",
 	"Brit 800":    "Marshall JCM800 2203",
 	"1987x50":     "Marshall 1987X",
-	"Slo 100":     "Soldano SLO100 Classic",
+	"Slo 100":     "Soldano SLO-100 Classic",
 	"Fireman HBE": "Friedman BE-100",
 	"Dual Rect":   "Mesa/Boogie Dual Rectifier",
 	"DIE VH4":     "Diezel VH4",
@@ -148,7 +143,7 @@ var modelListInspiredBy = map[string]string{
 	"Mr. Z38":     "Dr. Z Maz 38 Senior",
 	"Super Rvb":   "Fender '65 Super Reverb",
 	"Brit Blues":  "Marshall 1962 Bluesbreaker",
-	"Match D30":   "Matchless C-30 (DC30)",
+	"Match D30":   "Matchless C-30",
 	"Brit 2000":   "Marshall JCM2000 DSL 100",
 	"Uber HiGain": "Bogner Uberschall EL34",
 	"AGL":         "Aguilar Tone Hammer 500",
@@ -244,6 +239,40 @@ var supplementalInspiredBy = map[string]string{
 	// An acoustic body profile the model list names without saying what it
 	// stands for.
 	"G-HBIRD": "Gibson Hummingbird acoustic IR",
+}
+
+// Aliases returns the other names a model goes by.
+func Aliases(e Effect) []string {
+	return append([]string(nil), modelAliases[e.Name]...)
+}
+
+// modelAliases lists the names the Mighty's models are also known by: the
+// designation the same gear carries elsewhere where NUX's list writes it
+// differently, and the way a player writes it. They say nothing new about the
+// hardware — they are more names for what InspiredBy names — and are what lets
+// another catalog's name and a sloppy query both land on the model. Each entry
+// is a factual attribution: a Matchless C-30 is the DC-30, the JTM 45/100 is
+// the 100W Super Lead, a 1962 Bluesbreaker is a JTM45 combo.
+var modelAliases = map[string][]string{
+	// Amplifier head.
+	"Jazz Clean":  {"Roland JC-120 Jazz Chorus"},
+	"Deluxe Rvb":  {"Fender Deluxe Reverb"},
+	"Bass Mate":   {"Fender Bassman"},
+	"Tweedy":      {"Fender Tweed Deluxe"},
+	"Twin Reverb": {"Fender Twin Reverb"},
+	"Hiwire":      {"Hiwatt DR103"},
+	"Plexi 100":   {"Marshall Super Lead 100W"},
+	"Plexi 45":    {"Marshall JTM45"},
+	"Slo 100":     {"Soldano SLO100"},
+	"Fireman HBE": {"Friedman HBE"},
+	"Mr. Z38":     {"Dr. Z Maz 38"},
+	"Super Rvb":   {"Fender Super Reverb"},
+	"Brit Blues":  {"Marshall JTM45 Bluesbreaker"},
+	"Match D30":   {"Matchless DC30"},
+	"Brit 2000":   {"Marshall JCM2000"},
+
+	// The one effect a player asks for by its pedal's own name.
+	"T Screamer": {"Tube Screamer"},
 }
 
 // Value returns what a stored payload byte means for this parameter, in its

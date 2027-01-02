@@ -227,8 +227,14 @@ type Ingredient struct {
 	Device string
 	Kind   string
 	Name   string
-	Ref    string   // modeled-after / based-on / inspired-by text
-	Tags   []string // canonical, sorted, unique feature tags (Kind excluded)
+	Ref    string // modeled-after / based-on / inspired-by text
+	// Aliases are the other names the model goes by: the designation another
+	// vendor writes for the same hardware, the name a player types. They say
+	// nothing new about it - they are more names for what Ref already names -
+	// and are read wherever the hardware is, so a foreign catalog's name and a
+	// sloppy query both land on the model.
+	Aliases []string
+	Tags    []string // canonical, sorted, unique feature tags (Kind excluded)
 	// Primary is the feature the catalog itself states for the block - the
 	// module, the category, the selector family. It is kept apart from Tags
 	// because a word in a blurb is a weaker claim than a category: "Black OP" is
@@ -239,6 +245,72 @@ type Ingredient struct {
 	// Params are the block's editable parameter names (raw, on-device names).
 	// Empty when the catalog does not enumerate them.
 	Params []string
+}
+
+// Hardware is the text a model's hardware is read out of: its name, the
+// reference and every alias.
+func (i Ingredient) Hardware() string {
+	if len(i.Aliases) == 0 {
+		return i.Name + " " + i.Ref
+	}
+	return i.Name + " " + i.Ref + " " + strings.Join(i.Aliases, " ")
+}
+
+// Reference is the text a model's hardware is written out as: the reference
+// the catalog states and every alias the same hardware goes by.
+func (i Ingredient) Reference() string {
+	if len(i.Aliases) == 0 {
+		return i.Ref
+	}
+	return i.Ref + " " + strings.Join(i.Aliases, " ")
+}
+
+// ReferenceSimilarity is how much of one model's hardware the other names, as
+// the closest pair of the names either catalog states for it: a model known as
+// "Fender '65 Deluxe Reverb" and one named "Fender Deluxe Reverb" are the same
+// amp, and a second name for the same hardware says so.
+func ReferenceSimilarity(a, b Ingredient) float64 {
+	best := 0.0
+	for _, left := range append([]string{a.Ref}, a.Aliases...) {
+		for _, right := range append([]string{b.Ref}, b.Aliases...) {
+			if s := jaccard(tokenize(left), tokenize(right)); s > best {
+				best = s
+			}
+		}
+	}
+	return best
+}
+
+// Compact folds a name to its letters and digits, lowercased, so the ways
+// people and catalogs space and hyphenate a model name - "JTM 45", "jtm-45",
+// "JTM45" - read alike.
+func Compact(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// Named reports whether a name a person or a catalog typed is this model: its
+// own name or one of its aliases, compared without regard to case or to the
+// separators between the words.
+func (i Ingredient) Named(name string) bool {
+	asked := Compact(name)
+	if asked == "" {
+		return false
+	}
+	if Compact(i.Name) == asked {
+		return true
+	}
+	for _, alias := range i.Aliases {
+		if Compact(alias) == asked {
+			return true
+		}
+	}
+	return false
 }
 
 // NewIngredient builds an ingredient, deriving feature tags from the primary

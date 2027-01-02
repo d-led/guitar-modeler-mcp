@@ -187,6 +187,25 @@ func TestANamedAmpTheDeviceDoesNotHaveIsAnError(t *testing.T) {
 	}
 }
 
+// TestANamedAmpIsReadTheWayAPersonTypesIt: the catalog's own spelling, a name
+// the amplifier is also known by, or the same words spaced and cased
+// differently all name one model.
+func TestANamedAmpIsReadTheWayAPersonTypesIt(t *testing.T) {
+	crunch := recipe.Recipe{GainClass: "crunch", Instrument: "guitar", Ingredients: []recipe.Ingredient{
+		{Kind: "amp", Tag: "crunch", Confidence: 1},
+	}}
+
+	for _, asked := range []string{"Match D30", "match d-30", "Matchless DC30", "matchless dc-30"} {
+		result, err := FromRecipe(crunch, nil, "nux", "Riff", WithAmp(asked))
+		if err != nil {
+			t.Fatalf("FromRecipe with %q: %v", asked, err)
+		}
+		if amp := blockOfRole(t, result.Preset.Blocks(), xchange.RoleAmp); amp.Model != "Match D30" {
+			t.Errorf("%q drafted %q, want Match D30", asked, amp.Model)
+		}
+	}
+}
+
 // TestANamedModelThatIsNearlyRightSuggestsTheRealOne: a name typed from memory
 // should lead to the catalog's spelling, not to a dead end.
 func TestANamedModelThatIsNearlyRightSuggestsTheRealOne(t *testing.T) {

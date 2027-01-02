@@ -85,3 +85,54 @@ func TestACabThatKeepsItsSpeakersIsQuiet(t *testing.T) {
 }
 
 func contains(text, want string) bool { return strings.Contains(text, want) }
+
+// TestAnAliasIsAnotherNameForTheSameHardware: a model the target knows under
+// another name — the designation the vendor writes differently — lands on that
+// model through the alias, gain class and all.
+func TestAnAliasIsAnotherNameForTheSameHardware(t *testing.T) {
+	src := NewIngredient("nux", KindAmp, "Match D30", "Matchless C-30", KindAmp, "crunch", "Match D30 Guitar amp")
+	src.Aliases = []string{"Matchless DC30"}
+	target := []Ingredient{
+		NewIngredient("gigboard", KindAmp, "93 MS30", "Matchless DC30", KindAmp, "clean", "Matchless DC30"),
+		NewIngredient("gigboard", KindAmp, "11 EPB II Crunch", "Engl Powerball II", KindAmp, "crunch", "Engl Powerball II"),
+	}
+
+	plan, err := Map([]Ingredient{src}, target, "gigboard", []string{src.Name})
+	if err != nil {
+		t.Fatalf("map: %v", err)
+	}
+	if got := plan.Matches[0].Target; got != "93 MS30" {
+		t.Fatalf("Match D30 -> %q, want 93 MS30 (the Matchless DC30)", got)
+	}
+}
+
+// TestANameIsReadWithoutItsCaseOrSpacing: a person types a model name the way
+// it is said — the same words, in any case and with whatever separators — and
+// the name still names the model.
+func TestANameIsReadWithoutItsCaseOrSpacing(t *testing.T) {
+	amp := NewIngredient("nux", KindAmp, "Plexi 45", "Marshall JTM 45 2245", KindAmp, "crunch", "")
+	amp.Aliases = []string{"Marshall JTM45"}
+
+	for _, asked := range []string{"Plexi 45", "PLEXI-45", "plexi45", "marshall jtm45", "Marshall JTM-45"} {
+		if !amp.Named(asked) {
+			t.Errorf("%q names the amp, want it read as Plexi 45", asked)
+		}
+	}
+	for _, asked := range []string{"Plexi 100", "", "Marshall JCM800"} {
+		if amp.Named(asked) {
+			t.Errorf("%q is another model, want it refused", asked)
+		}
+	}
+}
+
+// TestAMakeAloneIsNotTheSameHardware: two catalogs that both wrote only a make
+// share no hardware, so a reference that reads the same but names no model is
+// no hardware match.
+func TestAMakeAloneIsNotTheSameHardware(t *testing.T) {
+	src := NewIngredient("gigboard", KindAmp, "59 Tweed Prince", "Fender", KindAmp, "edge", "")
+	target := []Ingredient{NewIngredient("mooer", KindAmp, "US BLUES CL", "Fender", KindAmp, "clean", "")}
+
+	if got, ok := sameReferenceModel(src, target); ok {
+		t.Fatalf("a reference that is only a make matched %q, want no hardware match", got.Name)
+	}
+}

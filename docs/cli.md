@@ -611,7 +611,7 @@ Flags:
 ## `guitar-modeler-mcp models`
 
 ```text
-Every device this tool drafts for, reduced to the names the --amp and --cab flags take: the model, the hardware it emulates and its tags. Words narrow the list and must each appear in the name, the hardware or a tag. `catalog` shows the Gigboard's own catalog in full; this shows any device's names, which is what a draft asks for when the catalog does not tag its amps by gain character.
+Every device this tool drafts for, reduced to the names the --amp and --cab flags take: the model, the hardware it emulates and its tags. Words narrow the list and must each appear in the name, an alias, the hardware or a tag, with case and spacing left out (jtm45 finds JTM 45). `catalog` shows the Gigboard's own catalog in full; this shows any device's names, which is what a draft asks for when the catalog does not tag its amps by gain character.
 
 Usage:
   guitar-modeler-mcp models <device> [words...] [flags]

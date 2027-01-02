@@ -55,7 +55,10 @@ where it names it — `modelListInspiredBy` in `internal/nux/catalog.go` — and
 `slundi/nux-audio` (MIT) where it is silent; a cabinet states its speaker
 configuration, e.g. `HIWIRE412` → "Hiwatt SE4123F 4x12 cabinet". An amp's gain
 class (clean, crunch, highgain) is the one the nux-audio amp tables state, the
-Mighty's own hidden-amp list overruling where the two differ.
+Mighty's own hidden-amp list overruling where the two differ. A model also
+carries the other names it goes by (`modelAliases`): `Match D30` is the
+Matchless DC30, `Plexi 45` a Marshall JTM45, and a query such as `jtm45` or
+`matchless dc30` finds them.
 
 ## The modelling amps
 

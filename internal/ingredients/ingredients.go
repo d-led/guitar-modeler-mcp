@@ -53,7 +53,7 @@ func Finding(query string) (device, model string) {
 			continue
 		}
 		for _, in := range catalog {
-			if strings.Contains(strings.ToLower(in.Name), q) {
+			if strings.Contains(strings.ToLower(in.Hardware()), q) {
 				return info.Name, in.Name
 			}
 		}
@@ -672,6 +672,7 @@ func nuxIngredient(device, kind, primary string, e nux.Effect, others [][]cookbo
 		}
 	}
 	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Category+" "+e.Head)
+	in.Aliases = nux.Aliases(e)
 	in.Params = nuxParamNames(e)
 	return in
 }
@@ -777,12 +778,22 @@ func kindMatches(want, kind string) bool {
 }
 
 // hasWords reports whether every word is somewhere in the entry.
+// hasWords reports whether a model answers every word asked of it. A word is
+// looked for in the model's name, the hardware it stands for, the names it
+// also goes by and its tags, with case and the separators a name is written
+// with left out: "jtm45" finds "JTM 45", "dc30" finds "Matchless DC30".
 func hasWords(ing cookbook.Ingredient, words []string) bool {
-	haystack := strings.ToLower(strings.Join(append([]string{ing.Name, ing.Ref}, ing.Tags...), " "))
+	haystack := strings.ToLower(strings.Join(append([]string{ing.Name, ing.Ref, strings.Join(ing.Aliases, " ")}, ing.Tags...), " "))
+	squeezed := cookbook.Compact(haystack)
 	for _, word := range words {
-		if !strings.Contains(haystack, strings.ToLower(strings.TrimSpace(word))) {
-			return false
+		asked := strings.ToLower(strings.TrimSpace(word))
+		if strings.Contains(haystack, asked) {
+			continue
 		}
+		if compact := cookbook.Compact(word); compact != "" && strings.Contains(squeezed, compact) {
+			continue
+		}
+		return false
 	}
 	return true
 }

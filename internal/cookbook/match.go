@@ -257,13 +257,13 @@ func sameModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
 // nothing to choose by, and the target keeps its own order rather than claiming to
 // know.
 func sameHardwareModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
-	wanted := designations(src.Name + " " + src.Ref)
-	sourceBrands := brandWords(src.Name + " " + src.Ref)
+	wanted := designations(src.Hardware())
+	sourceBrands := brandWords(src.Hardware())
 	played, told := gainRanks[GainOf(src.Tags)]
 	var best Ingredient
 	bestDistance, bestShared := 0, 0
 	for _, t := range target {
-		named := designations(t.Name + " " + t.Ref)
+		named := designations(t.Hardware())
 		if src.Kind != t.Kind || SharedHardware(wanted, named) == 0 {
 			continue
 		}
@@ -274,12 +274,30 @@ func sameHardwareModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
 		if rank, ok := gainRanks[GainOf(t.Tags)]; ok {
 			distance = rankDistance(played, rank)
 		}
-		shared := SharedHardware(sourceBrands, brandWords(t.Name+" "+t.Ref))
+		shared := SharedHardware(sourceBrands, brandWords(t.Hardware()))
 		if best.Name == "" || distance < bestDistance || (distance == bestDistance && shared > bestShared) {
 			best, bestDistance, bestShared = t, distance, shared
 		}
 	}
 	return best, best.Name != ""
+}
+
+// sameReferenceModel is the target model that names the same hardware the way
+// the source names it: both catalogs write "Fender Tweed Deluxe", so they mean
+// one amplifier, whatever gain class each attaches to it. A name that is only a
+// make ("Fender") names no hardware and answers nothing.
+func sameReferenceModel(src Ingredient, target []Ingredient) (Ingredient, bool) {
+	wanted := HardwareWords(src.Reference())
+	for _, t := range target {
+		if t.Kind != src.Kind || ReferenceSimilarity(src, t) < 1 {
+			continue
+		}
+		if SharedModels(wanted, HardwareWords(t.Reference())) == 0 {
+			continue
+		}
+		return t, true
+	}
+	return Ingredient{}, false
 }
 
 // brandWords keeps the words that name a make, however short. "EVH" is three
@@ -339,6 +357,13 @@ func bestMatch(src Ingredient, target []Ingredient) (Ingredient, float64, bool) 
 	if same, ok := sameHardwareModel(src, target); ok {
 		return same, 1, true
 	}
+	// Then a model the target states under the same hardware name. Two catalogs
+	// that both write "Fender Tweed Deluxe" mean one amplifier, whatever gain
+	// class each of them attaches to it; a name that is only a make is no
+	// hardware name and says nothing.
+	if same, ok := sameReferenceModel(src, target); ok {
+		return same, 1, true
+	}
 	var best Ingredient
 	bestScore := -1.0
 	for _, t := range target {
@@ -354,7 +379,7 @@ func bestMatch(src Ingredient, target []Ingredient) (Ingredient, float64, bool) 
 	// delay does not "cover" a harmonizer just because both are effects. Amps
 	// and cabs map by kind alone (any amp is a real substitution).
 	if src.Kind == KindFX {
-		if len(intersect(src.Tags, best.Tags)) == 0 && jaccard(tokenize(src.Ref), tokenize(best.Ref)) == 0 {
+		if len(intersect(src.Tags, best.Tags)) == 0 && ReferenceSimilarity(src, best) == 0 {
 			return Ingredient{}, bestScore, false
 		}
 	}
@@ -373,11 +398,11 @@ func score(src, tgt Ingredient) float64 {
 		s += 0.5
 	}
 	if src.Kind == KindCab {
-		s += 0.3 * cabFit(CabClass(src.Name, src.Ref), CabClass(tgt.Name, tgt.Ref))
+		s += 0.3 * cabFit(CabClass(src.Name, src.Reference()), CabClass(tgt.Name, tgt.Reference()))
 	} else {
 		s += 0.3 * jaccard(src.Tags, tgt.Tags)
 	}
-	s += 0.2 * jaccard(tokenize(src.Ref), tokenize(tgt.Ref))
+	s += 0.2 * ReferenceSimilarity(src, tgt)
 	return s
 }
 
@@ -427,13 +452,13 @@ func cabBesideItsAmp(src, chosen, amp Ingredient, target []Ingredient) Ingredien
 	if amp.Kind == "" || sharesMake(src, chosen) {
 		return chosen
 	}
-	class := CabClass(src.Name, src.Ref)
+	class := CabClass(src.Name, src.Reference())
 	best, bestShared := chosen, 0
 	for _, t := range target {
-		if t.Kind != KindCab || CabClass(t.Name, t.Ref) != class {
+		if t.Kind != KindCab || CabClass(t.Name, t.Reference()) != class {
 			continue
 		}
-		if n := countShared(makeWords(amp.Name+" "+amp.Ref), makeWords(t.Name+" "+t.Ref)); n > bestShared {
+		if n := countShared(makeWords(amp.Hardware()), makeWords(t.Hardware())); n > bestShared {
 			best, bestShared = t, n
 		}
 	}
@@ -452,20 +477,20 @@ func cabBesideItsAmp(src, chosen, amp Ingredient, target []Ingredient) Ingredien
 // "American" is not the word "Fender", and reading it as one would be inventing
 // the pairing the catalog declined to state.
 func CabOfTheAmpMake(amp Ingredient, cabinets []Ingredient) (Ingredient, bool) {
-	ampWords := HardwareWords(amp.Name + " " + amp.Ref)
-	class := CabClass(amp.Name, amp.Ref)
+	ampWords := HardwareWords(amp.Hardware())
+	class := CabClass(amp.Name, amp.Reference())
 	var best Ingredient
 	bestShared := 0
 	for _, cab := range cabinets {
 		if cab.Kind != KindCab {
 			continue
 		}
-		cabWords := HardwareWords(cab.Name + " " + cab.Ref)
+		cabWords := HardwareWords(cab.Hardware())
 		if !namesSharedMake(ampWords, cabWords) {
 			continue
 		}
 		shared := SharedHardware(ampWords, cabWords)
-		if class != "" && CabClass(cab.Name, cab.Ref) == class {
+		if class != "" && CabClass(cab.Name, cab.Reference()) == class {
 			shared++
 		}
 		if shared > bestShared {
@@ -500,7 +525,7 @@ func sharesMake(src, chosen Ingredient) bool {
 // left out, because every cabinet of a size shares that and it says nothing
 // about who made the speaker.
 func cabMakeWords(ing Ingredient) map[string]bool {
-	return makeWords(ing.Name + " " + ing.Ref)
+	return makeWords(ing.Hardware())
 }
 
 // makeWords keeps the hardware words that are not a speaker configuration.
@@ -534,7 +559,7 @@ func whatMoved(src, tgt Ingredient) string {
 	if src.Kind != KindCab {
 		return ""
 	}
-	from, to := CabClass(src.Name, src.Ref), CabClass(tgt.Name, tgt.Ref)
+	from, to := CabClass(src.Name, src.Reference()), CabClass(tgt.Name, tgt.Reference())
 	if from == "" || to == "" || from == to {
 		return ""
 	}

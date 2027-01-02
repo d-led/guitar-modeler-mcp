@@ -13,4 +13,27 @@ func TestTheAttributionTablesNameCatalogModels(t *testing.T) {
 			}
 		}
 	}
+	for model, aliases := range modelAliases {
+		if _, ok := EffectByName(model); !ok {
+			t.Errorf("%q is not a catalog model (aliased %v)", model, aliases)
+		}
+	}
+}
+
+func TestAliasesAreACopyOfTheNamesTheModelGoesBy(t *testing.T) {
+	// given a model the other catalogs know under another name (when its
+	// aliases are read and then tampered with), then the answer is the names it
+	// goes by and the table behind it is untouched
+	match, ok := EffectByName("Match D30")
+	if !ok {
+		t.Fatal("Match D30 not in catalog")
+	}
+	got := Aliases(match)
+	if len(got) != 1 || got[0] != "Matchless DC30" {
+		t.Fatalf("Match D30 aliases = %v, want the Matchless DC30", got)
+	}
+	got[0] = "tampered"
+	if again := Aliases(match); again[0] != "Matchless DC30" {
+		t.Fatalf("the table changed through its answer: %v", again)
+	}
 }

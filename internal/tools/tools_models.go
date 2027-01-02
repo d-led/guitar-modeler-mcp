@@ -17,7 +17,7 @@ func (r *Registrar) registerModelsTool(s *mcp.Server) {
 		InputSchema: objectSchema(map[string]any{
 			"device": stringSchema("Device whose models to list: gigboard, mooer (with its model, e.g. GE150), gp200, thr, wazaair or nux."),
 			"kind":   stringSchema("Optional: amp (with the bass amps), cab or fx."),
-			"words":  arraySchema("Optional words that must each appear in the model's name, the hardware it emulates or a tag.", stringSchema("One word.")),
+			"words":  arraySchema("Optional words that must each appear in the model's name, an alias, the hardware it emulates or a tag, ignoring case and spacing: jtm45 finds JTM 45.", stringSchema("One word.")),
 		}),
 		Handler: r.listModels,
 	})

@@ -24,7 +24,8 @@ func newModelsCmd() *cobra.Command {
 		Short: "List the model names a device can be asked for by name",
 		Long: "Every device this tool drafts for, reduced to the names the --amp and --cab flags " +
 			"take: the model, the hardware it emulates and its tags. Words narrow the list and must " +
-			"each appear in the name, the hardware or a tag. `catalog` shows the Gigboard's own " +
+			"each appear in the name, an alias, the hardware or a tag, with case and spacing left " +
+			"out (jtm45 finds JTM 45). `catalog` shows the Gigboard's own " +
 			"catalog in full; this shows any device's names, which is what a draft asks for when " +
 			"the catalog does not tag its amps by gain character.",
 		Args: cobra.MinimumNArgs(1),

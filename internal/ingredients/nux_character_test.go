@@ -49,12 +49,18 @@ func TestANUXModelThatIsNotAGuitarAmpCarriesNoGainClass(t *testing.T) {
 func TestANUXAmpLandsOnItsHardware(t *testing.T) {
 	cases := []struct{ amp, device, want string }{
 		{"Plexi 100", "gigboard", "69 Plexiglas 100W"},
+		{"Plexi 45", "gigboard", "65 J45"},
+		{"Plexi 45", "gp200", "UK 45"},
 		{"Deluxe Rvb", "gigboard", "64 Black Lux Norm"},
+		{"Deluxe Rvb", "gp200", "Dark DLX"},
 		{"Super Rvb", "gigboard", "65 Black SR"},
+		{"Tweedy", "gigboard", "59 Tweed Deluxe"},
 		{"Match D30", "gigboard", "93 MS30"},
 		{"Match D30", "thr", "CRUNCH CLASSIC"},
 		{"Twin Reverb", "gp200", "Dark Twin"},
+		{"Jazz Clean", "gp200", "J-120 CL"},
 		{"Brit 800", "gp200", "UK 800"},
+		{"Brit Blues", "gp200", "UK 45"},
 		{"Slo 100", "gp200", "Solo100 LD"},
 		{"DIE VH4", "gp200", "Dizz VH"},
 		{"Fireman HBE", "gp200", "Flagman+ 2"},
@@ -74,6 +80,37 @@ func TestANUXAmpLandsOnItsHardware(t *testing.T) {
 		}
 		if got := plan.Matches[0].Target; got != tc.want {
 			t.Errorf("%s -> %s mapped to %q, want %q", tc.amp, tc.device, got, tc.want)
+		}
+	}
+}
+
+// TestASloppyModelNameFindsTheModel: what a person types - a designation
+// without its spacing, the name an amplifier also goes by, a pedal's own name -
+// finds the model in the list.
+func TestASloppyModelNameFindsTheModel(t *testing.T) {
+	cases := []struct {
+		kind  string
+		words []string
+		want  []string
+	}{
+		{"amp", []string{"jtm45"}, []string{"Plexi 45", "Brit Blues"}},
+		{"amp", []string{"matchless dc30"}, []string{"Match D30"}},
+		{"amp", []string{"jcm800"}, []string{"Brit 800"}},
+		{"fx", []string{"tube screamer"}, []string{"T Screamer"}},
+	}
+	for _, tc := range cases {
+		found, err := Find("mightyplugpro", tc.kind, tc.words)
+		if err != nil {
+			t.Fatalf("Find(%v): %v", tc.words, err)
+		}
+		names := map[string]bool{}
+		for _, in := range found {
+			names[in.Name] = true
+		}
+		for _, want := range tc.want {
+			if !names[want] {
+				t.Errorf("%v found no %s (%v)", tc.words, want, names)
+			}
 		}
 	}
 }

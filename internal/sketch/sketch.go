@@ -427,10 +427,12 @@ func (s *sketch) nearestGain(ing recipe.Ingredient) (cookbook.Ingredient, bool) 
 }
 
 // named finds the model a person asked for, and says so when the device has no
-// such model rather than drafting something else.
+// such model rather than drafting something else. The name is read the way a
+// person writes it: the model's own name or one of its aliases, in any case
+// and with any spacing — "jtm45", "JTM 45" and "JTM-45" are one name.
 func (s *sketch) named(model string, kinds ...string) (cookbook.Ingredient, error) {
 	for _, ing := range s.catalog {
-		if !containsKind(kinds, ing.Kind) || !strings.EqualFold(strings.TrimSpace(ing.Name), strings.TrimSpace(model)) {
+		if !containsKind(kinds, ing.Kind) || !ing.Named(model) {
 			continue
 		}
 		return ing, nil
@@ -444,8 +446,8 @@ func (s *sketch) named(model string, kinds ...string) (cookbook.Ingredient, erro
 		s.deviceName(), kindWords(kinds), model, s.deviceName())
 }
 
-// closest lists the models whose name or emulated hardware holds what was asked
-// for, so a near miss is one glance away instead of another search.
+// closest lists the models whose name, alias or emulated hardware holds what
+// was asked for, so a near miss is one glance away instead of another search.
 func (s *sketch) closest(model string, kinds []string) []string {
 	asked := strings.ToLower(strings.TrimSpace(model))
 	if asked == "" {
@@ -456,7 +458,7 @@ func (s *sketch) closest(model string, kinds []string) []string {
 		if !containsKind(kinds, ing.Kind) {
 			continue
 		}
-		if strings.Contains(strings.ToLower(ing.Name), asked) || strings.Contains(strings.ToLower(ing.Ref), asked) {
+		if strings.Contains(strings.ToLower(ing.Hardware()), asked) {
 			out = append(out, ing.Name)
 			if len(out) == 3 {
 				break
