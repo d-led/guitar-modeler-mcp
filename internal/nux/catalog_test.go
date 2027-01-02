@@ -143,6 +143,39 @@ func TestEffectsAreAttributedAsNUXNamesThem(t *testing.T) {
 	}
 }
 
+func TestEveryGuitarAmpStatesItsGainClass(t *testing.T) {
+	// given the amp head (when each model's gain class is read), then every
+	// guitar amp states one and nothing else does: a bass amp or an acoustic
+	// preamp is not a guitar gain stage
+	for _, amp := range nux.Amps() {
+		want := amp.Category == "Guitar"
+		if stated := amp.Gain != ""; stated != want {
+			t.Errorf("%s (%s): gain %q, want a class stated: %v", amp.Name, amp.Category, amp.Gain, want)
+		}
+	}
+}
+
+func TestAnAmpCarriesTheGainClassTheCatalogStates(t *testing.T) {
+	// given the amp head (when a model's class is read), then it is the class
+	// the catalogs state, with the Mighty's own list of its hidden amps winning
+	// where the MG-30's differs
+	want := map[string]string{
+		"Jazz Clean": "clean",
+		"Plexi 100":  "crunch",
+		"Brit 800":   "highgain",
+		"Budda":      "clean",
+	}
+	for model, class := range want {
+		amp, ok := nux.EffectByName(model)
+		if !ok {
+			t.Fatalf("%s not in catalog", model)
+		}
+		if amp.Gain != class {
+			t.Errorf("%s gain = %q, want %q", model, amp.Gain, class)
+		}
+	}
+}
+
 func TestKnobValuesRoundTripThroughTheirFormatter(t *testing.T) {
 	amp, _ := nux.EffectByName("Jazz Clean")
 	cab, _ := nux.EffectByName("JZ120")

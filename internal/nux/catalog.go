@@ -118,7 +118,12 @@ func InspiredBy(e Effect) string {
 // community answer.
 //
 // A cabinet's speaker configuration comes from the list's type column, because
-// the matcher pairs cabinets by it, and a bass cabinet says so in words.
+// the matcher pairs cabinets by it, and a bass cabinet says so in words. Where
+// NUX's name for an amp differs from the one the other catalogs know the same
+// gear by, the common designation follows in brackets — "Matchless C-30
+// (DC30)", "Marshall 1962 Bluesbreaker (JTM45)", "Marshall JTM 45/100 (Super
+// Lead 100W)" — because a model travels on the designations its hardware is
+// written with.
 var modelListInspiredBy = map[string]string{
 	// Amplifier head.
 	"Jazz Clean":  "Roland JC-120",
@@ -130,11 +135,11 @@ var modelListInspiredBy = map[string]string{
 	"Cali Crunch": "Mesa/Boogie Mark I",
 	"Class A15":   "Vox AC15",
 	"Class A30":   "Vox AC30",
-	"Plexi 100":   "Marshall JTM 45/100",
+	"Plexi 100":   "Marshall JTM 45/100 (Super Lead 100W)",
 	"Plexi 45":    "Marshall JTM 45 2245",
 	"Brit 800":    "Marshall JCM800 2203",
 	"1987x50":     "Marshall 1987X",
-	"Slo 100":     "Soldano SLO-100 Classic",
+	"Slo 100":     "Soldano SLO100 Classic",
 	"Fireman HBE": "Friedman BE-100",
 	"Dual Rect":   "Mesa/Boogie Dual Rectifier",
 	"DIE VH4":     "Diezel VH4",
@@ -143,7 +148,7 @@ var modelListInspiredBy = map[string]string{
 	"Mr. Z38":     "Dr. Z Maz 38 Senior",
 	"Super Rvb":   "Fender '65 Super Reverb",
 	"Brit Blues":  "Marshall 1962 Bluesbreaker",
-	"Match D30":   "Matchless C-30",
+	"Match D30":   "Matchless C-30 (DC30)",
 	"Brit 2000":   "Marshall JCM2000 DSL 100",
 	"Uber HiGain": "Bogner Uberschall EL34",
 	"AGL":         "Aguilar Tone Hammer 500",

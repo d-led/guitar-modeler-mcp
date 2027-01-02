@@ -174,14 +174,18 @@ func (m match) betterThan(other match) bool {
 // characterOfItem is one catalog row's answer and how well it fits: zero shared
 // words when the row is not an amp, states no class, shares no model word with
 // the hardware, or names a different channel or model number of the same family.
+// The model number is read from the row's name and its reference alike, because
+// a row called "Cali Crunch" states which Mark it stands for only in the
+// reference ("Mesa/Boogie Mark I").
 func characterOfItem(wanted map[string]bool, hardware string, item cookbook.Ingredient) (Character, match) {
 	if item.Kind != cookbook.KindAmp && item.Kind != cookbook.KindBassAmp {
 		return Character{}, match{}
 	}
 	gain := cookbook.GainOf(item.Tags)
-	theirs := cookbook.HardwareWords(item.Name + " " + item.Ref)
+	described := item.Name + " " + item.Ref
+	theirs := cookbook.HardwareWords(described)
 	shared := cookbook.SharedHardware(wanted, theirs)
-	if gain == "" || shared == 0 || cookbook.SharedModels(wanted, theirs) == 0 || !sameModel(hardware, item.Name) {
+	if gain == "" || shared == 0 || cookbook.SharedModels(wanted, theirs) == 0 || !sameModel(hardware, described) {
 		return Character{}, match{}
 	}
 	return Character{Gain: gain, Model: item.Name}, match{shared: shared, extra: len(theirs) - shared}
@@ -652,16 +656,19 @@ func fromNUX(others [][]cookbook.Ingredient) []cookbook.Ingredient {
 	return out
 }
 
-// nuxIngredient reduces one catalog entry. An amp's gain class is not stated
-// by the NUX catalog itself, so it is whatever another device's catalog says
-// about the hardware the model stands for — the same rule the GP-200 borrows
-// for an amp its manual leaves uncategorised.
+// nuxIngredient reduces one catalog entry. An amp's gain class is the one the
+// catalog states for the model; a model the catalog leaves unclassed borrows
+// whatever another device's catalog says about the hardware it stands for —
+// the same rule the GP-200 uses for an amp its manual leaves uncategorised.
 func nuxIngredient(device, kind, primary string, e nux.Effect, others [][]cookbook.Ingredient) cookbook.Ingredient {
 	ref := nux.InspiredBy(e)
 	gain := ""
 	if kind == cookbook.KindAmp {
-		if character, ok := characterFrom(others, e.Name+" "+ref); ok {
-			gain = character.Gain
+		gain = e.Gain
+		if gain == "" {
+			if character, ok := characterFrom(others, e.Name+" "+ref); ok {
+				gain = character.Gain
+			}
 		}
 	}
 	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Category+" "+e.Head)

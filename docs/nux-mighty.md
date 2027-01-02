@@ -53,7 +53,9 @@ defaults and formatter ranges come from `tuntorius/mightier_amp` (MIT). The
 hardware each model stands for is NUX's own MP-3 model list (October 2024)
 where it names it — `modelListInspiredBy` in `internal/nux/catalog.go` — and
 `slundi/nux-audio` (MIT) where it is silent; a cabinet states its speaker
-configuration, e.g. `HIWIRE412` → "Hiwatt SE4123F 4x12 cabinet".
+configuration, e.g. `HIWIRE412` → "Hiwatt SE4123F 4x12 cabinet". An amp's gain
+class (clean, crunch, highgain) is the one the nux-audio amp tables state, the
+Mighty's own hidden-amp list overruling where the two differ.
 
 ## The modelling amps
 

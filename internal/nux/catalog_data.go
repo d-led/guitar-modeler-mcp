@@ -74,28 +74,31 @@ type ParamDef struct {
 }
 
 // Effect is one model on a head: its wire index, display name, the
-// hardware it emulates ("" when undocumented), its picker category and
-// parameters. Amp models carry DefaultCab (a cab wire index, 0 = none).
+// hardware it emulates ("" when undocumented), its picker category, the
+// gain class of an amplifier model (clean, edge, crunch, highgain; "" when
+// the catalogs state none) and its parameters. Amp models carry DefaultCab
+// (a cab wire index, 0 = none).
 type Effect struct {
 	Head       string
 	Index      int
 	Name       string
 	InspiredBy string
 	Category   string
+	Gain       string
 	DefaultCab int
 	Params     []ParamDef
 }
 
 var effects = []Effect{
 	{
-		Head: "comp", Index: 1, Name: "Rose Comp", InspiredBy: "Ross Compressor", Category: "", DefaultCab: 0,
+		Head: "comp", Index: 1, Name: "Rose Comp", InspiredBy: "Ross Compressor", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 16, CC: 14, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Sustain", Slot: 15, CC: 13, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 		},
 	},
 	{
-		Head: "comp", Index: 2, Name: "K Comp", InspiredBy: "Keely Compressor", Category: "", DefaultCab: 0,
+		Head: "comp", Index: 2, Name: "K Comp", InspiredBy: "Keely Compressor", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 16, CC: 14, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Sustain", Slot: 15, CC: 13, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -103,7 +106,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "comp", Index: 3, Name: "Studio Comp", InspiredBy: "Studio Compressor", Category: "", DefaultCab: 0,
+		Head: "comp", Index: 3, Name: "Studio Comp", InspiredBy: "Studio Compressor", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 17, CC: 15, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Threshold", Slot: 15, CC: 13, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -112,7 +115,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 1, Name: "CE-1", InspiredBy: "Roland CE-1 Chorus", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 1, Name: "CE-1", InspiredBy: "Roland CE-1 Chorus", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Rate", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 39},
 			{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
@@ -120,14 +123,14 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 2, Name: "CE-2", InspiredBy: "Roland CE-2 Chorus", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 2, Name: "CE-2", InspiredBy: "Roland CE-2 Chorus", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 		},
 	},
 	{
-		Head: "mod", Index: 3, Name: "ST Chorus", InspiredBy: "MXR Stereo Chorus", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 3, Name: "ST Chorus", InspiredBy: "MXR Stereo Chorus", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Rate", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 			{Name: "Width", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 36},
@@ -135,14 +138,14 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 4, Name: "Vibrato", InspiredBy: "Boss VB-2 Vibrato", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 4, Name: "Vibrato", InspiredBy: "Boss VB-2 Vibrato", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 56},
 			{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 68},
 		},
 	},
 	{
-		Head: "mod", Index: 5, Name: "Detune", InspiredBy: "Stereo Detune", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 5, Name: "Detune", InspiredBy: "Stereo Detune", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Shift-L", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 54},
 			{Name: "Shift-R", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 0},
@@ -150,7 +153,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 6, Name: "Flanger", InspiredBy: "Boss BF-2 Flanger", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 6, Name: "Flanger", InspiredBy: "Boss BF-2 Flanger", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Rate", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 59},
 			{Name: "Width", Slot: 56, CC: 49, Kind: FormatPercent, Min: 0, Max: 100, Default: 63},
@@ -159,20 +162,20 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 7, Name: "Phase 90", InspiredBy: "MXR Phase 90", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 7, Name: "Phase 90", InspiredBy: "MXR Phase 90", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Speed", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 		},
 	},
 	{
-		Head: "mod", Index: 8, Name: "Phase 100", InspiredBy: "MXR Phase 100", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 8, Name: "Phase 100", InspiredBy: "MXR Phase 100", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Speed", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 39},
 			{Name: "Intensity", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 		},
 	},
 	{
-		Head: "mod", Index: 9, Name: "S.C.F.", InspiredBy: "TC Chorus SCF", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 9, Name: "S.C.F.", InspiredBy: "TC Chorus SCF", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Speed", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 			{Name: "Width", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
@@ -181,7 +184,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 10, Name: "U-Vibe", InspiredBy: "Dunlop Univibe", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 10, Name: "U-Vibe", InspiredBy: "Dunlop Univibe", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Speed", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Volume", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 80},
@@ -190,21 +193,21 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 11, Name: "Tremolo", InspiredBy: "Boss TR-3 Tremolo", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 11, Name: "Tremolo", InspiredBy: "Boss TR-3 Tremolo", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 			{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 15},
 		},
 	},
 	{
-		Head: "mod", Index: 12, Name: "Rotary", InspiredBy: "Rotary Speaker", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 12, Name: "Rotary", InspiredBy: "Rotary Speaker", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Speed", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Balance", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 		},
 	},
 	{
-		Head: "mod", Index: 13, Name: "SCH-1", InspiredBy: "TC Chorus SCF", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 13, Name: "SCH-1", InspiredBy: "TC Chorus SCF", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Rate", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 30},
 			{Name: "Depth", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
@@ -212,7 +215,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "mod", Index: 14, Name: "Mono Octave", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "mod", Index: 14, Name: "Mono Octave", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Sub", Slot: 54, CC: 47, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Dry", Slot: 55, CC: 48, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -220,14 +223,14 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 1, Name: "Distortion+", InspiredBy: "MXR Distortion+", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 1, Name: "Distortion+", InspiredBy: "MXR Distortion+", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Output", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 75},
 			{Name: "Sensitivity", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 80},
 		},
 	},
 	{
-		Head: "efx", Index: 2, Name: "RC Boost", InspiredBy: "Xotic RC Booster", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 2, Name: "RC Boost", InspiredBy: "Xotic RC Booster", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 			{Name: "Gain", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 35},
@@ -236,7 +239,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 3, Name: "AC Boost", InspiredBy: "Xotic AC Booster", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 3, Name: "AC Boost", InspiredBy: "Xotic AC Booster", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 			{Name: "Gain", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
@@ -245,7 +248,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 4, Name: "Dist One", InspiredBy: "Boss DS-1 Distortion", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 4, Name: "Dist One", InspiredBy: "Boss DS-1 Distortion", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Drive", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
@@ -253,7 +256,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 5, Name: "T Screamer", InspiredBy: "Ibanez Tube Screamer", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 5, Name: "T Screamer", InspiredBy: "Ibanez Tube Screamer", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 55},
 			{Name: "Drive", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
@@ -261,7 +264,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 6, Name: "Blues Drive", InspiredBy: "Boss Blues Driver", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 6, Name: "Blues Drive", InspiredBy: "Boss Blues Driver", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 			{Name: "Gain", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
@@ -269,7 +272,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 7, Name: "Morning Drive", InspiredBy: "JHS Morning Glory", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 7, Name: "Morning Drive", InspiredBy: "JHS Morning Glory", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Drive", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
@@ -277,7 +280,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 8, Name: "Eat Dist", InspiredBy: "ProCo RAT", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 8, Name: "Eat Dist", InspiredBy: "ProCo RAT", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 			{Name: "Distortion", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
@@ -285,7 +288,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 9, Name: "Red Dirt", InspiredBy: "Keely Red Dirt", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 9, Name: "Red Dirt", InspiredBy: "Keely Red Dirt", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Drive", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
@@ -293,7 +296,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 10, Name: "Crunch", InspiredBy: "JHS Angry Charlie", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 10, Name: "Crunch", InspiredBy: "JHS Angry Charlie", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 25},
 			{Name: "Gain", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 45},
@@ -301,7 +304,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 11, Name: "Muff Fuzz", InspiredBy: "EHX Big Muff Pi", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 11, Name: "Muff Fuzz", InspiredBy: "EHX Big Muff Pi", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
 			{Name: "Sustain", Slot: 22, CC: 19, Kind: FormatPercent, Min: 0, Max: 100, Default: 40},
@@ -309,14 +312,14 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 12, Name: "Katana", InspiredBy: "Keely Katana Clean Boost", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 12, Name: "Katana", InspiredBy: "Keely Katana Clean Boost", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 45},
 			{Name: "Boost", Slot: 20, CC: 17, Kind: FormatSwitch, Min: 0, Max: 1, Default: 0, Options: []string{"Off", "On"}},
 		},
 	},
 	{
-		Head: "efx", Index: 13, Name: "ST Singer", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 13, Name: "ST Singer", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Volume", Slot: 20, CC: 17, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Gain", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -324,7 +327,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "efx", Index: 14, Name: "Touch Wah", InspiredBy: "Envelope Auto-Wah", Category: "", DefaultCab: 0,
+		Head: "efx", Index: 14, Name: "Touch Wah", InspiredBy: "Envelope Auto-Wah", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Type", Slot: 20, CC: 17, Kind: FormatSwitch, Min: 0, Max: 3, Default: 1, Options: []string{"Cry", "VX", "Full", "Talk"}},
 			{Name: "Wow", Slot: 21, CC: 18, Kind: FormatPercent, Min: 0, Max: 100, Default: 35},
@@ -334,7 +337,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 1, Name: "Jazz Clean", InspiredBy: "Roland JC-120", Category: "Guitar", DefaultCab: 1,
+		Head: "amp", Index: 1, Name: "Jazz Clean", InspiredBy: "Roland JC-120", Category: "Guitar", Gain: "clean", DefaultCab: 1,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 70, Master: true},
@@ -345,7 +348,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 2, Name: "Deluxe Rvb", InspiredBy: "1964 Fender Deluxe Reverb", Category: "Guitar", DefaultCab: 2,
+		Head: "amp", Index: 2, Name: "Deluxe Rvb", InspiredBy: "1964 Fender Deluxe Reverb", Category: "Guitar", Gain: "clean", DefaultCab: 2,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 80, Master: true},
@@ -355,7 +358,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 3, Name: "Bass Mate", InspiredBy: "1959 Fender Bassman", Category: "Bass", DefaultCab: 17,
+		Head: "amp", Index: 3, Name: "Bass Mate", InspiredBy: "1959 Fender Bassman", Category: "Bass", Gain: "", DefaultCab: 17,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 85, Master: true},
@@ -366,7 +369,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 4, Name: "Tweedy", InspiredBy: "1957 Fender Tweed Deluxe", Category: "Guitar", DefaultCab: 2,
+		Head: "amp", Index: 4, Name: "Tweedy", InspiredBy: "1957 Fender Tweed Deluxe", Category: "Guitar", Gain: "clean", DefaultCab: 2,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 78},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 80, Master: true},
@@ -374,7 +377,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 5, Name: "Twin Reverb", InspiredBy: "1965 Fender Twin Reverb", Category: "Guitar", DefaultCab: 3,
+		Head: "amp", Index: 5, Name: "Twin Reverb", InspiredBy: "1965 Fender Twin Reverb", Category: "Guitar", Gain: "clean", DefaultCab: 3,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -385,7 +388,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 6, Name: "Hiwire", InspiredBy: "1969 HIWATT", Category: "Guitar", DefaultCab: 4,
+		Head: "amp", Index: 6, Name: "Hiwire", InspiredBy: "1969 HIWATT", Category: "Guitar", Gain: "crunch", DefaultCab: 4,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 76, Master: true},
@@ -396,7 +399,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 7, Name: "Cali Crunch", InspiredBy: "1978 Mesa Boogie MK1", Category: "Guitar", DefaultCab: 5,
+		Head: "amp", Index: 7, Name: "Cali Crunch", InspiredBy: "1978 Mesa Boogie MK1", Category: "Guitar", Gain: "crunch", DefaultCab: 5,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 92, Master: true},
@@ -407,7 +410,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 8, Name: "Class A15", InspiredBy: "Vox AC15", Category: "Guitar", DefaultCab: 6,
+		Head: "amp", Index: 8, Name: "Class A15", InspiredBy: "Vox AC15", Category: "Guitar", Gain: "clean", DefaultCab: 6,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -417,7 +420,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 9, Name: "Class A30", InspiredBy: "Vox AC30", Category: "Guitar", DefaultCab: 18,
+		Head: "amp", Index: 9, Name: "Class A30", InspiredBy: "Vox AC30", Category: "Guitar", Gain: "clean", DefaultCab: 18,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 80, Master: true},
@@ -427,7 +430,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 10, Name: "Plexi 100", InspiredBy: "1968 Marshall Plexi 100W", Category: "Guitar", DefaultCab: 7,
+		Head: "amp", Index: 10, Name: "Plexi 100", InspiredBy: "1968 Marshall Plexi 100W", Category: "Guitar", Gain: "crunch", DefaultCab: 7,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 71},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 66, Master: true},
@@ -438,7 +441,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 11, Name: "Plexi 45", InspiredBy: "1967 Marshall Plexi 45W", Category: "Guitar", DefaultCab: 7,
+		Head: "amp", Index: 11, Name: "Plexi 45", InspiredBy: "1967 Marshall Plexi 45W", Category: "Guitar", Gain: "crunch", DefaultCab: 7,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 26},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 53, Master: true},
@@ -449,7 +452,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 12, Name: "Brit 800", InspiredBy: "1977 Marshall JCM800", Category: "Guitar", DefaultCab: 9,
+		Head: "amp", Index: 12, Name: "Brit 800", InspiredBy: "1977 Marshall JCM800", Category: "Guitar", Gain: "highgain", DefaultCab: 9,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 44},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 81, Master: true},
@@ -460,7 +463,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 13, Name: "1987x50", InspiredBy: "1989 Marshall 1987X 50W", Category: "Guitar", DefaultCab: 10,
+		Head: "amp", Index: 13, Name: "1987x50", InspiredBy: "1989 Marshall 1987X 50W", Category: "Guitar", Gain: "crunch", DefaultCab: 10,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 44},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 81, Master: true},
@@ -471,7 +474,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 14, Name: "Slo 100", InspiredBy: "1980 Soldano SLO-100", Category: "Guitar", DefaultCab: 11,
+		Head: "amp", Index: 14, Name: "Slo 100", InspiredBy: "1980 Soldano SLO-100", Category: "Guitar", Gain: "highgain", DefaultCab: 11,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 44},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 81, Master: true},
@@ -482,7 +485,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 15, Name: "Fireman HBE", InspiredBy: "2005 Friedman HBE", Category: "Guitar", DefaultCab: 12,
+		Head: "amp", Index: 15, Name: "Fireman HBE", InspiredBy: "2005 Friedman HBE", Category: "Guitar", Gain: "highgain", DefaultCab: 12,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 77, Master: true},
@@ -493,7 +496,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 16, Name: "Dual Rect", InspiredBy: "1985 Mesa Dual Rectifier", Category: "Guitar", DefaultCab: 13,
+		Head: "amp", Index: 16, Name: "Dual Rect", InspiredBy: "1985 Mesa Dual Rectifier", Category: "Guitar", Gain: "highgain", DefaultCab: 13,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 70, Master: true},
@@ -504,7 +507,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 17, Name: "DIE VH4", InspiredBy: "1999 Diezel VH4", Category: "Guitar", DefaultCab: 14,
+		Head: "amp", Index: 17, Name: "DIE VH4", InspiredBy: "1999 Diezel VH4", Category: "Guitar", Gain: "highgain", DefaultCab: 14,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 68},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 72, Master: true},
@@ -515,7 +518,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 18, Name: "Vibro King", InspiredBy: "1990 Fender Vibro King", Category: "Guitar", DefaultCab: 24,
+		Head: "amp", Index: 18, Name: "Vibro King", InspiredBy: "1990 Fender Vibro King", Category: "Guitar", Gain: "clean", DefaultCab: 24,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -526,7 +529,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 19, Name: "Budda", InspiredBy: "Budda", Category: "Guitar", DefaultCab: 21,
+		Head: "amp", Index: 19, Name: "Budda", InspiredBy: "Budda", Category: "Guitar", Gain: "clean", DefaultCab: 21,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -537,7 +540,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 20, Name: "Mr. Z38", InspiredBy: "2001 Dr Z MAZ-38", Category: "Guitar", DefaultCab: 22,
+		Head: "amp", Index: 20, Name: "Mr. Z38", InspiredBy: "2001 Dr Z MAZ-38", Category: "Guitar", Gain: "clean", DefaultCab: 22,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 44},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 81, Master: true},
@@ -548,7 +551,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 21, Name: "Super Rvb", InspiredBy: "2008 Fender Supersonic", Category: "Guitar", DefaultCab: 23,
+		Head: "amp", Index: 21, Name: "Super Rvb", InspiredBy: "2008 Fender Supersonic", Category: "Guitar", Gain: "clean", DefaultCab: 23,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 65},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 70, Master: true},
@@ -559,7 +562,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 22, Name: "Brit Blues", InspiredBy: "1967 Marshall JTM45", Category: "Guitar", DefaultCab: 7,
+		Head: "amp", Index: 22, Name: "Brit Blues", InspiredBy: "1967 Marshall JTM45", Category: "Guitar", Gain: "crunch", DefaultCab: 7,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -570,7 +573,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 23, Name: "Match D30", InspiredBy: "1986 Matchless DC30", Category: "Guitar", DefaultCab: 15,
+		Head: "amp", Index: 23, Name: "Match D30", InspiredBy: "1986 Matchless DC30", Category: "Guitar", Gain: "crunch", DefaultCab: 15,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -580,7 +583,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 24, Name: "Brit 2000", InspiredBy: "Marshall JTM2000", Category: "Guitar", DefaultCab: 9,
+		Head: "amp", Index: 24, Name: "Brit 2000", InspiredBy: "Marshall JTM2000", Category: "Guitar", Gain: "highgain", DefaultCab: 9,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -591,7 +594,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 25, Name: "Uber HiGain", InspiredBy: "Bogner Uberschall", Category: "Guitar", DefaultCab: 16,
+		Head: "amp", Index: 25, Name: "Uber HiGain", InspiredBy: "Bogner Uberschall", Category: "Guitar", Gain: "highgain", DefaultCab: 16,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 50, Master: true},
@@ -602,7 +605,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 26, Name: "AGL", InspiredBy: "Aguilar Tone Hammer Amp", Category: "Bass", DefaultCab: 25,
+		Head: "amp", Index: 26, Name: "AGL", InspiredBy: "Aguilar Tone Hammer Amp", Category: "Bass", Gain: "", DefaultCab: 25,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 61},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 89, Master: true},
@@ -613,7 +616,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 27, Name: "MLD", InspiredBy: "NUX Melvin Lee Davis Amp", Category: "Bass", DefaultCab: 31,
+		Head: "amp", Index: 27, Name: "MLD", InspiredBy: "NUX Melvin Lee Davis Amp", Category: "Bass", Gain: "", DefaultCab: 31,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 70},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 91, Master: true},
@@ -624,7 +627,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 28, Name: "Optima Air", InspiredBy: "NUX Optima Air", Category: "Acoustic", DefaultCab: 33,
+		Head: "amp", Index: 28, Name: "Optima Air", InspiredBy: "NUX Optima Air", Category: "Acoustic", Gain: "", DefaultCab: 33,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 72},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 100, Master: true},
@@ -634,7 +637,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "amp", Index: 29, Name: "Stageman", InspiredBy: "NUX Stageman Acoustic", Category: "Acoustic", DefaultCab: 34,
+		Head: "amp", Index: 29, Name: "Stageman", InspiredBy: "NUX Stageman Acoustic", Category: "Acoustic", Gain: "", DefaultCab: 34,
 		Params: []ParamDef{
 			{Name: "Gain", Slot: 27, CC: 23, Kind: FormatPercent, Min: 0, Max: 100, Default: 60},
 			{Name: "Master", Slot: 28, CC: 24, Kind: FormatPercent, Min: 0, Max: 100, Default: 90, Master: true},
@@ -644,7 +647,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "eq", Index: 1, Name: "6-Band", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "eq", Index: 1, Name: "6-Band", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "100", Slot: 36, CC: 31, Kind: FormatDecibel, Min: -15, Max: 15, Default: 0},
 			{Name: "220", Slot: 37, CC: 32, Kind: FormatDecibel, Min: -15, Max: 15, Default: 0},
@@ -655,7 +658,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "eq", Index: 3, Name: "10-Band", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "eq", Index: 3, Name: "10-Band", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Vol", Slot: 36, CC: 31, Kind: FormatDecibel, Min: -15, Max: 15, Default: 0},
 			{Name: "31", Slot: 37, CC: 32, Kind: FormatDecibel, Min: -15, Max: 15, Default: 0},
@@ -671,7 +674,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 1, Name: "JZ120", InspiredBy: "Roland JC120", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 1, Name: "JZ120", InspiredBy: "Roland JC120", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -679,7 +682,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 2, Name: "DR112", InspiredBy: "1964 Deluxe Reverb 1x12", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 2, Name: "DR112", InspiredBy: "1964 Deluxe Reverb 1x12", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -687,7 +690,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 3, Name: "TR212", InspiredBy: "1965 Twin Reverb 2x12", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 3, Name: "TR212", InspiredBy: "1965 Twin Reverb 2x12", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -695,7 +698,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 4, Name: "HIWIRE412", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 4, Name: "HIWIRE412", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -703,7 +706,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 5, Name: "CALI 112", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 5, Name: "CALI 112", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -711,7 +714,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 6, Name: "A112", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 6, Name: "A112", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -719,7 +722,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 7, Name: "GB412", InspiredBy: "Marshall Greenback 4x12", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 7, Name: "GB412", InspiredBy: "Marshall Greenback 4x12", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -727,7 +730,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 8, Name: "M1960AX", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 8, Name: "M1960AX", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -735,7 +738,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 9, Name: "M1960AV", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 9, Name: "M1960AV", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -743,7 +746,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 10, Name: "M1960TV", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 10, Name: "M1960TV", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -751,7 +754,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 11, Name: "SLO412", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 11, Name: "SLO412", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -759,7 +762,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 12, Name: "FIREMAN 412", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 12, Name: "FIREMAN 412", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -767,7 +770,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 13, Name: "RECT 412", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 13, Name: "RECT 412", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -775,7 +778,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 14, Name: "DIE412", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 14, Name: "DIE412", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -783,7 +786,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 15, Name: "MATCH212", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 15, Name: "MATCH212", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -791,7 +794,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 16, Name: "UBER412", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 16, Name: "UBER412", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -799,7 +802,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 17, Name: "BS410", InspiredBy: "1959 Bassman 4x10", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 17, Name: "BS410", InspiredBy: "1959 Bassman 4x10", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -807,7 +810,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 18, Name: "A212", InspiredBy: "Vox AC30 2x12", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 18, Name: "A212", InspiredBy: "Vox AC30 2x12", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -815,7 +818,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 19, Name: "M1960AHW", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 19, Name: "M1960AHW", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -823,7 +826,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 20, Name: "M1936", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 20, Name: "M1936", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -831,7 +834,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 21, Name: "BUDDA112", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 21, Name: "BUDDA112", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -839,7 +842,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 22, Name: "Z212", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 22, Name: "Z212", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -847,7 +850,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 23, Name: "SUPERVERB410", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 23, Name: "SUPERVERB410", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -855,7 +858,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 24, Name: "VIBROKING310", InspiredBy: "", Category: "Electric IR", DefaultCab: 0,
+		Head: "cab", Index: 24, Name: "VIBROKING310", InspiredBy: "", Category: "Electric IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -863,7 +866,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 25, Name: "AGL_DB810", InspiredBy: "Aguilar 8x10", Category: "Bass IR", DefaultCab: 0,
+		Head: "cab", Index: 25, Name: "AGL_DB810", InspiredBy: "Aguilar 8x10", Category: "Bass IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -871,7 +874,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 26, Name: "AMP_SV212", InspiredBy: "Ampeg SVT 2x12", Category: "Bass IR", DefaultCab: 0,
+		Head: "cab", Index: 26, Name: "AMP_SV212", InspiredBy: "Ampeg SVT 2x12", Category: "Bass IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -879,7 +882,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 27, Name: "AMP_SV410", InspiredBy: "Ampeg SVT 4x10", Category: "Bass IR", DefaultCab: 0,
+		Head: "cab", Index: 27, Name: "AMP_SV410", InspiredBy: "Ampeg SVT 4x10", Category: "Bass IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -887,7 +890,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 28, Name: "AMP_SV810", InspiredBy: "Ampeg SVT 8x10", Category: "Bass IR", DefaultCab: 0,
+		Head: "cab", Index: 28, Name: "AMP_SV810", InspiredBy: "Ampeg SVT 8x10", Category: "Bass IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -895,7 +898,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 29, Name: "BASSGUY410", InspiredBy: "Fender Bassman 4x10", Category: "Bass IR", DefaultCab: 0,
+		Head: "cab", Index: 29, Name: "BASSGUY410", InspiredBy: "Fender Bassman 4x10", Category: "Bass IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -903,7 +906,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 30, Name: "EDEN410", InspiredBy: "Eden 4x10", Category: "Bass IR", DefaultCab: 0,
+		Head: "cab", Index: 30, Name: "EDEN410", InspiredBy: "Eden 4x10", Category: "Bass IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -911,7 +914,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 31, Name: "MKB410", InspiredBy: "Mark Bass 4x10", Category: "Bass IR", DefaultCab: 0,
+		Head: "cab", Index: 31, Name: "MKB410", InspiredBy: "Mark Bass 4x10", Category: "Bass IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -919,7 +922,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 32, Name: "G-HBIRD", InspiredBy: "Gibson Hummingbird (Acoustic)", Category: "Acoustic IR", DefaultCab: 0,
+		Head: "cab", Index: 32, Name: "G-HBIRD", InspiredBy: "Gibson Hummingbird (Acoustic)", Category: "Acoustic IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -927,7 +930,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 33, Name: "G-J15", InspiredBy: "Gibson J-15 (Acoustic)", Category: "Acoustic IR", DefaultCab: 0,
+		Head: "cab", Index: 33, Name: "G-J15", InspiredBy: "Gibson J-15 (Acoustic)", Category: "Acoustic IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -935,7 +938,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "cab", Index: 34, Name: "M-D45", InspiredBy: "Martin D45 (Acoustic)", Category: "Acoustic IR", DefaultCab: 0,
+		Head: "cab", Index: 34, Name: "M-D45", InspiredBy: "Martin D45 (Acoustic)", Category: "Acoustic IR", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 78, CC: 68, Kind: FormatDecibel, Min: -12, Max: 12, Default: 0},
 			{Name: "Low Cut", Slot: 79, CC: 69, Kind: FormatHertz, Min: 20, Max: 300, Default: 20},
@@ -943,7 +946,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "delay", Index: 1, Name: "Analog", InspiredBy: "Boss DM-2 Analog Delay", Category: "", DefaultCab: 0,
+		Head: "delay", Index: 1, Name: "Analog", InspiredBy: "Boss DM-2 Analog Delay", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Intensity", Slot: 63, CC: 55, Kind: FormatPercent, Min: 0, Max: 100, Default: 52},
 			{Name: "Rate", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, Default: 34, TempoTable: []float64{0.0402708333333333, 0.1602916666666667, 0.2803125, 0.3307291666666667, 0.4007708333333333}},
@@ -951,7 +954,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "delay", Index: 2, Name: "Digital Delay", InspiredBy: "Boss DD-2 Digital Delay", Category: "", DefaultCab: 0,
+		Head: "delay", Index: 2, Name: "Digital Delay", InspiredBy: "Boss DD-2 Digital Delay", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "E.Level", Slot: 61, CC: 53, Kind: FormatPercent, Min: 0, Max: 100, Default: 49},
 			{Name: "Time", Slot: 63, CC: 55, Kind: FormatTempo, Min: 0, Max: 100, Default: 48, TempoTable: []float64{0.07972789115646259, 0.16124716553287982, 0.5031292517006802, 0.7398412698412699, 0.9902292}},
@@ -959,7 +962,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "delay", Index: 3, Name: "Modulation", InspiredBy: "Ibanez DML Modulation Delay", Category: "", DefaultCab: 0,
+		Head: "delay", Index: 3, Name: "Modulation", InspiredBy: "Ibanez DML Modulation Delay", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 62, CC: 54, Kind: FormatPercent, Min: 0, Max: 100, Default: 68},
 			{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, Default: 49, TempoTable: []float64{0.01825, 0.198292, 0.5982083, 1.0399583, 1.1918125}},
@@ -968,7 +971,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "delay", Index: 4, Name: "Tape Echo", InspiredBy: "Maestro EchoPlex EP-4", Category: "", DefaultCab: 0,
+		Head: "delay", Index: 4, Name: "Tape Echo", InspiredBy: "Maestro EchoPlex EP-4", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 62, CC: 54, Kind: FormatPercent, Min: 0, Max: 100, Default: 43},
 			{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, Default: 61, TempoTable: []float64{0.0533125, 0.1883125, 0.3980416666666667, 0.4881458333333333, 0.5459375}},
@@ -976,7 +979,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "delay", Index: 5, Name: "Pan Delay", InspiredBy: "Ibanez DPL10 Stereo Pan Delay", Category: "", DefaultCab: 0,
+		Head: "delay", Index: 5, Name: "Pan Delay", InspiredBy: "Ibanez DPL10 Stereo Pan Delay", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 63, CC: 55, Kind: FormatPercent, Min: 0, Max: 100, Default: 45},
 			{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, Default: 50, TempoTable: []float64{0.07972789115646259, 0.16124716553287982, 0.5031292517006802, 0.7398412698412699, 0.9902292}},
@@ -984,7 +987,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "delay", Index: 6, Name: "Phi Delay", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "delay", Index: 6, Name: "Phi Delay", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Time", Slot: 61, CC: 53, Kind: FormatTempo, Min: 0, Max: 100, Default: 50, TempoTable: []float64{0.07972789115646259, 0.16124716553287982, 0.5031292517006802, 0.7398412698412699, 0.9902292}},
 			{Name: "Repeat", Slot: 62, CC: 54, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -992,7 +995,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "reverb", Index: 1, Name: "Room", InspiredBy: "T-Rex Room Mate Reverb", Category: "", DefaultCab: 0,
+		Head: "reverb", Index: 1, Name: "Room", InspiredBy: "T-Rex Room Mate Reverb", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 72, CC: 63, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -1000,7 +1003,7 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "reverb", Index: 2, Name: "Hall", InspiredBy: "Lexicon 224 Hall Reverb", Category: "", DefaultCab: 0,
+		Head: "reverb", Index: 2, Name: "Hall", InspiredBy: "Lexicon 224 Hall Reverb", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 73, CC: 64, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -1009,21 +1012,21 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "reverb", Index: 3, Name: "Plate", InspiredBy: "EMT 140 Plate Reverb", Category: "", DefaultCab: 0,
+		Head: "reverb", Index: 3, Name: "Plate", InspiredBy: "EMT 140 Plate Reverb", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 		},
 	},
 	{
-		Head: "reverb", Index: 4, Name: "Spring", InspiredBy: "Vintage Spring Reverb", Category: "", DefaultCab: 0,
+		Head: "reverb", Index: 4, Name: "Spring", InspiredBy: "Vintage Spring Reverb", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Level", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Decay", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 32},
 		},
 	},
 	{
-		Head: "reverb", Index: 5, Name: "Shimmer", InspiredBy: "Shimmer Reverb", Category: "", DefaultCab: 0,
+		Head: "reverb", Index: 5, Name: "Shimmer", InspiredBy: "Shimmer Reverb", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Mix", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Decay", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
@@ -1031,21 +1034,21 @@ var effects = []Effect{
 		},
 	},
 	{
-		Head: "reverb", Index: 6, Name: "Damp", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "reverb", Index: 6, Name: "Damp", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Mix", Slot: 70, CC: 61, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Depth", Slot: 71, CC: 62, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 		},
 	},
 	{
-		Head: "gate", Index: 1, Name: "Noise Gate", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "gate", Index: 1, Name: "Noise Gate", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Sensitivity", Slot: 49, CC: 43, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Decay", Slot: 50, CC: 44, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 		},
 	},
 	{
-		Head: "wah", Index: 1, Name: "Wah", InspiredBy: "", Category: "", DefaultCab: 0,
+		Head: "wah", Index: 1, Name: "Wah", InspiredBy: "", Category: "", Gain: "", DefaultCab: 0,
 		Params: []ParamDef{
 			{Name: "Param1", Slot: 12, CC: 0, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},
 			{Name: "Param2", Slot: 13, CC: 0, Kind: FormatPercent, Min: 0, Max: 100, Default: 50},

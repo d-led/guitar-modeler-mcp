@@ -364,11 +364,14 @@ function slundiSection(key) {
   const rest = mg30.slice(at);
   const next = rest.slice(1).search(/\n  \w+:/);
   const section = next < 0 ? rest : rest.slice(0, next + 1);
-  // one entry per model: a name line followed by its full_name line
+  // one entry per model: a name line, its full_name line and, for the amp
+  // models, the gain category that follows them
   const out = [];
-  const re = /name:\s*"([^"]*)"[\s\S]*?full_name:\s*"([^"]*)"/g;
+  const re = /name:\s*"([^"]*)"[\s\S]*?full_name:\s*"([^"]*)"(?:\s*\n\s*category:\s*(\w+))?/g;
   let m;
-  while ((m = re.exec(section)) !== null) out.push({ name: m[1], full_name: m[2] });
+  while ((m = re.exec(section)) !== null) {
+    out.push({ name: m[1], full_name: m[2], category: m[3] || '' });
+  }
   return out;
 }
 
@@ -377,6 +380,32 @@ const FULLNAME_BY_HEAD = {
   efx: slundiSection('efx'), mod: slundiSection('mod'), delay: slundiSection('delay'),
   reverb: slundiSection('reverb'),
 };
+
+// The Mighty Plug Pro's eight hidden amps are listed apart, with the gain
+// category the unit itself groups them under. Where the two lists disagree
+// about an amp the Mighty-specific one is the answer (its "Budda" is clean
+// where the MG-30's is crunch).
+const mightySecretGain = new Map();
+{
+  const at = yaml.indexOf('\nmighty_pro:');
+  if (at >= 0) {
+    const re = /name:\s*"([^"]*)"\s*,\s*category:\s*(\w+)/g;
+    let m;
+    while ((m = re.exec(yaml.slice(at))) !== null) mightySecretGain.set(m[1].toLowerCase(), gainClass(m[2]));
+  }
+}
+
+// gainClass translates a nux-audio amp category into the gain ladder the
+// cookbook speaks. A bass or acoustic category says what the model is for,
+// not how hard it is driven, so it states no guitar class.
+function gainClass(category) {
+  switch (category) {
+    case 'clean': return 'clean';
+    case 'crunch': return 'crunch';
+    case 'high_gain': return 'highgain';
+    default: return '';
+  }
+}
 
 // alnum normalises a model name for drift-tolerant comparison: "Class A15",
 // "Class A 15" and "1987x50" vs "1987X 50W" all line up on letters+digits.
@@ -421,9 +450,21 @@ for (const head of Object.keys(FULLNAME_BY_HEAD)) {
       const s = nameMatch(m.name, t.name);
       if (s > bestScore) { best = t; bestScore = s; }
     }
-    if (best && bestScore >= matchThreshold) m.inspiredBy = best.full_name;
-    else unmatched.push(`${head}: ${m.name}`);
+    if (best && bestScore >= matchThreshold) {
+      m.inspiredBy = best.full_name;
+      if (head === 'amp') m.gain = gainClass(best.category);
+    } else unmatched.push(`${head}: ${m.name}`);
   }
+}
+// The Mighty's own list of its hidden amps outranks the MG-30 category for
+// those models.
+for (const m of models) {
+  if (m.head !== 'amp') continue;
+  const secret = mightySecretGain.get(m.name.toLowerCase());
+  if (secret) m.gain = secret;
+  // A gain class is a guitar amp's; a bass amp or an acoustic preamp states
+  // what it is for instead.
+  if (m.category !== 'Guitar') m.gain = '';
 }
 if (unmatched.length) {
   console.log(`unmatched (expect supplementalInspiredBy in catalog.go): ${unmatched.length}`);
@@ -521,14 +562,17 @@ out.push('}');
 out.push('');
 
 out.push('// Effect is one model on a head: its wire index, display name, the');
-out.push('// hardware it emulates ("" when undocumented), its picker category and');
-out.push('// parameters. Amp models carry DefaultCab (a cab wire index, 0 = none).');
+out.push('// hardware it emulates ("" when undocumented), its picker category, the');
+out.push('// gain class of an amplifier model (clean, edge, crunch, highgain; "" when');
+out.push('// the catalogs state none) and its parameters. Amp models carry DefaultCab');
+out.push('// (a cab wire index, 0 = none).');
 out.push('type Effect struct {');
 out.push('\tHead       string');
 out.push('\tIndex      int');
 out.push('\tName       string');
 out.push('\tInspiredBy string');
 out.push('\tCategory   string');
+out.push('\tGain       string');
 out.push('\tDefaultCab int');
 out.push('\tParams     []ParamDef');
 out.push('}');
@@ -536,7 +580,7 @@ out.push('');
 out.push('var effects = []Effect{');
 for (const m of models) {
   out.push('\t{');
-  out.push(`\t\tHead: ${goStr(m.head)}, Index: ${m.nuxIndex}, Name: ${goStr(m.name)}, InspiredBy: ${goStr(m.inspiredBy || '')}, Category: ${goStr(m.category)}, DefaultCab: ${m.defaultCab},`);
+  out.push(`\t\tHead: ${goStr(m.head)}, Index: ${m.nuxIndex}, Name: ${goStr(m.name)}, InspiredBy: ${goStr(m.inspiredBy || '')}, Category: ${goStr(m.category)}, Gain: ${goStr(m.gain || '')}, DefaultCab: ${m.defaultCab},`);
   if (m.params.length) {
     out.push('\t\tParams: []ParamDef{');
     for (const p of m.params) {
