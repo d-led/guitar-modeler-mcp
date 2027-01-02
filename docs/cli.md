@@ -548,12 +548,12 @@ Usage:
   guitar-modeler-mcp map <file> [flags]
 
 Flags:
-      --from string         source device (gigboard, mooer, gp200, thr, wazaair, nux or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
+      --from string         source device (gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2 or quad-cortex; inferred from the file extension when omitted, and refused when it contradicts the extension)
   -h, --help[=true|false]   help for map
-      --model string        model to write when the target names several units: a Mooer model (ge150pro, ge200, ge150 or ge100pro; default ge150pro) or a NUX Mighty unit (mightyplugpro or mightyspace; default mightyplugpro)
+      --model string        model to write when the target names several units: a Mooer model (ge150pro, ge200, ge150 or ge100pro; default ge150pro), a NUX Mighty unit (mightyplugpro or mightyspace; default mightyplugpro) or a Mighty Amp unit (mightylitemk2 or mighty8btmk2; default mightylitemk2)
       --out string          output directory (default ".")
       --serial string       Quad Cortex serial (9 characters) needed to decrypt a .pb; empty for a cloud file
-      --to string           target device (gigboard, mooer, gp200, thr, wazaair or nux; mooer for a .rig source and gigboard for any other when omitted)
+      --to string           target device (gigboard, mooer, gp200, thr, wazaair, nux or nux-mk2; mooer for a .rig source and gigboard for any other when omitted)
 ```
 
 ## `guitar-modeler-mcp mcp`
@@ -630,7 +630,7 @@ Usage:
   guitar-modeler-mcp read <preset> [flags]
 
 Flags:
-  -d, --device string       source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, nux, quad-cortex, ir
+  -d, --device string       source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2, quad-cortex, ir
   -h, --help[=true|false]   help for read
       --serial string       the Quad Cortex unit's serial, which its .pb files need
 ```
@@ -669,7 +669,7 @@ Flags:
       --amp string             amp model to use instead of the one the gain class picks
       --cab string             cabinet model to use instead of the one the draft picks
       --channel string         channel to read when --from is given: mix (default), left, right or side
-  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair, nux or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
+  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2 or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
       --from string            recording to take the front-panel knobs from
   -h, --help[=true|false]      help for apply
       --ir-only[=true|false]   write only the neutral preset, no device file
@@ -691,7 +691,7 @@ Usage:
 
 Flags:
       --catalog string      device catalog to place the models against, when the file is a neutral preset rather than a device's own
-  -d, --device string       source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, nux, quad-cortex, ir
+  -d, --device string       source device, when the file's extension does not say it: gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2, quad-cortex, ir
   -h, --help[=true|false]   help for harvest
   -n, --name string         name for the entry (default: the preset's own name)
   -o, --out string          library file to add the entry to (created if absent)
@@ -820,7 +820,7 @@ Flags:
       --amp string             amp model to use instead of the one the gain class picks
       --cab string             cabinet model to use instead of the one the draft picks
       --channel string         channel to read: mix (default), left, right or side
-  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair, nux or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
+  -d, --device string          target device: gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2 or quad-cortex, or any model guitar-modeler-mcp device list shows (default "gigboard")
       --duration float         analyze only this many seconds after --start (0 = to the end)
   -h, --help[=true|false]      help for sketch
       --input string           capture kind: di, amp, mic or mix (an amp or mic take is classed by its crest factor)

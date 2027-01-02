@@ -10,6 +10,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/gp200"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/nux"
+	"github.com/d-led/guitar-modeler-mcp/internal/nuxmk2"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
 	"github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -59,6 +60,9 @@ func All() []Info {
 	for _, n := range nux.Models() {
 		list = append(list, Info{Name: n.Name, Description: n.Display, FileExchange: n.FileExchange, FileExt: n.FileExt, FixedChain: true})
 	}
+	for _, n := range nuxmk2.Models() {
+		list = append(list, Info{Name: n.Name, Description: n.Display, FileExchange: n.FileExchange, FileExt: n.FileExt, FixedChain: true})
+	}
 	q := qc.Default()
 	list = append(list, Info{Name: q.Name, Description: q.Display, FileExchange: q.FileExchange, FileExt: q.FileExt, FixedChain: true})
 	return list
@@ -88,6 +92,9 @@ const (
 	FamilyQC       = "quad-cortex"
 	// FamilyNUX is the NUX Mighty family: one preset payload, two units.
 	FamilyNUX = "nux"
+	// FamilyNUXMK2 is the Mighty Amp family: the Lite MKII and the 8BT
+	// MKII share one 113-byte payload a QR link carries.
+	FamilyNUXMK2 = "nux-mk2"
 )
 
 // Note is what the device's catalog is known to leave out, or "" when it lists the
@@ -150,7 +157,7 @@ func Family(name string) (family, model string, ok bool) {
 
 // families are every family id the registry knows, in the order they are listed.
 var families = []string{
-	FamilyGigboard, FamilyMooer, FamilyGP200, FamilyTHR, FamilyWaza, FamilyQC, FamilyNUX,
+	FamilyGigboard, FamilyMooer, FamilyGP200, FamilyTHR, FamilyWaza, FamilyQC, FamilyNUX, FamilyNUXMK2,
 }
 
 // modelFamily resolves a model id the registry lists to its family: the
@@ -185,6 +192,9 @@ func modelIDs() []familyModel {
 	}
 	for _, n := range nux.Models() {
 		out = append(out, familyModel{FamilyNUX, n.Name})
+	}
+	for _, n := range nuxmk2.Models() {
+		out = append(out, familyModel{FamilyNUXMK2, n.Name})
 	}
 	return out
 }

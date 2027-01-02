@@ -18,7 +18,7 @@ func (r *Registrar) registerReadTool(s *mcp.Server) {
 			"answer in that device's own vocabulary instead.",
 		InputSchema: objectSchema(map[string]any{
 			"preset_file": stringSchema("Path to the preset to read."),
-			"device":      stringSchema("Optional source device, when the extension does not say: gigboard, mooer, gp200, thr, wazaair, nux, quad-cortex or ir."),
+			"device":      stringSchema("Optional source device, when the extension does not say: gigboard, mooer, gp200, thr, wazaair, nux, nux-mk2, quad-cortex or ir."),
 			"serial":      stringSchema("The Quad Cortex unit's serial, which its .pb files need."),
 		}),
 		Handler: r.readPreset,

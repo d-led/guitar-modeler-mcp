@@ -18,6 +18,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/ingredients"
 	mo "github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	nx "github.com/d-led/guitar-modeler-mcp/internal/nux"
+	mk2 "github.com/d-led/guitar-modeler-mcp/internal/nuxmk2"
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -54,6 +55,9 @@ const (
 	// DeviceNUX names the NUX Mighty family; the unit itself is chosen by name
 	// (the Mighty Plug Pro and the Mighty Space share one preset payload).
 	DeviceNUX = xnux.Device
+	// DeviceNUXMK2 names the Mighty Amp family (the Lite MKII and the 8BT
+	// MKII): one 113-byte payload, exchanged as a nux://MightyAmp: QR link.
+	DeviceNUXMK2 = "nux-mk2"
 	// DeviceQC is a source only: the unit takes presets through Cortex Cloud,
 	// not a file.
 	DeviceQC = "quad-cortex"
@@ -153,6 +157,8 @@ func DeclaredSource(path string) (string, bool) {
 		return DeviceQC, true
 	case ".mppropatch", ".mspatch", ".syx":
 		return DeviceNUX, true
+	case ".nuxqr":
+		return DeviceNUXMK2, true
 	case ".json":
 		return DeviceIR, true
 	}
@@ -171,7 +177,7 @@ func DefaultTarget(source string) string {
 // Sources lists the identifiers Read accepts: every device a preset can be read
 // off, and the neutral form itself.
 func Sources() []string {
-	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX, DeviceQC, DeviceIR}
+	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX, DeviceNUXMK2, DeviceQC, DeviceIR}
 }
 
 // Read decodes any preset file this tool can read into the neutral form,
@@ -181,30 +187,29 @@ func Read(source, path, serial string) (xchange.Preset, error) {
 	return decodeSource(source, path, serial)
 }
 
+// readers reads one device's preset file into the neutral form. Every device
+// this tool reads is a row here and nowhere else.
+var readers = map[string]func(input, serial string) (xchange.Preset, error){
+	DeviceGigboard: func(input, _ string) (xchange.Preset, error) { return readGigboard(input) },
+	DeviceMooer:    func(input, _ string) (xchange.Preset, error) { return readMooer(input) },
+	DeviceGP200:    func(input, _ string) (xchange.Preset, error) { return readGP200(input) },
+	DeviceTHR:      func(input, _ string) (xchange.Preset, error) { return readTHR(input) },
+	DeviceWaza:     func(input, _ string) (xchange.Preset, error) { return readWaza(input) },
+	DeviceNUX:      func(input, _ string) (xchange.Preset, error) { return readNUX(input) },
+	DeviceNUXMK2:   func(input, _ string) (xchange.Preset, error) { return readNUXMK2(input) },
+	DeviceQC:       readQC,
+	DeviceIR:       func(input, _ string) (xchange.Preset, error) { return xchange.ReadFile(input) },
+}
+
 // decodeSource reads the source file into the neutral form. The source is a
 // device the caller named, so it may be the display name the tool prints.
 func decodeSource(source, input, serial string) (xchange.Preset, error) {
-	switch devices.ID(source) {
-	case DeviceGigboard:
-		return readGigboard(input)
-	case DeviceMooer:
-		return readMooer(input)
-	case DeviceGP200:
-		return readGP200(input)
-	case DeviceTHR:
-		return readTHR(input)
-	case DeviceWaza:
-		return readWaza(input)
-	case DeviceNUX:
-		return readNUX(input)
-	case DeviceQC:
-		return readQC(input, serial)
-	case DeviceIR:
-		return xchange.ReadFile(input)
-	default:
-		return xchange.Preset{}, fmt.Errorf("cannot read a %q preset; the sources are %s, %s, %s, %s, %s, %s and %s",
-			source, DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX, DeviceQC)
+	read, ok := readers[devices.ID(source)]
+	if !ok {
+		return xchange.Preset{}, fmt.Errorf("cannot read a %q preset; the sources are %s",
+			source, strings.Join(Sources(), ", "))
 	}
+	return read(input, serial)
 }
 
 // encodeTarget plans the neutral preset onto the target and writes its file.
@@ -222,6 +227,8 @@ func encodeTarget(target string, neutral xchange.Preset, outDir, model string) (
 		return toWaza(neutral, outDir)
 	case DeviceNUX:
 		return toNUX(neutral, outDir, model)
+	case DeviceNUXMK2:
+		return toNUXMK2(neutral, outDir, model)
 	case DeviceQC:
 		return Result{}, fmt.Errorf("the Quad Cortex takes presets through Cortex Cloud, not a file, so it is a source only")
 	default:
@@ -322,6 +329,21 @@ func readNUX(input string) (xchange.Preset, error) {
 	return xnux.Decode(preset)
 }
 
+// readNUXMK2 reads a Mighty Amp QR link (.nuxqr) into the neutral form. The
+// link carries the unit's own 113-byte payload, which is the shared Mighty
+// payload's head bytes and slots, so it is read through the MKII catalog.
+func readNUXMK2(input string) (xchange.Preset, error) {
+	preset, _, err := mk2.ReadFile(input)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
+	}
+	shared, err := mk2.Shared(preset)
+	if err != nil {
+		return xchange.Preset{}, fmt.Errorf("read %s: %w", input, err)
+	}
+	return xnux.DecodeWith(mk2.Mighty, shared)
+}
+
 // readTHR reads a .thrl6p into the neutral form.
 func readTHR(input string) (xchange.Preset, error) {
 	data, err := os.ReadFile(input) // #nosec G304 -- the caller names the preset to convert
@@ -408,26 +430,74 @@ func toNUX(neutral xchange.Preset, outDir, model string) (Result, error) {
 	if err := nx.WriteFile(path, encoded.Preset); err != nil {
 		return Result{}, err
 	}
-	return Result{
-		Path: path, Source: neutral.Source, Target: d.Name,
-		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
-	}, nil
+	return resultOf(neutral, d.Name, path, report, encoded.Lost, encoded.Verbatim), nil
 }
 
 // nuxModel resolves the NUX Mighty unit a conversion writes into: the named
 // one, or the default unit the cross-device mapping was built around.
 func nuxModel(name string) (nx.Model, error) {
+	return namedUnit(name, nx.ModelByName, nx.Default(), "NUX Mighty",
+		func(m nx.Model) (bool, string) { return m.FileExchange, m.Display })
+}
+
+// namedUnit resolves the unit a conversion writes into: the one the caller
+// named, or the family's default. A unit that exchanges no preset file is
+// refused, since a conversion writes one.
+func namedUnit[T any](name string, byName func(string) (T, bool), def T, family string,
+	exchanges func(T) (bool, string)) (T, error) {
 	if strings.TrimSpace(name) == "" {
-		return nx.Default(), nil
+		return def, nil
 	}
-	d, ok := nx.ModelByName(name)
+	unit, ok := byName(name)
 	if !ok {
-		return nx.Model{}, fmt.Errorf("unknown NUX Mighty model %q; see device_list", name)
+		return unit, fmt.Errorf("unknown %s model %q; see device_list", family, name)
 	}
-	if !d.FileExchange {
-		return nx.Model{}, fmt.Errorf("the %s does not exchange preset files", d.Display)
+	if writes, display := exchanges(unit); !writes {
+		return unit, fmt.Errorf("the %s does not exchange preset files", display)
 	}
-	return d, nil
+	return unit, nil
+}
+
+// toNUXMK2 plans the neutral preset for the named Mighty Amp unit and writes
+// its QR link.
+func toNUXMK2(neutral xchange.Preset, outDir, model string) (Result, error) {
+	d, err := mk2Model(model)
+	if err != nil {
+		return Result{}, err
+	}
+	report, err := plan.Build(neutral, d.Name, ingredients.Lookup)
+	if err != nil {
+		return Result{}, err
+	}
+	encoded, err := xnux.EncodeWith(mk2.Mighty, d.Name, neutral, report)
+	if err != nil {
+		return Result{}, err
+	}
+	preset, err := mk2.FromShared(encoded.Preset)
+	if err != nil {
+		return Result{}, err
+	}
+	path := filepath.Join(outDir, baseName(neutral.Name)+d.FileExt)
+	if err := mk2.WriteFile(path, d, preset); err != nil {
+		return Result{}, err
+	}
+	return resultOf(neutral, d.Name, path, report, encoded.Lost, encoded.Verbatim), nil
+}
+
+// resultOf reports a finished write: where the file went, what the plan made
+// of the preset and what the target could not take.
+func resultOf(neutral xchange.Preset, target, path string, report plan.Report, lost, verbatim []string) Result {
+	return Result{
+		Path: path, Source: neutral.Source, Target: target,
+		Plan: report, Lost: lost, Verbatim: verbatim,
+	}
+}
+
+// mk2Model resolves the Mighty Amp unit a conversion writes into: the named
+// one, or the family's default unit.
+func mk2Model(name string) (mk2.Model, error) {
+	return namedUnit(name, mk2.ModelByName, mk2.Default(), "NUX Mighty Amp",
+		func(m mk2.Model) (bool, string) { return m.FileExchange, m.Display })
 }
 
 // toTHR plans the neutral preset for the THR and writes its .thrl6p.
@@ -498,26 +568,14 @@ func toMooer(neutral xchange.Preset, outDir, model string) (Result, error) {
 	if err := mo.WriteMOFile(d, path, preset); err != nil {
 		return Result{}, err
 	}
-	return Result{
-		Path: path, Source: neutral.Source, Target: d.Name,
-		Plan: report, Lost: encoded.Lost, Verbatim: encoded.Verbatim,
-	}, nil
+	return resultOf(neutral, d.Name, path, report, encoded.Lost, encoded.Verbatim), nil
 }
 
 // mooerModel resolves the Mooer device a conversion writes into: the named one,
 // or the default model the cross-device mapping was built around.
 func mooerModel(name string) (mo.Model, error) {
-	if strings.TrimSpace(name) == "" {
-		return mo.Default(), nil
-	}
-	d, ok := mo.ModelByName(name)
-	if !ok {
-		return mo.Model{}, fmt.Errorf("unknown Mooer model %q; see device_list", name)
-	}
-	if !d.FileExchange {
-		return mo.Model{}, fmt.Errorf("the %s does not exchange preset files", d.Display)
-	}
-	return d, nil
+	return namedUnit(name, mo.ModelByName, mo.Default(), "Mooer",
+		func(m mo.Model) (bool, string) { return m.FileExchange, m.Display })
 }
 
 // ReportText renders the conversion for a user: what mapped to what, and what

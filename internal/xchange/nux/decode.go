@@ -1,10 +1,3 @@
-// Package nux decodes a NUX Mighty Plug Pro / Mighty Space preset into the
-// neutral preset and encodes a neutral preset back onto the device.
-//
-// The device's nine chain heads are reorderable but one-per-head, so the
-// decode walks the preset's own chain order (the LINK bytes) and keeps every
-// head the catalog knows — the bypassed ones included, because they are part
-// of the patch.
 package nux
 
 import (
@@ -20,12 +13,21 @@ const Device = "nux"
 
 // Decode turns a NUX preset into the neutral preset.
 func Decode(p device.Preset) (xchange.Preset, error) {
+	return DecodeWith(device.Mighty, p)
+}
+
+// DecodeWith turns a Mighty-family payload into the neutral preset through the
+// catalog of the unit it came off. The chain is walked in the preset's own
+// order and every head the catalog knows is kept — the bypassed ones included,
+// because they are part of the patch. A unit whose payload carries no chain
+// order is read in its factory order.
+func DecodeWith(t Tables, p device.Preset) (xchange.Preset, error) {
 	preset := xchange.Preset{
 		Version:  xchange.CurrentVersion,
 		Name:     p.Name,
 		Source:   Device,
 		TempoBPM: float64(p.Tempo),
-		Graph:    graphOf(p),
+		Graph:    graphOf(t, p),
 	}
 	if err := preset.Validate(); err != nil {
 		return xchange.Preset{}, fmt.Errorf("decode %q: %w", p.Name, err)
@@ -34,10 +36,10 @@ func Decode(p device.Preset) (xchange.Preset, error) {
 }
 
 // graphOf builds the neutral chain from the preset's own chain order.
-func graphOf(p device.Preset) xchange.Graph {
+func graphOf(t Tables, p device.Preset) xchange.Graph {
 	c, last := xchange.NewChain()
 	for _, head := range p.Chain {
-		block, ok := blockAt(p, head)
+		block, ok := blockAt(t, p, head)
 		if !ok {
 			continue
 		}
@@ -48,20 +50,20 @@ func graphOf(p device.Preset) xchange.Graph {
 
 // blockAt is the block a head holds, if the catalog knows the model the head
 // selects.
-func blockAt(p device.Preset, head int) (xchange.Block, bool) {
-	h, ok := device.HeadAt(head)
+func blockAt(t Tables, p device.Preset, head int) (xchange.Block, bool) {
+	h, ok := t.HeadAt(head)
 	if !ok {
 		return xchange.Block{}, false
 	}
 	state := p.Heads[h.Index]
-	effect, ok := device.EffectOn(h.Key, state.Model)
+	effect, ok := t.EffectOn(h.Key, state.Model)
 	if !ok {
 		return xchange.Block{}, false
 	}
 	return xchange.Block{
 		Model:   effect.Name,
-		BasedOn: device.InspiredBy(effect),
-		Role:    roleOf(h.Key, effect),
+		BasedOn: t.InspiredBy(effect),
+		Role:    roleOf(t, h.Key, effect),
 		Enabled: state.On,
 		Params:  paramsOf(p, effect),
 	}, true
@@ -69,12 +71,12 @@ func blockAt(p device.Preset, head int) (xchange.Block, bool) {
 
 // roleOf is what a block is for in the neutral preset. The amp head holds both
 // kinds of amplifier, so its model decides whether the block is a bass amp.
-func roleOf(head string, effect device.Effect) xchange.Role {
+func roleOf(t Tables, head string, effect device.Effect) xchange.Role {
 	switch head {
 	case device.HeadCab:
 		return xchange.RoleCab
 	case device.HeadAmp:
-		if device.IsBassAmp(effect.Name) {
+		if t.IsBassAmp(effect.Name) {
 			return xchange.RoleBassAmp
 		}
 		return xchange.RoleAmp

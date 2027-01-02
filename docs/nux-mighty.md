@@ -73,12 +73,18 @@ nux://MightyAmp:<base64>
 ```
 
 This tool writes that link into a `.nuxqr` text file; any QR generator turns
-it back into the code the app scans. The 113 bytes are the **first 113 bytes
-of the Plug Pro layout** — seven head bytes (NG, EFX, AMP, IR, MOD, DLY, RVB),
-the parameter slots and the patch level at 84 — with the units' own effect
-lists and the shared Mighty amplifier and cabinet models (29 amps, 34 cabs).
-The chain is fixed: the payload carries no chain order, no preset name and no
-tempo. `internal/nuxmk2/catalog_data.go` is generated:
+it back into the code the app scans. Map to and from the units through the
+`nux-mk2` family (`--to nux-mk2`, `--model mightylitemk2` or `mighty8btmk2`),
+and read a link as a source by its `.nuxqr` extension.
+
+The 113 bytes are the **first 113 bytes of the Plug Pro layout** — seven head
+bytes (NG, EFX, AMP, IR, MOD, DLY, RVB), the parameter slots and the patch
+level at 84 — with the units' own effect lists and the shared Mighty amplifier
+and cabinet models (29 amps, 34 cabs). The chain is fixed: the payload carries
+no chain order, no preset name and no tempo, so a preset written for a unit
+leaves those bytes empty. The neutral conversion is the Plug Pro's, read
+through the unit's own catalog (`internal/xchange/nux` takes the model tables
+as a parameter). `internal/nuxmk2/catalog_data.go` is generated:
 
 ```sh
 node scripts/extract-nux-mk2-catalog.cjs <mightier_amp-dir> internal/nuxmk2/catalog_data.go
@@ -92,8 +98,8 @@ internal parameter index. Those units are not supported.
 ## For later
 
 Validation on a real unit: golden preset vectors, `nux usb` live control, a
-`nux_design` tool with a setup card, the MKII pair wired into the converter
-(reading and writing `.nuxqr` presets), and the older modelling-amp layouts.
+`nux_design` tool with a setup card, and the older modelling-amp layouts
+(the Lite BT / 8 BT and the 20/40 BT).
 
 ## Sources
 

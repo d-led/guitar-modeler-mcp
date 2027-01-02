@@ -5,6 +5,7 @@ package ingredients
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/params"
 	"github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	"github.com/d-led/guitar-modeler-mcp/internal/nux"
+	"github.com/d-led/guitar-modeler-mcp/internal/nuxmk2"
 	"github.com/d-led/guitar-modeler-mcp/internal/qc"
 	"github.com/d-led/guitar-modeler-mcp/internal/thr"
 	"github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -323,6 +325,9 @@ func familyCatalog(device string) ([]cookbook.Ingredient, bool) {
 		// Both NUX Mighty units share one catalog, so the family name resolves to
 		// the default unit's list.
 		return fromNUX(otherCatalogs()), true
+	case "nux-mk2":
+		// The two Mighty Amp units share one catalog too.
+		return fromNUXMK2(otherCatalogs()), true
 	}
 	return nil, false
 }
@@ -345,12 +350,25 @@ func modelCatalog(device string) ([]cookbook.Ingredient, bool) {
 			return fromTHR(t), true
 		}
 	}
-	for _, n := range nux.Models() {
-		if strings.EqualFold(n.Name, device) {
-			return fromNUX(otherCatalogs()), true
-		}
+	return mightyCatalog(device)
+}
+
+// mightyCatalog is the Mighty catalog a device name stands for, either family:
+// a unit of the Plug Pro family answers with the shared Mighty list, a unit of
+// the Mighty Amp family with its own.
+func mightyCatalog(device string) ([]cookbook.Ingredient, bool) {
+	if unitListed(device, nux.Models(), func(m nux.Model) string { return m.Name }) {
+		return fromNUX(otherCatalogs()), true
+	}
+	if unitListed(device, nuxmk2.Models(), func(m nuxmk2.Model) string { return m.Name }) {
+		return fromNUXMK2(otherCatalogs()), true
 	}
 	return nil, false
+}
+
+// unitListed reports whether a name is one of the units a backend lists.
+func unitListed[T any](device string, models []T, name func(T) string) bool {
+	return slices.ContainsFunc(models, func(m T) bool { return strings.EqualFold(name(m), device) })
 }
 
 func fromGigboard() []cookbook.Ingredient {
@@ -673,6 +691,57 @@ func nuxIngredient(device, kind, primary string, e nux.Effect, others [][]cookbo
 	}
 	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Category+" "+e.Head)
 	in.Aliases = nux.Aliases(e)
+	in.Params = nuxParamNames(e)
+	return in
+}
+
+// fromNUXMK2 reduces the Mighty Amp catalog to ingredients. The amplifier,
+// cabinet and gate models are the shared Mighty ones; the four effect heads
+// hold the unit's own lists.
+func fromNUXMK2(others [][]cookbook.Ingredient) []cookbook.Ingredient {
+	d := nuxmk2.Default()
+	var out []cookbook.Ingredient
+	for _, a := range nuxmk2.Amps() {
+		kind := cookbook.KindAmp
+		if nuxmk2.IsBassAmp(a.Name) {
+			kind = cookbook.KindBassAmp
+		}
+		out = append(out, nuxmk2Ingredient(d.Name, kind, kind, a, others))
+	}
+	for _, c := range nuxmk2.Cabs() {
+		out = append(out, nuxmk2Ingredient(d.Name, cookbook.KindCab, cookbook.KindCab, c, others))
+	}
+	for _, e := range nuxmk2.Effects(nuxmk2.HeadGate) {
+		out = append(out, nuxmk2Ingredient(d.Name, cookbook.KindFX, cookbook.PrimaryFX("gate"), e, others))
+	}
+	for _, h := range nuxmk2.Heads() {
+		if h.Key == nuxmk2.HeadAmp || h.Key == nuxmk2.HeadCab || h.Key == nuxmk2.HeadGate {
+			continue
+		}
+		for _, e := range nuxmk2.Effects(h.Key) {
+			out = append(out, nuxmk2Ingredient(d.Name, cookbook.KindFX, nuxPrimaryFX(h.Key), e, others))
+		}
+	}
+	return out
+}
+
+// nuxmk2Ingredient reduces one Mighty Amp catalog entry, the way nuxIngredient
+// reduces a Plug Pro one: the gain class is the catalog's own, and a model the
+// catalog leaves unclassed borrows what another catalog says about the
+// hardware it stands for.
+func nuxmk2Ingredient(device, kind, primary string, e nux.Effect, others [][]cookbook.Ingredient) cookbook.Ingredient {
+	ref := nuxmk2.InspiredBy(e)
+	gain := ""
+	if kind == cookbook.KindAmp {
+		gain = e.Gain
+		if gain == "" {
+			if character, ok := characterFrom(others, e.Name+" "+ref); ok {
+				gain = character.Gain
+			}
+		}
+	}
+	in := cookbook.NewIngredient(device, kind, e.Name, ref, primary, gain, e.Name+" "+e.Head)
+	in.Aliases = nuxmk2.Aliases(e)
 	in.Params = nuxParamNames(e)
 	return in
 }

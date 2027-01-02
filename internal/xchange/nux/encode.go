@@ -21,6 +21,8 @@ type Encoded struct {
 	// sharedLists says the source and the target count the same catalogues, so a
 	// selector index means the same entry on both.
 	sharedLists bool
+	// tables is the unit's catalog, which every model lookup goes through.
+	tables Tables
 	// placed is the order the planned blocks landed in, as head byte offsets.
 	placed []int
 }
@@ -31,13 +33,26 @@ type Encoded struct {
 // to an option index); otherwise the target block keeps its own default and
 // the value is named as not carried.
 func Encode(m device.Model, p xchange.Preset, report plan.Report) (Encoded, error) {
-	if !strings.EqualFold(report.Target, m.Name) {
-		return Encoded{}, fmt.Errorf("the plan targets %q, this encoder writes %q", report.Target, m.Name)
+	return EncodeWith(device.Mighty, m.Name, p, report)
+}
+
+// EncodeWith builds the preset of the unit the given catalog describes. What
+// the payload carries beyond the block bytes is the unit's own: the Plug Pro
+// takes the preset's name, tempo and chain order, and a unit whose payload
+// carries none of them (the MKII pair) keeps them out of the payload.
+func EncodeWith(t Tables, target string, p xchange.Preset, report plan.Report) (Encoded, error) {
+	if !strings.EqualFold(report.Target, target) {
+		return Encoded{}, fmt.Errorf("the plan targets %q, this encoder writes %q", report.Target, target)
 	}
 	blocks := plan.BlocksByModel(p)
-	encoded := Encoded{Preset: device.New(), sharedLists: report.SharedLists}
-	encoded.Preset.Name = p.Name
-	encoded.Preset.Tempo = tempoOf(p.TempoBPM)
+	encoded := Encoded{Preset: device.New(), sharedLists: report.SharedLists, tables: t}
+	layout := t.Payload()
+	if layout.Name {
+		encoded.Preset.Name = p.Name
+	}
+	if layout.Tempo {
+		encoded.Preset.Tempo = tempoOf(p.TempoBPM)
+	}
 	taken := map[string]bool{}
 
 	encoded.Lost = append(encoded.Lost, plan.Apply(report, blocks, func(entry plan.Entry, block xchange.Block) error {
@@ -45,9 +60,16 @@ func Encode(m device.Model, p xchange.Preset, report plan.Report) (Encoded, erro
 	})...)
 
 	if !taken[device.HeadAmp] {
-		return Encoded{}, fmt.Errorf("no amp block could be placed on the NUX Mighty Plug Pro")
+		return Encoded{}, fmt.Errorf("no amp block could be placed on %s", target)
 	}
-	encoded.finishChain()
+	if layout.Chain {
+		encoded.finishChain()
+	} else {
+		// A unit with a fixed chain carries no chain order: a blank shared
+		// preset starts with the Plug Pro's, so it is dropped rather than
+		// written into bytes this payload does not use.
+		encoded.Preset.Chain = nil
+	}
 	return encoded, nil
 }
 
@@ -55,14 +77,14 @@ func Encode(m device.Model, p xchange.Preset, report plan.Report) (Encoded, erro
 // device has one block per head, so a second block for a taken head is refused
 // rather than overwriting the first.
 func (e *Encoded) place(entry plan.Entry, block xchange.Block, taken map[string]bool) error {
-	effect, ok := device.EffectByName(entry.Target)
+	effect, ok := e.tables.EffectByName(entry.Target)
 	if !ok {
 		return fmt.Errorf("%q is not a NUX model", entry.Target)
 	}
 	if err := headAdmits(effect, xchange.Role(entry.Role)); err != nil {
 		return err
 	}
-	head, _ := device.HeadByKey(effect.Head)
+	head, _ := e.tables.HeadByKey(effect.Head)
 	if taken[effect.Head] {
 		return fmt.Errorf("the %s block is taken", effect.Head)
 	}
@@ -202,7 +224,12 @@ func tempoOf(bpm float64) uint16 {
 // which is the test the writer applies: a chooser asks before it picks a
 // model, so a measured time lands on a delay that plays it.
 func Carries(target string, param xchange.Param) bool {
-	effect, ok := device.EffectByName(target)
+	return CarriesWith(device.Mighty, target, param)
+}
+
+// CarriesWith asks the same question of the model in the given catalog.
+func CarriesWith(t Tables, target string, param xchange.Param) bool {
+	effect, ok := t.EffectByName(target)
 	if !ok {
 		return false
 	}

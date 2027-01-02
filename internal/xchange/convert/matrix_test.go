@@ -11,6 +11,7 @@ import (
 	"github.com/d-led/guitar-modeler-mcp/internal/headrush/rig"
 	mo "github.com/d-led/guitar-modeler-mcp/internal/mooer"
 	nx "github.com/d-led/guitar-modeler-mcp/internal/nux"
+	mk2 "github.com/d-led/guitar-modeler-mcp/internal/nuxmk2"
 	qcdevice "github.com/d-led/guitar-modeler-mcp/internal/qc"
 	thrdevice "github.com/d-led/guitar-modeler-mcp/internal/thr"
 	wazadevice "github.com/d-led/guitar-modeler-mcp/internal/waza"
@@ -19,7 +20,7 @@ import (
 // writableDevices are the devices a conversion can write, which is every
 // device it can also read.
 func writableDevices() []string {
-	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX}
+	return []string{DeviceGigboard, DeviceMooer, DeviceGP200, DeviceTHR, DeviceWaza, DeviceNUX, DeviceNUXMK2}
 }
 
 // The roadmap promises that any pair of the writable devices works, and that a
@@ -77,6 +78,10 @@ func assertTargetNamed(t *testing.T, target, reported string) {
 		if _, ok := nx.ModelByName(reported); !ok {
 			t.Fatalf("result target = %q, want a NUX Mighty unit", reported)
 		}
+	case DeviceNUXMK2:
+		if _, ok := mk2.ModelByName(reported); !ok {
+			t.Fatalf("result target = %q, want a NUX Mighty Amp unit", reported)
+		}
 	default:
 		if reported != target {
 			t.Fatalf("result target = %q, want %q", reported, target)
@@ -91,6 +96,8 @@ func targetModel(target string) string {
 	switch target {
 	case DeviceNUX:
 		return nx.Default().Name
+	case DeviceNUXMK2:
+		return mk2.Default().Name
 	}
 	return "ge200"
 }
@@ -117,6 +124,7 @@ var targetReaders = map[string]func(t *testing.T, path string){
 	DeviceTHR:      assertTHRReads,
 	DeviceWaza:     assertWazaReads,
 	DeviceNUX:      assertNUXReads,
+	DeviceNUXMK2:   assertNUXMK2Reads,
 }
 
 func assertRigReads(t *testing.T, path string) {
@@ -178,6 +186,19 @@ func assertNUXReads(t *testing.T, path string) {
 	t.Helper()
 	if _, err := nx.ReadFile(path); err != nil {
 		t.Fatalf("read NUX patch %s: %v", path, err)
+	}
+}
+
+// assertNUXMK2Reads reads a written Mighty Amp link back and checks the unit
+// stamps it: the link names one of the family's units and its own format.
+func assertNUXMK2Reads(t *testing.T, path string) {
+	t.Helper()
+	_, unit, err := mk2.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read Mighty Amp link %s: %v", path, err)
+	}
+	if _, ok := mk2.ModelByName(unit.Name); !ok {
+		t.Fatalf("%s names unit %q, want a Mighty Amp unit", path, unit.Name)
 	}
 }
 

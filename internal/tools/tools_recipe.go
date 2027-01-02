@@ -25,7 +25,7 @@ func (r *Registrar) registerRecipeTool(s *mcp.Server) {
 			"name":          stringSchema("The recipe's name, for show and apply (e.g. High Gain Lead)."),
 			"tags":          arraySchema("On harvest, tags to add beyond the gain class and the effects.", stringSchema("One tag.")),
 			"words":         arraySchema("Words to search for on list and search: any tag, the gain class, the instrument or part of a name.", stringSchema("One word.")),
-			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair, nux or quad-cortex."),
+			"target_device": stringSchema("Device to draft for, on apply: gigboard (default), mooer, gp200, thr, wazaair, nux, nux-mk2 or quad-cortex."),
 			"target_model":  stringSchema("Device model, where the device has more than one: the Mooer's GE150, GE200 or GE100Pro."),
 			"amp":           stringSchema("Optional amp model to use instead of the one the gain class picks."),
 			"cab":           stringSchema("Optional cabinet model to use instead of the one the draft picks."),
