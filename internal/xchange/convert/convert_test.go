@@ -315,8 +315,53 @@ func rigFixture(t *testing.T, dir string) string {
 	return path
 }
 
-func TestGigboardToneBecomesAMooerPresetWithItsKnobs(t *testing.T) {
-	// given a Gigboard rig whose amp gain sits at 60
+// The THR calls a compressor's amount knob Sustain; the shared knob vocabulary
+// calls it gain. It must land on the THR's own knob, or the preset plays at
+// noon.
+func TestTheTHRTakesTheCompressorsSustain(t *testing.T) {
+	// given a rig with a compressor set to 35
+	dir := t.TempDir()
+	builder, err := rig.NewBuilder(catalog.New())
+	if err != nil {
+		t.Fatalf("NewBuilder: %v", err)
+	}
+	file, err := builder.Build(rig.Spec{
+		Name: "Sustained",
+		Blocks: []rig.Block{
+			{Type: "Gray Comp", Enabled: true, Params: map[string]any{"Sustain": 35.0, "Level": 75.0}},
+			{Type: "Amp", Enabled: true, Params: map[string]any{"Type": "82 Lead 800 100W"}},
+			{Type: "Cab", Enabled: true, Params: map[string]any{"CabType": "4x12 Green 25W"}},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	path, err := file.Write(dir)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+
+	// when the tone is written for the THR
+	result, err := Convert(DeviceGigboard, DeviceTHR, path, dir, "", "")
+	if err != nil {
+		t.Fatalf("Convert: %v", err)
+	}
+
+	// then the compressor's sustain is the one the rig asked for
+	data, err := os.ReadFile(result.Path)
+	if err != nil {
+		t.Fatalf("read %s: %v", result.Path, err)
+	}
+	spec, err := thrdevice.UnmarshalThrl6p(data)
+	if err != nil {
+		t.Fatalf("UnmarshalThrl6p: %v", err)
+	}
+	if !spec.Compressor || spec.CompParams.Sustain != 35 {
+		t.Fatalf("compressor %v sustain %d, want it on at 35", spec.Compressor, spec.CompParams.Sustain)
+	}
+}
+
+func TestGigboardToneBecomesAMooerPresetWithItsKnobs(t *testing.T) { // given a Gigboard rig whose amp gain sits at 60
 	dir := t.TempDir()
 	path := writeGainRig(t, dir, 60)
 

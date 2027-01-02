@@ -94,6 +94,30 @@ func TestMarshalThrl6pWritesNoonForUnset(t *testing.T) {
 	}
 }
 
+// A reverb nobody gave a pre-delay starts straight away, and a delay nobody
+// gave a time still repeats after half a second.
+func TestTheTimeKnobsNobodySetGetAChosenValue(t *testing.T) {
+	// given a spec with a reverb and a delay, and no time on either
+	s := NewSpec()
+	s.Name = "Times Unsaid"
+	s.Reverb = "Hall"
+	s.Echo = "Tape"
+
+	// when the preset is written
+	back, err := UnmarshalThrl6p(MarshalThrl6p(s))
+	if err != nil {
+		t.Fatalf("unmarshal the written preset: %v", err)
+	}
+
+	// then the reverb has no pre-delay and the echo repeats at half a second
+	if back.ReverbParams.PreDelay != 0 {
+		t.Errorf("the unset reverb pre-delay reads back as %d ms, want 0", back.ReverbParams.PreDelay)
+	}
+	if back.EchoParams.Time != 500 {
+		t.Errorf("the unset echo time reads back as %d ms, want 500", back.EchoParams.Time)
+	}
+}
+
 // A real export must survive a decode → encode → decode round trip at the
 // 0-100 knob scale, even though the stored floats are quantized.
 func TestThrl6pRoundTrip(t *testing.T) {

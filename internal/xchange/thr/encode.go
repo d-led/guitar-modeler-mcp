@@ -111,7 +111,7 @@ func (e *Encoded) fillFamily(family, target string, r *reader) {
 	case "comp":
 		e.Spec.Compressor = true
 		e.Spec.CompParams = device.CompressorParams{
-			Sustain: r.percent("sustain"), Level: r.percent("level"),
+			Sustain: r.percent("gain"), Level: r.percent("level"),
 		}
 	case "gate":
 		e.Spec.NoiseGate = true
@@ -121,7 +121,7 @@ func (e *Encoded) fillFamily(family, target string, r *reader) {
 	case "mod":
 		e.Spec.Mod = target
 		e.Spec.ModParams = device.ModParams{
-			Speed: r.percent("speed"), Depth: r.percent("depth"),
+			Speed: r.percent("rate"), Depth: r.percent("depth"),
 			PreDelay: r.percent("predelay"), Feedback: r.percent("feedback"),
 			Mix: r.percent("mix"),
 		}

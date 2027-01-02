@@ -35,6 +35,8 @@ func TestCanonicalParam(t *testing.T) {
 		"GainA":      "gain",
 		"TONE":       "tone",
 		"DIRECT MIX": "mix",
+		"Pre-Delay":  "predelay", // the hyphen is a spelling, not a different knob
+		"PreDelay":   "predelay",
 		"FLUTTER":    "flutter", // unknown falls back to itself
 	}
 	for raw, want := range cases {

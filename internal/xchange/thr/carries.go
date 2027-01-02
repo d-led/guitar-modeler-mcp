@@ -17,15 +17,15 @@ type knobSpec struct {
 // is where the THR Remote knob sets live: the model, not the family, decides.
 var familyKnobs = map[string]map[string]knobSpec{
 	"comp": {
-		"sustain": {"Sustain", xchange.UnitPercent},
-		"level":   {"Level", xchange.UnitPercent},
+		"gain":  {"Sustain", xchange.UnitPercent},
+		"level": {"Level", xchange.UnitPercent},
 	},
 	"gate": {
 		"threshold": {"Threshold", xchange.UnitPercent},
 		"decay":     {"Decay", xchange.UnitPercent},
 	},
 	"mod": {
-		"speed":    {"Speed", xchange.UnitPercent},
+		"rate":     {"Speed", xchange.UnitPercent},
 		"depth":    {"Depth", xchange.UnitPercent},
 		"predelay": {"Pre-Delay", xchange.UnitPercent},
 		"feedback": {"Feedback", xchange.UnitPercent},

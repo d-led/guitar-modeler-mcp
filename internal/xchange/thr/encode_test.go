@@ -48,6 +48,43 @@ func TestEncodeKeepsTheTHRBlocksAndKnobs(t *testing.T) {
 	}
 }
 
+// The THR labels a compressor's amount Sustain and a modulation's speed Speed,
+// while the neutral form calls them gain and rate. A THR tone must therefore
+// keep both through a decode and an encode, or its knobs come back at noon.
+func TestATHRToneKeepsItsCompressorSustainAndModulationSpeed(t *testing.T) {
+	// given a THR tone with the compressor at 35 and a chorus at 30
+	d := device.Default()
+	source := device.NewSpec()
+	source.Name = "Sustained Chorus"
+	source.Amp = d.Amps[0].Name
+	source.Compressor = true
+	source.CompParams = device.CompressorParams{Sustain: 35, Level: 75}
+	source.Mod = "CHORUS"
+	source.ModParams = device.ModParams{Speed: 30, Depth: 40, Mix: 50}
+
+	// when it goes through the neutral form and back
+	neutral, err := Decode(source)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	report, err := plan.Build(neutral, "thr", ingredients.Lookup)
+	if err != nil {
+		t.Fatalf("plan.Build: %v", err)
+	}
+	encoded, err := Encode(neutral, report)
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+
+	// then both knobs are the ones the tone had
+	if encoded.Spec.CompParams.Sustain != 35 {
+		t.Errorf("compressor sustain = %d, want 35", encoded.Spec.CompParams.Sustain)
+	}
+	if encoded.Spec.ModParams.Speed != 30 {
+		t.Errorf("modulation speed = %d, want 30", encoded.Spec.ModParams.Speed)
+	}
+}
+
 func TestEncodedTHRSpecRoundTripsThroughTheDeviceFile(t *testing.T) {
 	// given an encoded THR tone
 	d := device.Default()

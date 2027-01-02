@@ -289,10 +289,22 @@ func unscaleKnob(f float64) int {
 // msToUnit maps a millisecond value to the 0..1 float the app stores for the
 // time-based knobs (echo time and the reverb/mod pre-delays; 1.0 = 1 second).
 func msToUnit(ms int) float64 {
-	if ms < 0 {
-		return 0.5
-	}
 	return float64(ms) / 1000
+}
+
+// The times a knob nobody set is written at: an echo still repeats once after
+// half a second, a reverb with no stated pre-delay starts at once.
+const (
+	thrl6pEchoTime   = 500
+	thrl6pNoPreDelay = 0
+)
+
+// whenUnset returns the knob's value, or the time to write when nobody set it.
+func whenUnset(ms, unset int) int {
+	if ms < 0 {
+		return unset
+	}
+	return ms
 }
 
 // tempoOf is the tempo to store: the one a person gave, else the default every
@@ -403,7 +415,7 @@ func marshalThrl6pTone(s Spec) thrl6pTone {
 			Asset:    echoKey,
 			Enabled:  s.Echo != "",
 			WetDry:   scaleKnob(s.EchoParams.Mix),
-			Time:     msToUnit(s.EchoParams.Time),
+			Time:     msToUnit(whenUnset(s.EchoParams.Time, thrl6pEchoTime)),
 			Bass:     scaleKnob(s.EchoParams.Bass),
 			Treble:   scaleKnob(s.EchoParams.Treble),
 			Feedback: scaleKnob(s.EchoParams.Feedback),
@@ -423,12 +435,13 @@ func marshalThrl6pTone(s Spec) thrl6pTone {
 		Global: thrl6pGlobal{Tempo: tempoOf(s.Tempo)},
 	}
 	// The spring reverb carries Time/Tone; the hall, plate and room models carry
-	// Decay/PreDelay/Tone.
+	// Decay/PreDelay/Tone. A reverb nobody gave a pre-delay starts straight away
+	// rather than after an invented one.
 	if reverbKey == "StandardSpring" {
 		tone.Reverb.Time = scaleKnob(s.ReverbParams.Decay)
 	} else {
 		tone.Reverb.Decay = scaleKnob(s.ReverbParams.Decay)
-		tone.Reverb.PreDelay = msToUnit(s.ReverbParams.PreDelay)
+		tone.Reverb.PreDelay = msToUnit(whenUnset(s.ReverbParams.PreDelay, thrl6pNoPreDelay))
 	}
 	if id, ok := cabSpkSimType[s.Cab]; ok {
 		tone.Cab.SpkSimType = id

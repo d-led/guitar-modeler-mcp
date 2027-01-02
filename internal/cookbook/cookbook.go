@@ -690,6 +690,7 @@ var paramAliases = map[string]string{
 	"LOW PASS":      "highcut",
 	"LPF":           "highcut",
 	"PRE DELAY":     "predelay",
+	"PRE-DELAY":     "predelay", // the reverb knob a HeadRush block spells with a hyphen
 	"PREDELAY":      "predelay",
 	"RESONANCE":     "resonance",
 	"RESO":          "resonance",
