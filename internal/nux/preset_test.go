@@ -167,6 +167,26 @@ func TestReadChainFallsBackToTheFactoryOrderForAnEmptyPayload(t *testing.T) {
 	}
 }
 
+func TestFactoryChainRunsInTheOrderTheManualLists(t *testing.T) {
+	// given a fresh preset (when its chain is read), then the heads run in the
+	// order NUX's manual lists the blocks: GATE, COMP, EFX, AMP, IR, EQ, MOD,
+	// DLY, RVB
+	want := []string{"gate", "comp", "efx", "amp", "cab", "eq", "mod", "delay", "reverb"}
+	chain := nux.New().Chain
+	if len(chain) != len(want) {
+		t.Fatalf("chain = %v, want %d heads", chain, len(want))
+	}
+	for i, key := range want {
+		head, ok := nux.HeadByKey(key)
+		if !ok {
+			t.Fatalf("unknown head %q", key)
+		}
+		if chain[i] != head.Index {
+			t.Fatalf("chain[%d] = %d, want %s (%d)", i, chain[i], key, head.Index)
+		}
+	}
+}
+
 func TestNewPresetStartsEveryHeadAtItsFirstModelSwitchedOff(t *testing.T) {
 	// given a fresh preset (when)
 	p := nux.New()

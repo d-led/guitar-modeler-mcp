@@ -21,7 +21,7 @@ and never edit them by hand.
 | 11–80 | Parameter slots in fixed groups (`AMP_Para1..8`, `DLY_Para1..8`, …). A model's knobs occupy slots by **its own** mapping (`devicePresetIndex`), not by position |
 | 84 | Patch level (MASTER), decibel-formatted |
 | 85–87 | delay-time flag, BPM hi/lo (14-bit) |
-| 89–99 | `LINK1..LINK11` — the reorderable nine-head chain, as head ids (written via `kSYX_MODULELINK` 0x0D) |
+| 89–99 | `LINK1..LINK11` — the reorderable nine-head chain, as head ids (written via `kSYX_MODULELINK` 0x0D). The factory order is the one the manual lists: GATE, COMP, EFX, AMP, IR, EQ, MOD, DLY, RVB |
 | 100–115 | Preset name (16 bytes) |
 | 116–124 | `swsel`/`pdsel`/`version`/`scene` — preserved, not interpreted |
 
@@ -49,11 +49,11 @@ code carries after `[15, 1]`.
 110 models: 29 amps (including the 8 "secret" ones), 34 factory cabs plus 20
 user-IR slots (index 35–54), 14 efx, 14 mod, 6 delay, 6 reverb, 3 comp,
 2 eq, the noise gate and a wah stub. Names, wire indices, slots, CCs,
-defaults and formatter ranges come from `tuntorius/mightier_amp` (MIT); the
-"inspired by" hardware strings from `slundi/nux-audio` (MIT), matched by
-name, with 22 models filled from `supplementalInspiredBy` in
-`internal/nux/catalog.go` (cabs state their speaker configuration, e.g.
-`HIWIRE412` → "Hiwatt 4x12 cabinet").
+defaults and formatter ranges come from `tuntorius/mightier_amp` (MIT). The
+hardware each model stands for is NUX's own MP-3 model list (October 2024)
+where it names it — `modelListInspiredBy` in `internal/nux/catalog.go` — and
+`slundi/nux-audio` (MIT) where it is silent; a cabinet states its speaker
+configuration, e.g. `HIWIRE412` → "Hiwatt SE4123F 4x12 cabinet".
 
 ## The modelling amps
 
@@ -74,6 +74,7 @@ a `nux_design` tool with a setup card, and the modelling-amp layouts.
 | Repo | What was taken | Licence |
 |---|---|---|
 | `tuntorius/mightier_amp` | Protocols, catalogs, preset layouts, formatters | MIT |
+| NUX MP-3 model list (October 2024) | The hardware each model stands for | facts only |
 | `tuntorius/mighty-patch-convert` | `.mppropatch` container offset, QR form | facts only |
 | `jbromley/mpp-librarian` | USB preset read/write/verify | facts only |
 | `slundi/nux-audio` | `full_name` hardware attributions | MIT |

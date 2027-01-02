@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/d-led/guitar-modeler-mcp/internal/cookbook"
 	"github.com/d-led/guitar-modeler-mcp/internal/nux"
 )
 
@@ -70,16 +71,75 @@ func TestAmpsCarryTheHardwareTheyEmulate(t *testing.T) {
 	}
 }
 
-func TestSupplementedCabsCarryTheirSpeakerConfiguration(t *testing.T) {
-	// given the cab catalog (when), then a cab the community list leaves blank
-	// still states the speakers its own name encodes
-	hiwatt, ok := nux.EffectByName("HIWIRE412")
-	if !ok {
-		t.Fatal("HIWIRE412 not in catalog")
+func TestAmpsAreAttributedAsNUXNamesThem(t *testing.T) {
+	// given the amp head (when a model is asked what it stands for), then the
+	// hardware is the one NUX's own model list names for it, which is not
+	// always the MG-30 list the community catalog was transcribed from
+	want := map[string]string{
+		"Super Rvb":  "Fender '65 Super Reverb",
+		"Brit 2000":  "Marshall JCM2000 DSL 100",
+		"Brit Blues": "Marshall 1962 Bluesbreaker",
+		"Budda":      "Budda Superdrive 18",
+		"Hiwire":     "Hiwatt Custom 100 DR103",
 	}
-	got := nux.InspiredBy(hiwatt)
-	if !strings.Contains(got, "4x12") {
-		t.Fatalf("HIWIRE412 inspired by %q, want its 4x12 speakers", got)
+	for model, hardware := range want {
+		amp, ok := nux.EffectByName(model)
+		if !ok {
+			t.Fatalf("%s not in catalog", model)
+		}
+		if got := nux.InspiredBy(amp); got != hardware {
+			t.Errorf("%s inspired by %q, want %q", model, got, hardware)
+		}
+	}
+}
+
+func TestEveryAmpNamesTheHardwareItStandsFor(t *testing.T) {
+	// given the amp head (when each model is asked what it stands for), then
+	// none is left unnamed, because a model with no hardware cannot be paired
+	// with another device's
+	for _, amp := range nux.Amps() {
+		if nux.InspiredBy(amp) == "" {
+			t.Errorf("%s names no hardware", amp.Name)
+		}
+	}
+}
+
+func TestCabinetsStateTheirSpeakersAndTheBassOnesSaySo(t *testing.T) {
+	// given the cabinet head (when each model is asked what it stands for),
+	// then a guitar or bass cabinet states the speaker configuration the
+	// matcher pairs by, and a bass cabinet says it is one in words
+	for _, cab := range nux.Cabs() {
+		hardware := nux.InspiredBy(cab)
+		if strings.Contains(cab.Category, "Acoustic") {
+			continue
+		}
+		if class := cookbook.CabClass(cab.Name, hardware); class == "" {
+			t.Errorf("%s: %q states no speaker configuration", cab.Name, hardware)
+		}
+		isBass := strings.Contains(cab.Category, "Bass")
+		if got := cookbook.IsBassCab(hardware); got != isBass {
+			t.Errorf("%s: IsBassCab(%q) = %v, want %v", cab.Name, hardware, got, isBass)
+		}
+	}
+}
+
+func TestEffectsAreAttributedAsNUXNamesThem(t *testing.T) {
+	// given the effect heads (when a pedal is asked what it stands for), then
+	// it is the pedal NUX's model list names, not the one the MG-30 list had
+	want := map[string]string{
+		"T Screamer": "Ibanez TS9",
+		"6-Band":     "Boss GE-6",
+		"Damp":       "Neunaber Wet",
+		"ST Singer":  "NUX Steel Singer",
+	}
+	for model, hardware := range want {
+		fx, ok := nux.EffectByName(model)
+		if !ok {
+			t.Fatalf("%s not in catalog", model)
+		}
+		if got := nux.InspiredBy(fx); got != hardware {
+			t.Errorf("%s inspired by %q, want %q", model, got, hardware)
+		}
 	}
 }
 

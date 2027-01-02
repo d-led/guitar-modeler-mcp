@@ -28,10 +28,10 @@ var heads = []Head{
 	{Key: "cab", Index: 9, Group: "CAB"},
 }
 
-// defaultChain is the factory block order (LINK bytes of a fresh preset),
-// held as head indices in play order.
+// defaultChain is the factory block order NUX's manual lists the unit
+// running in, held as head indices in play order.
 var defaultChain = []int{
-	5, 1, 6, 2, 3, 9, 4, 8, 7,
+	5, 1, 2, 3, 9, 4, 6, 7, 8,
 }
 
 // modeledOrder is the head order the preset payload models parameters for

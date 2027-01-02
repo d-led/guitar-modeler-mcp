@@ -73,9 +73,23 @@ const HEADS = [
   { key: 'cab', head: 'Head_iCAB', group: 'CAB' },
 ];
 
-const defaultChain = firstList(constantsSrc, 'defaultEffects');
+// The factory chain order is the one NUX's own manual lists the blocks the unit
+// runs in — GATE, COMP, EFX, AMP, IR, EQ, MOD, DLY, RVB — the same order the
+// MightyAmp app draws them in. The reference app's defaultEffects list is what
+// it fills an unread preset with before the unit's own chain order arrives
+// (MOD before EFX, RVB before DLY), so it is not the factory order.
+const defaultChain = [
+  'PlugProFXID.gate',
+  'PlugProFXID.comp',
+  'PlugProFXID.efx',
+  'PlugProFXID.amp',
+  'PlugProFXID.cab',
+  'PlugProFXID.eq',
+  'PlugProFXID.mod',
+  'PlugProFXID.delay',
+  'PlugProFXID.reverb',
+];
 const fxTypeOrder = firstList(constantsSrc, 'effectTypesIndex');
-
 // defaultEffects/effectTypesIndex reference PlugProFXID/Head constants; map
 // the FXID token to its head byte through NuxFXID.dart.
 const fxidSrc = fs.readFileSync(
@@ -451,8 +465,8 @@ out.push('}');
 out.push('');
 
 // Default chain and modelled type order, as head indices.
-out.push('// defaultChain is the factory block order (LINK bytes of a fresh preset),');
-out.push('// held as head indices in play order.');
+out.push('// defaultChain is the factory block order NUX\'s manual lists the unit');
+out.push('// running in, held as head indices in play order.');
 out.push('var defaultChain = []int{');
 out.push('\t' + defaultChain.map(t => String(headIndexFromFXID(t))).join(', ') + ',');
 out.push('}');

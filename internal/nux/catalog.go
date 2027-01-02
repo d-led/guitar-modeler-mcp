@@ -94,45 +94,151 @@ func IsBassAmp(name string) bool {
 	return ok && e.Category == ampCategory
 }
 
-// InspiredBy returns the real hardware a model emulates: the catalog string
-// where the community lists state one, otherwise the hand-written supplement.
+// InspiredBy returns the real hardware a model emulates: the NUX model list
+// where it names the gear, the community list transcribed into
+// catalog_data.go where it is silent, and the hand-written supplement for what
+// neither documents.
 func InspiredBy(e Effect) string {
+	if hardware := modelListInspiredBy[e.Name]; hardware != "" {
+		return hardware
+	}
 	if e.InspiredBy != "" {
 		return e.InspiredBy
 	}
 	return supplementalInspiredBy[e.Name]
 }
 
-// supplementalInspiredBy fills the models the MIT catalogs leave
-// undocumented. Each string names the gear the model's own name stands for —
-// the brand and the speaker configuration a cabinet's name encodes — which is
-// what lets the model travel to another device in this tool. Everything here
-// is a factual attribution, written for this catalog.
-var supplementalInspiredBy = map[string]string{
-	// Cabinets the community lists omit. The speaker configuration is the part
-	// a cabinet's name already states, and the matcher needs it to travel.
-	"HIWIRE412":    "Hiwatt 4x12 cabinet",
-	"CALI 112":     "Mesa/Boogie 1x12 cabinet",
-	"A112":         "Vox 1x12 cabinet",
-	"M1960AX":      "Marshall 1960A 4x12 cabinet",
+// modelListInspiredBy is the hardware NUX's own model list for the unit (MP-3
+// MODELS, October 2024) names for each model, transcribed: the vendor naming
+// what its models stand for. It outranks the community list because that list
+// was transcribed from another NUX unit (the MG-30), which gives the same
+// model name different gear in places: its "Super Rvb" is a Fender Supersonic
+// where the Mighty's is a '65 Super Reverb, its "Brit 2000" a JTM2000 where
+// the Mighty's is a JCM2000 DSL 100. A model the list leaves blank keeps the
+// community answer.
+//
+// A cabinet's speaker configuration comes from the list's type column, because
+// the matcher pairs cabinets by it, and a bass cabinet says so in words.
+var modelListInspiredBy = map[string]string{
+	// Amplifier head.
+	"Jazz Clean":  "Roland JC-120",
+	"Deluxe Rvb":  "Fender '65 Deluxe Reverb",
+	"Bass Mate":   "Fender '59 Bassman",
+	"Tweedy":      "Fender Blues Deluxe",
+	"Twin Reverb": "Fender '65 Twin Reverb",
+	"Hiwire":      "Hiwatt Custom 100 DR103",
+	"Cali Crunch": "Mesa/Boogie Mark I",
+	"Class A15":   "Vox AC15",
+	"Class A30":   "Vox AC30",
+	"Plexi 100":   "Marshall JTM 45/100",
+	"Plexi 45":    "Marshall JTM 45 2245",
+	"Brit 800":    "Marshall JCM800 2203",
+	"1987x50":     "Marshall 1987X",
+	"Slo 100":     "Soldano SLO-100 Classic",
+	"Fireman HBE": "Friedman BE-100",
+	"Dual Rect":   "Mesa/Boogie Dual Rectifier",
+	"DIE VH4":     "Diezel VH4",
+	"Vibro King":  "Fender Vibro-King",
+	"Budda":       "Budda Superdrive 18",
+	"Mr. Z38":     "Dr. Z Maz 38 Senior",
+	"Super Rvb":   "Fender '65 Super Reverb",
+	"Brit Blues":  "Marshall 1962 Bluesbreaker",
+	"Match D30":   "Matchless C-30",
+	"Brit 2000":   "Marshall JCM2000 DSL 100",
+	"Uber HiGain": "Bogner Uberschall EL34",
+	"AGL":         "Aguilar Tone Hammer 500",
+	"MLD":         "NUX NBP-5",
+	"Optima Air":  "NUX NAI-5",
+	"Stageman":    "NUX AC-50",
+
+	// Compressor, drive and equaliser heads.
+	"Noise Gate":    "Boss NF-1",
+	"Rose Comp":     "Ross Compressor",
+	"K Comp":        "Keeley C4",
+	"Distortion+":   "MXR Distortion +",
+	"RC Boost":      "Xotic RC Booster",
+	"AC Boost":      "Xotic AC Booster",
+	"Dist One":      "Boss DS-1",
+	"T Screamer":    "Ibanez TS9",
+	"Blues Drive":   "Boss BD-2",
+	"Morning Drive": "JHS Morning Glory",
+	"Eat Dist":      "Pro Co RAT",
+	"Red Dirt":      "Keeley Red Dirt",
+	"Crunch":        "JHS Angry Charlie",
+	"Muff Fuzz":     "EHX Nano Big Muff Pi",
+	"ST Singer":     "NUX Steel Singer",
+	"6-Band":        "Boss GE-6",
+	"10-Band":       "MXR M108",
+
+	// Modulation, delay and reverb heads.
+	"CE-1":          "Boss CE-1",
+	"CE-2":          "Boss CE-2",
+	"ST Chorus":     "MXR M134 Vintage",
+	"Vibrato":       "Boss VB-2",
+	"Flanger":       "Boss BF-3",
+	"Phase 90":      "MXR Phase 90",
+	"Phase 100":     "MXR Phase 100",
+	"S.C.F.":        "TCE SCF",
+	"U-Vibe":        "Dunlop UV-1",
+	"Tremolo":       "Boss TR-2",
+	"Rotary":        "Strymon Lex",
+	"SCH-1":         "Arion SCH-1",
+	"Mono Octave":   "TCE Sub 'n' Up",
+	"Analog":        "Boss DM-2",
+	"Digital Delay": "Boss DD-7",
+	"Modulation":    "Ibanez DML10",
+	"Tape Echo":     "NUX Tape Core",
+	"Pan Delay":     "Ibanez DPL10",
+	"Hall":          "Lexicon 480L",
+	"Spring":        "Boss FRV-1",
+	"Shimmer":       "Neunaber Seraphim",
+	"Damp":          "Neunaber Wet",
+
+	// Cabinet head. The speaker configuration is the list's type column.
+	"JZ120":        "Roland JC-120 2x12 cabinet",
+	"DR112":        "Fender Deluxe Reverb 1x12 cabinet",
+	"TR212":        "Fender Twin Reverb 2x12 cabinet",
+	"HIWIRE412":    "Hiwatt SE4123F 4x12 cabinet",
+	"GB412":        "Marshall 1960BX 4x12 cabinet",
+	"CALI 112":     "Mesa/Boogie Mark I 1x12 cabinet",
+	"A112":         "Vox AC15 1x12 cabinet",
+	"M1960AX":      "Marshall 1960AX 4x12 cabinet",
 	"M1960AV":      "Marshall 1960AV 4x12 cabinet",
 	"M1960TV":      "Marshall 1960TV 4x12 cabinet",
+	"SLO412":       "Soldano Custom Slant Snake 4x12 cabinet",
+	"FIREMAN 412":  "Friedman 412 4x12 cabinet",
+	"RECT 412":     "Mesa/Boogie Standard Rectifier 4x12 cabinet",
+	"DIE412":       "Diezel 412RV 4x12 cabinet",
+	"MATCH212":     "Matchless C-30 2x12 cabinet",
+	"UBER412":      "Bogner Ubercab 412 X-Pattern 4x12 cabinet",
+	"BS410":        "Fender '59 Bassman 4x10 cabinet",
+	"A212":         "Vox AC30 2x12 cabinet",
 	"M1960AHW":     "Marshall 1960AHW 4x12 cabinet",
 	"M1936":        "Marshall 1936 2x12 cabinet",
-	"SLO412":       "Soldano 4x12 cabinet",
-	"FIREMAN 412":  "Friedman 4x12 cabinet",
-	"RECT 412":     "Mesa/Boogie Rectifier 4x12 cabinet",
-	"DIE412":       "Diezel 4x12 cabinet",
-	"MATCH212":     "Matchless 2x12 cabinet",
-	"UBER412":      "Bogner 4x12 cabinet",
-	"BUDDA112":     "Budda 1x12 cabinet",
-	"Z212":         "Dr. Z 2x12 cabinet",
-	"SUPERVERB410": "Fender Super Reverb 4x10 cabinet",
+	"BUDDA112":     "Budda Superdrive 18 1x12 cabinet",
+	"Z212":         "Dr. Z Maz 38 Senior 2x12 cabinet",
+	"SUPERVERB410": "Fender '65 Super Reverb 4x10 cabinet",
 	"VIBROKING310": "Fender Vibro-King 3x10 cabinet",
+	"AGL_DB810":    "Aguilar DB 810 8x10 bass cabinet",
+	"AMP_SV212":    "Ampeg SVT-212AV 2x12 bass cabinet",
+	"AMP_SV410":    "Ampeg SVT-410HE 4x10 bass cabinet",
+	"AMP_SV810":    "Ampeg SVT-810E 8x10 bass cabinet",
+	"BASSGUY410":   "Fender Rumble 410 4x10 bass cabinet",
+	"EDEN410":      "Eden D410XST 4x10 bass cabinet",
+	"MKB410":       "Markbass STD104HF 4x10 bass cabinet",
+	"G-J15":        "Gibson J-15 acoustic IR",
+	"M-D45":        "Martin D-45 acoustic IR",
+}
 
-	// Effects the community lists leave blank; "Mono Octave", "Phi Delay" and
-	// "Damp" have no documented original.
-	"ST Singer": "Vertex Steel String overdrive",
+// supplementalInspiredBy fills the models neither the model list nor the
+// community lists document. Each string names the gear the model's own name
+// stands for — the brand and the speaker configuration a cabinet's name
+// encodes — which is what lets the model travel to another device in this
+// tool. Everything here is a factual attribution, written for this catalog.
+var supplementalInspiredBy = map[string]string{
+	// An acoustic body profile the model list names without saying what it
+	// stands for.
+	"G-HBIRD": "Gibson Hummingbird acoustic IR",
 }
 
 // Value returns what a stored payload byte means for this parameter, in its
