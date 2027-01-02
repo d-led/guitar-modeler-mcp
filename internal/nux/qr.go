@@ -11,7 +11,13 @@ import (
 // MKII) carry the family's 113-byte payload in the shared MightyAmp frame. This
 // tool writes that link into a .nuxqr text file, so any QR generator turns the
 // file back into the code the app scans.
-const qrID40 = 22 // the Mighty 40 MKII's unit id
+const (
+	// qrIDPro is the QR unit id the MightyAmp app reads for the Plug Pro and
+	// the Space; the two share the id and the payload.
+	qrIDPro = 15
+	// qrID40 is the Mighty 40 MKII's unit id.
+	qrID40 = 22
+)
 
 // QRText renders a preset as the link a QR code carries, stamped with the
 // unit's id.
@@ -49,6 +55,16 @@ func unmarshalLinkPayload(payload []byte) (Preset, error) {
 // WriteQRFile writes the preset as the QR link the unit stamps.
 func WriteQRFile(path string, m Model, p Preset) error {
 	return fileutil.WriteFile(path, []byte(QRText(m, p)))
+}
+
+// WriteFor writes a preset the way its unit takes it: the QR link for a unit
+// that exchanges links (the Mighty 40 MKII), the MightyAmp patch container for
+// the units that read the shared 8404-byte file.
+func WriteFor(path string, m Model, p Preset) error {
+	if m.QRFile() {
+		return WriteQRFile(path, m, p)
+	}
+	return WritePatchFile(path, p)
 }
 
 // ReadQRFile reads a QR link file and returns the preset with the unit the

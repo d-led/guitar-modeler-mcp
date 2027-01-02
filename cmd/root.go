@@ -109,6 +109,7 @@ func newRootCmd() *cobra.Command {
 		newDeviceCmd(),
 		newMapCmd(),
 		newThrCmd(),
+		newNuxCmd(),
 	)
 	return root
 }

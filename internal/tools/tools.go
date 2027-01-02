@@ -22,6 +22,7 @@ func (r *Registrar) Register(s *mcp.Server) {
 	r.registerThrTools(s)
 	r.registerGp200Tools(s)
 	r.registerQcTools(s)
+	r.registerNuxTools(s)
 }
 
 // Registrar binds the catalog, rig builder and designer to the MCP server.

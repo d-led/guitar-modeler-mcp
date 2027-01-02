@@ -23,17 +23,32 @@ type Model struct {
 	// FileExt is the patch container's extension for this unit.
 	FileExt string `json:"file_ext,omitempty"`
 	// QRID is the unit id the MightyAmp app's QR link carries in its first
-	// byte, for a unit that exchanges presets as a QR link rather than a
-	// MightyAmp patch container; 0 for a unit that writes the container.
+	// byte, so a card can print the preset as a code the app scans; 0 when no
+	// source names the unit's id.
 	QRID byte `json:"qr_id,omitempty"`
+}
+
+// QRFile reports whether the unit exchanges presets as a QR link file of the
+// unit's own kind (the Mighty 40 MKII) rather than as a MightyAmp patch
+// container.
+func (m Model) QRFile() bool { return m.FileExt == ".nuxqr" }
+
+// Tables is the model catalog this unit's presets are read and written
+// through: the Mighty 40 runs amplifiers the shared list does not carry, so it
+// answers from its own.
+func (m Model) Tables() UnitCatalog {
+	if m.QRFile() {
+		return Mighty40
+	}
+	return Mighty
 }
 
 // models is the registry of supported NUX Mighty units, in display order. The
 // Mighty Space is a Mighty Plug Pro with a speaker: same payload, same
 // catalog, a patch file of its own.
 var models = []Model{
-	{Name: "mightyplugpro", Display: "NUX Mighty Plug Pro", FileExchange: true, FileExt: ".mppropatch"},
-	{Name: "mightyspace", Display: "NUX Mighty Space", FileExchange: true, FileExt: ".mspatch"},
+	{Name: "mightyplugpro", Display: "NUX Mighty Plug Pro", FileExchange: true, FileExt: ".mppropatch", QRID: qrIDPro},
+	{Name: "mightyspace", Display: "NUX Mighty Space", FileExchange: true, FileExt: ".mspatch", QRID: qrIDPro},
 	{Name: "mighty40mk2", Display: "NUX Mighty 40 MKII", FileExchange: true, FileExt: ".nuxqr", QRID: qrID40},
 }
 

@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>{{.Title}}</title><style>
+{{.CSS}}
+{{.ChainCSS}}
+</style></head><body>
+<h1>{{.H1}}</h1><h2>{{.H2}}</h2>
+<p class="inspired">{{.Summary}}</p>
+{{if .Link}}<div class="preset">{{.QR}}<div><p class="inspired">Scan this code with the MightyAmp app, or paste the link it carries:</p><p class="linktext"><code>{{.Link}}</code></p></div></div>{{end}}
+{{.Chain}}
+{{range .Modules}}<table><tr><th class="module{{if not .Enabled}} off{{end}}"><span class="badge">{{.Slot}}</span>{{.Module}}</th><th{{if not .Enabled}} class="off"{{end}}>{{.State}}</th></tr>
+<tr><td class="effect">{{.Effect}}</td><td>{{if .InspiredBy}}<span class="inspired">based on {{.InspiredBy}}</span>{{end}}</td></tr>
+{{if and .Enabled .Params}}<tr><td class="params">{{range $i, $p := .Params}}{{if $i}} · {{end}}{{if $p.Changed}}<span class="hl">{{$p.Name}}: {{$p.Value}}</span>{{else}}{{$p.Name}}: {{$p.Value}}{{end}}{{end}}</td><td></td></tr>{{end}}
+</table>
+{{end}}
+<p class="inspired">Values are the knob's own unit where it has one (dB, ms, Hz), otherwise the stored 0&ndash;100 position. Blue marks a knob that differs from the model's default.</p>
+{{if .Note}}<p class="note-text">{{.Note}}</p>{{end}}
+</body></html>

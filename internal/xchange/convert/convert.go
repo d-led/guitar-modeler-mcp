@@ -446,7 +446,7 @@ func toNUX(neutral xchange.Preset, outDir, model string) (Result, error) {
 		return Result{}, err
 	}
 	path := filepath.Join(outDir, baseName(encoded.Preset.Name)+d.FileExt)
-	if d.QRID != 0 {
+	if d.QRFile() {
 		// a unit the MightyAmp app hands presets to as a QR link
 		if err := nx.WriteQRFile(path, d, encoded.Preset); err != nil {
 			return Result{}, err

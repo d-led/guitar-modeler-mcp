@@ -27,6 +27,7 @@ Available Commands:
   map          Map a preset from one device to another
   mcp          Install or uninstall the MCP server in a client
   models       List the model names a device can be asked for by name
+  nux          NUX Mighty: dial a tone into a preset and render its setup card
   read         Read any preset into the neutral form every device can be written from
   recipe       Browse the recipe library, apply one, or harvest one from a preset
   report       Render an HTML report for an existing .rig file
@@ -619,6 +620,60 @@ Usage:
 Flags:
   -h, --help[=true|false]   help for models
       --kind string         restrict to amp (with the bass amps), cab or fx
+```
+
+## `guitar-modeler-mcp nux`
+
+```text
+Design a NUX Mighty preset from model names and knob values, or render the printable setup card of a preset this tool or the app wrote. The unit decides the file: a QR link for the Mighty 40 MKII, the MightyAmp patch container for the Plug Pro and the Space.
+
+Usage:
+  guitar-modeler-mcp nux [command]
+
+Available Commands:
+  card        Write the printable setup card of a Mighty preset
+  design      Dial a tone into a Mighty preset file, with its setup card
+
+Flags:
+  -h, --help[=true|false]   help for nux
+
+Use "guitar-modeler-mcp nux [command] --help" for more information about a command.
+```
+
+## `guitar-modeler-mcp nux card`
+
+```text
+Write the printable setup card of a Mighty preset
+
+Usage:
+  guitar-modeler-mcp nux card <preset> [flags]
+
+Flags:
+  -h, --help[=true|false]   help for card
+      --model string        the unit a .mppropatch or .mspatch patch belongs to; a QR link carries its unit's id
+      --note string         prose for the bottom of the card
+      --out string          output directory (default ".")
+```
+
+## `guitar-modeler-mcp nux design`
+
+```text
+Write a NUX Mighty preset from the models it runs. --amp and --cab name one block each; --fx names an effect, optionally with knobs as MODEL:Knob=Value: `--fx "Rose Comp:Level=75,Sustain=35"`. Every knob not named stays at its model's default.
+
+Usage:
+  guitar-modeler-mcp nux design [flags]
+
+Flags:
+      --amp string          amp model, e.g. "Tweedy"
+      --cab string          cabinet model, e.g. "DR112" (units with cabinets)
+      --fx stringArray      effect to switch on: MODEL or MODEL:Knob=Value,...
+  -h, --help[=true|false]   help for design
+      --level int           patch level position 0-100 (50 = 0 dB) (default -1)
+      --model string        the unit (mightyplugpro, mightyspace or mighty40mk2) (default "mightyplugpro")
+      --name string         preset name
+      --note string         prose for the bottom of the setup card
+      --out string          output directory (default ".")
+      --tempo int           preset tempo in BPM
 ```
 
 ## `guitar-modeler-mcp read`

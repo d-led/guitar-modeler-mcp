@@ -356,6 +356,9 @@ mindmap
       install
       uninstall
     models
+    nux
+      card
+      design
     read
     recipe
       apply

@@ -113,6 +113,14 @@ shared wire indices 1–25, then three the unit alone runs, **Vivo* 26,
 cabinet slot stays empty. The three unit-only amplifiers carry their names
 only — no source states the hardware they stand for.
 
+NUX's own page for the unit states **21 amplifier models** and 43 effects,
+7 user presets with 3 Pro Scenes each, the patch level function and a routable
+chain. The 28 rows above are what the editor's embedded catalogue carries for
+the unit (index 1–28, the three unit-only names included); the page counts
+fewer, and the per-device lists in the editor are the only source that names
+the wire indices, so the tables follow the editor. Pro Scenes are device state
+of their own and are not part of the 113-byte payload this tool writes.
+
 ## The other Mighty modelling amps
 
 The legacy **Mighty 40 BT** (and 20 BT) writes 40 bytes of its own
@@ -140,6 +148,7 @@ Validation on a real unit: golden preset vectors, `nux usb` live control, a
 | `slundi/nux-audio` | `full_name` hardware attributions | MIT |
 | `clemabro/RustyMightyNux` | Mighty 20 MKII CC-index protocol | facts only |
 | NUX Mighty Editor 2.4.7.5 | MKII and Mighty 40 MKII per-device catalogs: indices, knob offsets, amp picker | facts only |
+| nuxaudio.com, Mighty 40 MKII page | the unit's feature list: 21 amp models, 43 effects, 7 presets × 3 Pro Scenes, patch level, routable chain | facts only |
 | `cordfuse/nux-qr-tool` | The QR unit ids (Plug Pro 15, Lite MKII 19, 8BT MKII 20, 20/40/60 BT MKII 21/22/23) and the `[unit id, 1]` + 113-byte payload frame | facts only |
 | `Leonidas-from-XIV/nux-qr-format` | The QR link's text form | facts only |
 
